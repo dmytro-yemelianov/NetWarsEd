@@ -80,3 +80,20 @@ fn out_of_range_input_is_rejected_without_mutating_state() {
     assert_eq!(s.tick, tick_before, "a rejected step must not advance time");
     assert_eq!(s.ships[h.index as usize].pos.x, pos_before);
 }
+
+#[test]
+fn observation_excludes_the_rng_and_other_ships_internals() {
+    let (mut s, h) = one_ship();
+    let other = spawn_ship(&mut s, 500, 0, 0).unwrap();
+    s.ships[other.index as usize].score = 99;
+    let o = observe(&s, h).unwrap();
+    assert_eq!(o.visible_ship_count, 1);
+    assert_eq!(o.self_score, 0, "an observer sees its own score, not a rival's");
+}
+
+#[test]
+fn a_dead_actor_observes_nothing() {
+    let (mut s, h) = one_ship();
+    destroy_ship(&mut s, h);
+    assert!(observe(&s, h).is_none());
+}

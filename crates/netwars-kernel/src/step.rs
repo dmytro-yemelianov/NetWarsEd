@@ -5,7 +5,7 @@
 
 use crate::bam::{bam_add, bam_cos, bam_sin, Bam};
 use crate::fx::{fx_add, fx_mul, Fx};
-use crate::store::alloc_projectile;
+use crate::store::{alloc_projectile, ship_alive};
 use crate::types::*;
 
 pub const MAX_TURN: i16 = 2048;
@@ -43,14 +43,14 @@ pub enum Event {
     FireRejected { ship: Handle, reason: FireReject },
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ShipInput {
     pub turn: i16,
     pub thrust: i16,
     pub fire: bool,
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct JointInput {
     pub ships: [ShipInput; MAX_SHIPS],
 }
@@ -249,5 +249,47 @@ pub fn step(state: &mut GameState, input: &JointInput) -> Result<StepOutcome, St
             state.tick += 1;
             Ok(out)
         }
+    }
+}
+
+/// What a single actor can see. Separate from the full state on purpose:
+/// a controller must never read what a player could not.
+#[derive(Clone, Copy)]
+pub struct Observation {
+    pub self_pos: Vec2,
+    pub self_vel: Vec2,
+    pub self_heading: Bam,
+    pub self_cooldown: u16,
+    pub self_score: i32,
+    pub visible_ships: [Vec2; MAX_SHIPS],
+    pub visible_ship_count: usize,
+    pub tick: u32,
+}
+
+pub fn observe(state: &GameState, actor: Handle) -> Option<Observation> {
+    if !ship_alive(state, actor) {
+        None
+    } else {
+        let i: usize = actor.index as usize;
+        let mut vis: [Vec2; MAX_SHIPS] = [Vec2 { x: 0, y: 0 }; MAX_SHIPS];
+        let mut n: usize = 0;
+        let mut k: usize = 0;
+        while k < MAX_SHIPS {
+            if state.ships[k].alive && k != i {
+                vis[n] = state.ships[k].pos;
+                n += 1;
+            }
+            k += 1;
+        }
+        Some(Observation {
+            self_pos: state.ships[i].pos,
+            self_vel: state.ships[i].vel,
+            self_heading: state.ships[i].heading,
+            self_cooldown: state.ships[i].cooldown,
+            self_score: state.ships[i].score,
+            visible_ships: vis,
+            visible_ship_count: n,
+            tick: state.tick,
+        })
     }
 }
