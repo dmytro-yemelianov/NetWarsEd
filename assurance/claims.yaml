@@ -22,7 +22,9 @@ claims:
     status: not_run
   - id: NW-I-001
     statement: The extracted Rust step agrees with the Lean specification step.
-    status: not_run
+    status: unsupported
+    blocking_construct: Aeneas partial_fixpoint monadic loops with in-place Array.index_mut_usize lenses (6 loops across step phases) versus functional List recursions
+    decision: spec/decisions/0003-extraction-result.md
   - id: NW-O-001
     statement: Observations match the DOS corpus (oracle stand only in this package).
     status: not_run
