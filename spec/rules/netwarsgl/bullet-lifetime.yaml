@@ -1,0 +1,13 @@
+rule_id: NW-R-0102
+profile_id: netwarsgl-reference
+revision: 1
+statement: "Projectile lifetime in NetWarsGL is defined as 1500 milliseconds (float)."
+source_locator: "archive: netwarsgl-src.zip sha256:4e1f9631a1136e382fab8bc9248ce1023fa42bcaec109454f8fa8b6201fdbac2 file: constants.h symbol: BULLET_LIFE"
+confidence: inferred
+input_domain: "Advanced NetWars reconstruction profile; units: float/milliseconds"
+observation_contract: "Bullet expires after 1500 ms"
+lean_definition: NetWars.NetWarsGL.bulletLife
+rust_entry_point: netwars_core::profile::load_raw
+fixtures: [lifetime_expiry]
+claims: [NW-M-003]
+known_deviations: []

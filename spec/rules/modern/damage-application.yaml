@@ -1,0 +1,13 @@
+rule_id: NW-R-0006
+profile_id: modern
+revision: 1
+statement: "A successful hit reduces the target ship's hp by 1; if hp drops to 0 or below, the ship is destroyed."
+source_locator: "modern design decision; unit damage per kinetic projectile"
+confidence: proposed
+input_domain: "any well-formed GameState with collision"
+observation_contract: "Hit event, followed by ShipDestroyed event if target hp <= 0"
+lean_definition: NetWars.collisionPhase
+rust_entry_point: netwars_kernel::step::collision_phase
+fixtures: [grazing_hit, multiple_hit_candidates]
+claims: [NW-M-002]
+known_deviations: []

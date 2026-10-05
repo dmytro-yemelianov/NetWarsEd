@@ -1,0 +1,13 @@
+rule_id: NW-R-0010
+profile_id: modern
+revision: 1
+statement: "Motion integration occurs strictly in order: turning adjusts heading (BAM), thrust accelerates along heading into velocity (Fx), and velocity integrates into position (Fx)."
+source_locator: "modern design decision; canonical Euler integration sequence"
+confidence: proposed
+input_domain: "any well-formed GameState and valid JointInput"
+observation_contract: "ShipSlot.heading updated, then vel, then pos updated each tick"
+lean_definition: NetWars.motionPhase
+rust_entry_point: netwars_kernel::step::motion_phase
+fixtures: [accelerate, decelerate, turn_left, turn_right]
+claims: [NW-M-002]
+known_deviations: []

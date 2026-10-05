@@ -1,0 +1,13 @@
+rule_id: NW-R-0103
+profile_id: netwarsgl-reference
+revision: 1
+statement: "Ship collision sphere radius in NetWarsGL is defined as 100.0 units (float)."
+source_locator: "archive: netwarsgl-src.zip sha256:4e1f9631a1136e382fab8bc9248ce1023fa42bcaec109454f8fa8b6201fdbac2 file: constants.h symbol: SHIP_RADIUS"
+confidence: inferred
+input_domain: "Advanced NetWars reconstruction profile; units: float/milliseconds"
+observation_contract: "Spherical collision hit detection at distance <= 100.0 units"
+lean_definition: NetWars.NetWarsGL.shipRadius
+rust_entry_point: netwars_core::profile::load_raw
+fixtures: [grazing_hit]
+claims: [NW-M-005]
+known_deviations: []

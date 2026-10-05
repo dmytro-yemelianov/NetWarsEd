@@ -1,0 +1,13 @@
+rule_id: NW-R-0101
+profile_id: netwarsgl-reference
+revision: 1
+statement: "Projectile speed in NetWarsGL is defined as 800.0 units/sec (float)."
+source_locator: "archive: netwarsgl-src.zip sha256:4e1f9631a1136e382fab8bc9248ce1023fa42bcaec109454f8fa8b6201fdbac2 file: constants.h symbol: BULLET_SPEED"
+confidence: inferred
+input_domain: "Advanced NetWars reconstruction profile; units: float/milliseconds"
+observation_contract: "Bullet moves at 800.0 float units per second"
+lean_definition: NetWars.NetWarsGL.bulletSpeed
+rust_entry_point: netwars_core::profile::load_raw
+fixtures: [single_shot]
+claims: [NW-M-003]
+known_deviations: []
