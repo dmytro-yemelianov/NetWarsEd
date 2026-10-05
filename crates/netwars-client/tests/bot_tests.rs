@@ -142,5 +142,5 @@ fn bot_inputs_always_satisfy_kernel_bounds() {
     let input = bot.update(&state);
 
     assert!(input.turn >= -MAX_TURN && input.turn <= MAX_TURN);
-    assert!(input.thrust >= -MAX_THRUST && input.thrust <= MAX_THRUST);
+    assert!(input.thrust >= 0 && input.thrust <= MAX_THRUST);
 }

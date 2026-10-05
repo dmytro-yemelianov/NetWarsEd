@@ -75,7 +75,7 @@ impl BotController {
                 // No target: cruise gently
                 return ShipInput {
                     turn: 0,
-                    thrust: (MAX_THRUST / 4).clamp(-MAX_THRUST, MAX_THRUST),
+                    thrust: (MAX_THRUST / 4).clamp(0, MAX_THRUST),
                     fire: false,
                 };
             }
@@ -104,11 +104,9 @@ impl BotController {
         // 4. Thrust Management
         let p_thrust = if dist > self.desired_standoff_range {
             // Accelerate towards target if far
-            (MAX_THRUST / 2).clamp(-MAX_THRUST, MAX_THRUST)
-        } else if dist < self.desired_standoff_range * 0.5 {
-            // Decelerate if crowding target
-            (-MAX_THRUST / 4).clamp(-MAX_THRUST, MAX_THRUST)
+            (MAX_THRUST / 2).clamp(0, MAX_THRUST)
         } else {
+            // Coast when within standoff range
             0
         };
 
