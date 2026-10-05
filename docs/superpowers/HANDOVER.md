@@ -57,11 +57,15 @@ d1e06fc Add P0+P1 design spec and reference-artifact guard
 **Task 1 (the feasibility gate) PASSED.** Charon + Aeneas extract the probe crate and the generated
 Lean typechecks. The two-tier design is viable; no fallback to `diff_tested` is needed.
 
-**In flight when this was written:** the scoped re-review of fix round 2 (all four Important findings
-were addressed by the implementer; the re-review verdict had not returned). Check the ledger's last
-lines before resuming — if no `Task 1: complete` line exists, re-dispatch that re-review.
+**Task 1 is complete and its review is clean.** Two fix rounds were required: the first because
+`extract.sh` defaulted to unpinned toolchains, the second for two overclaims in the decision record
+plus a stale-output bug and a verified-path-vs-executed-path gap. The re-review confirmed all four
+addressed with no new breakage.
 
-**Next:** Task 2 (Q16.16 fixed-point in Rust and Lean). Tasks 2–16 have not started.
+**Next: Task 2** (Q16.16 fixed-point in Rust and Lean). Tasks 2–16 have not started. Briefs for
+Tasks 2–5 are already generated in the SDD workspace.
+
+**Paused here at the user's request.**
 
 ## Toolchain — built and pinned
 
