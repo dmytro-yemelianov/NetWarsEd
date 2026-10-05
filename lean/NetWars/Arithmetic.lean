@@ -35,4 +35,22 @@ theorem fxSub_wf (a b : Fx) : WellFormedFx (fxSub a b) :=
 theorem fxMul_wf (a b : Fx) : WellFormedFx (fxMul a b) :=
   clamp_in_range _
 
+/-- Binary angular measure: 65536 units per full turn. -/
+abbrev Bam := Nat
+
+def bamFullTurn : Nat := 65536
+def bamQuarter  : Bam := 16384
+
+def bamAdd (a b : Bam) : Bam := (a + b) % bamFullTurn
+
+theorem bamAdd_lt_turn (a b : Bam) : bamAdd a b < bamFullTurn := by
+  unfold bamAdd bamFullTurn
+  exact Nat.mod_lt _ (by decide)
+
+/-- The table index is always inside the table. This is the proof obligation
+    the Rust lookup relies on to be total. -/
+theorem bam_index_in_range (a : Bam) (h : a < bamFullTurn) : a / 64 < 1024 := by
+  unfold bamFullTurn at h
+  omega
+
 end NetWars
