@@ -3,5 +3,5 @@
 version = 4
 
 [[package]]
-name = "netwars-probe"
+name = "netwars-kernel"
 version = "0.0.0"

@@ -13,3 +13,12 @@
 /lean/**/.lake/
 /lean/GeneratedRust/*.lean
 /lean/GeneratedRust/*.llbc
+
+# Python / NAT virtual environment & traces
+/.venv/
+/.nat/
+/nat/.env
+/nat/dist/
+/nat/build/
+*.egg-info/
+__pycache__/

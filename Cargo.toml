@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/netwars-probe"]
+members = ["crates/netwars-kernel"]
 
 [workspace.package]
 edition = "2021"
