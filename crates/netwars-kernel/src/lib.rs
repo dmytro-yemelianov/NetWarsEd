@@ -9,3 +9,5 @@
 pub mod bam;
 pub mod fx;
 pub mod sintable;
+pub mod store;
+pub mod types;
