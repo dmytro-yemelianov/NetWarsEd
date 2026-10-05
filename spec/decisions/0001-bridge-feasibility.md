@@ -38,29 +38,38 @@ verbatim, do not pass.
 Aeneas's own Makefile refuses macOS's `make` 3.81; it was built with `gmake`
 (Homebrew GNU make 4.4.1). Charon built with the system `make`.
 
-### Where the binaries live
+### Where the binaries live, and how that is enforced
 
-`~/src/charon` and `~/src/aeneas` already existed on this machine at **older
-commits** (Charon `a1d9890`, Aeneas `74a460a`, both from 2026-08-21), in use by
-other projects. They were left untouched. The pinned versions were built
-side by side:
+Other, unpinned Charon and Aeneas builds already exist on this machine:
+`~/src/charon` (commit `a1d9890`) and `~/src/aeneas` (commit `74a460a`), both
+from 2026-08-21 and in use by other projects. They are not the versions this
+project pinned, and they were left untouched. The project therefore builds its
+own pinned copies under `~/src/netwars-toolchain/`:
 
-- `~/src/netwars-toolchain/charon/bin/charon`
-- `~/src/netwars-toolchain/aeneas/bin/aeneas` (its `charon` is a symlink to the
-  Charon clone above, so Aeneas's commit check was skipped; the Charon HEAD was
-  verified by hand to equal `charon-pin`)
+- `~/src/netwars-toolchain/charon/bin/charon` (commit `c8f15d7d658c`)
+- `~/src/netwars-toolchain/aeneas/bin/aeneas` (commit `557eff83ecef`; its
+  `charon` is a symlink to the Charon clone above, so Aeneas's own commit check
+  is skipped, and the Charon HEAD was verified by hand to equal `charon-pin`)
 
-`tools/extraction/extract.sh` defaults to `$HOME/src/charon/bin/charon` and
-`$HOME/src/aeneas/bin/aeneas`, which on this machine are the **stale**
-versions. Until that is resolved, run it with:
+The lock file is only true if what runs is what it records, so
+`tools/extraction/extract.sh` enforces that correspondence instead of trusting
+the caller. It defaults to the pinned location and, before it runs anything,
+for each of Charon and Aeneas:
 
-```bash
-export CHARON_BIN=$HOME/src/netwars-toolchain/charon/bin/charon
-export AENEAS_BIN=$HOME/src/netwars-toolchain/aeneas/bin/aeneas
-```
+1. reads the expected commit from `assurance/toolchains.lock.json` (it is not
+   written a second time in the script);
+2. resolves the binary's real path, takes the git checkout it sits in
+   (`<checkout>/bin/<tool>`) and compares that checkout's `HEAD` with the lock;
+3. rejects a checkout with modified tracked files;
+4. runs the binary's own version command and compares the commit it reports.
 
-Running it with the stale defaults would produce output that does not match the
-lock file. This needs a controller decision (see the task report).
+Any mismatch, a binary outside a git checkout, a binary that does not report
+its commit, or a missing binary aborts with exit 1 before any extraction, and
+the message names the expected and the found commit. `CHARON_BIN` and
+`AENEAS_BIN` are still honoured, but an override goes through exactly the same
+checks, so an unpinned extraction is not possible, not merely discouraged. To
+change a pinned version, change the lock file and rebuild; the script will not
+accept a binary that disagrees with it.
 
 ## Constructs tested
 
@@ -247,6 +256,15 @@ pub fn nested_apply(store: &mut Store, targets: &[i32; 4]) -> u8 {
 It extracts to two nested loop functions, `nested_apply_loop0` and
 `nested_apply_loop0_loop0`, threading `Store × U8` through the loop state.
 
+### 6. `extract.sh` refuses an unpinned toolchain
+
+Added after review. The brief's script defaulted to `~/src/charon` and
+`~/src/aeneas`, which on this machine are other projects' builds at other
+commits, so a bare `extract.sh` would have extracted with compilers the lock file
+does not record. The script now defaults to the pinned build and verifies every
+binary, override included, against `assurance/toolchains.lock.json`; see "Where
+the binaries live, and how that is enforced" above.
+
 ## Observations that affect later tasks
 
 These are facts about the extracted output, not decisions.
@@ -301,8 +319,6 @@ Aeneas Lean library about a minute once Mathlib was present.
 ## Reproduce
 
 ```bash
-export CHARON_BIN=$HOME/src/netwars-toolchain/charon/bin/charon
-export AENEAS_BIN=$HOME/src/netwars-toolchain/aeneas/bin/aeneas
 ./tools/extraction/extract.sh netwars-probe     # -> lean/GeneratedRust/NetwarsProbe.lean
 cd lean && lake build                           # Build completed successfully (1714 jobs).
 ```
