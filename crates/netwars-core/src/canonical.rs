@@ -33,7 +33,10 @@ pub fn record(state: &GameState) -> String {
         out.push_str(&format!("projectile.{}.vel.y={}\n", i, p.vel.y));
         out.push_str(&format!("projectile.{}.ttl={}\n", i, p.ttl));
         out.push_str(&format!("projectile.{}.owner.index={}\n", i, p.owner.index));
-        out.push_str(&format!("projectile.{}.owner.generation={}\n", i, p.owner.generation));
+        out.push_str(&format!(
+            "projectile.{}.owner.generation={}\n",
+            i, p.owner.generation
+        ));
     }
 
     out.push_str(&format!("tick={}\n", state.tick));
@@ -73,7 +76,11 @@ pub fn diff(a: &str, b: &str) -> Vec<FieldDiff> {
             }
         } else {
             diffs.push(FieldDiff {
-                field: if !k_a.is_empty() { k_a.to_string() } else { k_b.to_string() },
+                field: if !k_a.is_empty() {
+                    k_a.to_string()
+                } else {
+                    k_b.to_string()
+                },
                 left: v_a.to_string(),
                 right: v_b.to_string(),
             });

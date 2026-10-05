@@ -7,7 +7,10 @@
 use crate::fx::Fx;
 use crate::types::*;
 
-const NO_HANDLE: Handle = Handle { index: 0, generation: 0 };
+const NO_HANDLE: Handle = Handle {
+    index: 0,
+    generation: 0,
+};
 
 impl GameState {
     pub fn empty() -> GameState {
@@ -96,7 +99,10 @@ pub fn spawn_ship(state: &mut GameState, x: Fx, y: Fx, heading: u16) -> Option<H
         state.ships[chosen].cooldown = 0;
         state.ships[chosen].hp = 1;
         state.ships[chosen].score = 0;
-        Some(Handle { index: chosen as u16, generation: g })
+        Some(Handle {
+            index: chosen as u16,
+            generation: g,
+        })
     }
 }
 
@@ -136,6 +142,9 @@ pub fn alloc_projectile(
         state.projectiles[chosen].vel = Vec2 { x: vx, y: vy };
         state.projectiles[chosen].ttl = BULLET_MAX_AGE;
         state.projectiles[chosen].owner = owner;
-        Some(Handle { index: chosen as u16, generation: g })
+        Some(Handle {
+            index: chosen as u16,
+            generation: g,
+        })
     }
 }

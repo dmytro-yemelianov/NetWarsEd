@@ -9,7 +9,13 @@ fn one_ship() -> (GameState, Handle) {
 }
 
 fn idle() -> JointInput {
-    JointInput { ships: [ShipInput { turn: 0, thrust: 0, fire: false }; MAX_SHIPS] }
+    JointInput {
+        ships: [ShipInput {
+            turn: 0,
+            thrust: 0,
+            fire: false,
+        }; MAX_SHIPS],
+    }
 }
 
 fn firing() -> JointInput {
@@ -21,7 +27,10 @@ fn firing() -> JointInput {
 #[test]
 fn capacity_inequality_holds_for_the_configured_profile() {
     // MAX_PROJECTILES >= MAX_SHIPS * ceil(BULLET_MAX_AGE / FIRE_INTERVAL)
-    assert!(capacity_is_adequate(), "profile capacities must satisfy the bound");
+    assert!(
+        capacity_is_adequate(),
+        "profile capacities must satisfy the bound"
+    );
 }
 
 #[test]
@@ -41,7 +50,7 @@ fn holding_fire_respects_the_cooldown() {
     let mut t = 1;
     while t < FIRE_INTERVAL {
         step(&mut s, &firing()).unwrap();
-        assert_eq!(live_projectile_count(&s), 1, "no second shot at tick {}", t);
+        assert_eq!(live_projectile_count(&s), 1, "no second shot at tick {t}");
         t += 1;
     }
     // The tick the cooldown expires, the next shot is allowed.
@@ -76,7 +85,10 @@ fn projectile_inherits_the_firing_ship_velocity() {
     let mut found = false;
     while i < MAX_PROJECTILES {
         if s.projectiles[i].alive {
-            assert!(s.projectiles[i].vel.x > 65536, "ship velocity must be added");
+            assert!(
+                s.projectiles[i].vel.x > 65536,
+                "ship velocity must be added"
+            );
             found = true;
         }
         i += 1;
@@ -110,7 +122,11 @@ fn firing_into_a_full_store_is_rejected_not_silently_dropped() {
     assert_eq!(live_projectile_count(&s), MAX_PROJECTILES);
 
     let out = step(&mut s, &firing()).unwrap();
-    assert_eq!(live_projectile_count(&s), MAX_PROJECTILES, "nothing may be overwritten");
+    assert_eq!(
+        live_projectile_count(&s),
+        MAX_PROJECTILES,
+        "nothing may be overwritten"
+    );
     let mut saw = false;
     let mut k = 0;
     while k < out.event_count {

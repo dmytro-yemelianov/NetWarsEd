@@ -16,7 +16,9 @@ struct FixtureData {
 
 fn check_or_save_fixture(name: &str, description: &str, final_state: &GameState) {
     let manifest_dir = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let fixture_path = manifest_dir.join("../../tests/fixtures").join(format!("{}.json", name));
+    let fixture_path = manifest_dir
+        .join("../../tests/fixtures")
+        .join(format!("{name}.json"));
     let actual_canonical = canonical::record(final_state);
 
     if !fixture_path.exists() || std::env::var("UPDATE_FIXTURES").is_ok() {
@@ -36,8 +38,7 @@ fn check_or_save_fixture(name: &str, description: &str, final_state: &GameState)
     let data: FixtureData = serde_json::from_str(&content).expect("parse fixture");
     assert_eq!(
         actual_canonical, data.expected_canonical,
-        "Fixture mismatch for scenario: {}",
-        name
+        "Fixture mismatch for scenario: {name}"
     );
 }
 
@@ -74,11 +75,7 @@ fn fixture_02_turn_left() {
     for _ in 0..5 {
         step(&mut s, &inp).unwrap();
     }
-    check_or_save_fixture(
-        "turn_left",
-        "One ship turns left for 5 ticks",
-        &s,
-    );
+    check_or_save_fixture("turn_left", "One ship turns left for 5 ticks", &s);
 }
 
 #[test]
@@ -90,11 +87,7 @@ fn fixture_03_turn_right() {
     for _ in 0..5 {
         step(&mut s, &inp).unwrap();
     }
-    check_or_save_fixture(
-        "turn_right",
-        "One ship turns right for 5 ticks",
-        &s,
-    );
+    check_or_save_fixture("turn_right", "One ship turns right for 5 ticks", &s);
 }
 
 #[test]

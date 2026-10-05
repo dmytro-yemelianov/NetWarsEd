@@ -3,7 +3,13 @@ use netwars_kernel::store::*;
 use netwars_kernel::types::*;
 
 fn idle() -> JointInput {
-    JointInput { ships: [ShipInput { turn: 0, thrust: 0, fire: false }; MAX_SHIPS] }
+    JointInput {
+        ships: [ShipInput {
+            turn: 0,
+            thrust: 0,
+            fire: false,
+        }; MAX_SHIPS],
+    }
 }
 
 fn count_hits(out: &StepOutcome) -> usize {

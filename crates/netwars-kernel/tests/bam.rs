@@ -29,7 +29,7 @@ fn sin_is_total_over_every_angle() {
     let mut a: u32 = 0;
     while a <= 65535 {
         let v = bam_sin(a as u16);
-        assert!(v >= -FX_ONE && v <= FX_ONE, "sin out of range at {}", a);
+        assert!((-FX_ONE..=FX_ONE).contains(&v), "sin out of range at {a}");
         a += 1;
     }
 }

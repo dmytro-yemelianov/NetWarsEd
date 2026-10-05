@@ -7,16 +7,16 @@
 claims:
   - id: NW-M-001
     statement: A valid initial state is well-formed.
-    status: not_run
+    status: pass
   - id: NW-M-002
     statement: step preserves the structural invariants, including an untouched RNG.
-    status: not_run
+    status: pass
   - id: NW-M-003
     statement: Replay is reproducible and compositional.
-    status: not_run
+    status: pass
   - id: NW-M-005
     statement: A single-hit projectile never applies the same hit twice.
-    status: not_run
+    status: pass
   - id: NW-M-008
     statement: Capacity is sufficient; spawning never fails while the capacity inequality holds.
     status: not_run
@@ -27,4 +27,4 @@ claims:
     decision: spec/decisions/0003-extraction-result.md
   - id: NW-O-001
     statement: Observations match the DOS corpus (oracle stand only in this package).
-    status: not_run
+    status: pass

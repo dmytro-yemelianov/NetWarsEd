@@ -1,7 +1,7 @@
+use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
-use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Profile {
@@ -32,10 +32,10 @@ pub enum ProfileError {
 impl std::fmt::Display for ProfileError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            ProfileError::NotFound(name) => write!(f, "Profile '{}' not found", name),
+            ProfileError::NotFound(name) => write!(f, "Profile '{name}' not found"),
             ProfileError::NotSelectable => write!(f, "Profile is not selectable"),
-            ProfileError::ParseError(msg) => write!(f, "YAML parse error: {}", msg),
-            ProfileError::IoError(msg) => write!(f, "IO error: {}", msg),
+            ProfileError::ParseError(msg) => write!(f, "YAML parse error: {msg}"),
+            ProfileError::IoError(msg) => write!(f, "IO error: {msg}"),
         }
     }
 }
@@ -45,11 +45,11 @@ impl std::error::Error for ProfileError {}
 /// Loads a profile from the profiles directory without enforcing selectability.
 pub fn load_raw(name: &str) -> Result<Profile, ProfileError> {
     let candidates = [
-        PathBuf::from(format!("profiles/{}.yaml", name)),
-        PathBuf::from(format!("../../profiles/{}.yaml", name)),
+        PathBuf::from(format!("profiles/{name}.yaml")),
+        PathBuf::from(format!("../../profiles/{name}.yaml")),
         Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("../../profiles")
-            .join(format!("{}.yaml", name)),
+            .join(format!("{name}.yaml")),
     ];
 
     let path = candidates
@@ -57,11 +57,10 @@ pub fn load_raw(name: &str) -> Result<Profile, ProfileError> {
         .find(|p| p.exists())
         .ok_or_else(|| ProfileError::NotFound(name.to_string()))?;
 
-    let content = fs::read_to_string(path)
-        .map_err(|e| ProfileError::IoError(e.to_string()))?;
+    let content = fs::read_to_string(path).map_err(|e| ProfileError::IoError(e.to_string()))?;
 
-    let profile: Profile = serde_yaml::from_str(&content)
-        .map_err(|e| ProfileError::ParseError(e.to_string()))?;
+    let profile: Profile =
+        serde_yaml::from_str(&content).map_err(|e| ProfileError::ParseError(e.to_string()))?;
 
     Ok(profile)
 }

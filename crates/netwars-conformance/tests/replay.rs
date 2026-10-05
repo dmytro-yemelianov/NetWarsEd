@@ -5,7 +5,13 @@ use netwars_kernel::store::*;
 use netwars_kernel::types::*;
 
 fn scripted_input(tick: u32) -> JointInput {
-    let mut j = JointInput { ships: [ShipInput { turn: 0, thrust: 0, fire: false }; MAX_SHIPS] };
+    let mut j = JointInput {
+        ships: [ShipInput {
+            turn: 0,
+            thrust: 0,
+            fire: false,
+        }; MAX_SHIPS],
+    };
     j.ships[0].turn = ((tick % 64) as i16) - 32;
     j.ships[0].thrust = (tick % 97) as i16;
     j.ships[0].fire = tick % 7 == 0;
@@ -32,7 +38,12 @@ fn ten_thousand_updates_are_reproducible() {
         let _ = step(&mut b, &scripted_input(t));
         t += 1;
     }
-    assert_eq!(canonical::record(&a), canonical::record(&b));
+    let rec_a = canonical::record(&a);
+    let rec_b = canonical::record(&b);
+    assert_eq!(rec_a, rec_b);
+    if let Ok(path) = std::env::var("DUMP_REPLAY_10K") {
+        std::fs::write(path, &rec_a).expect("dump replay record");
+    }
 }
 
 #[test]
@@ -70,14 +81,23 @@ fn invalid_snapshots_are_rejected_with_structured_errors() {
 
     let mut bad = snapshot::encode(&seeded());
     bad[0] = 0x00; // corrupt the magic
-    assert!(snapshot::decode(&bad).is_err(), "bad magic must be rejected");
+    assert!(
+        snapshot::decode(&bad).is_err(),
+        "bad magic must be rejected"
+    );
 }
 
 #[test]
 fn a_rejected_step_leaves_the_canonical_record_unchanged() {
     let mut s = seeded();
     let before = canonical::record(&s);
-    let mut j = JointInput { ships: [ShipInput { turn: 0, thrust: 0, fire: false }; MAX_SHIPS] };
+    let mut j = JointInput {
+        ships: [ShipInput {
+            turn: 0,
+            thrust: 0,
+            fire: false,
+        }; MAX_SHIPS],
+    };
     j.ships[0].thrust = 30_000;
     assert!(step(&mut s, &j).is_err());
     assert_eq!(canonical::record(&s), before);

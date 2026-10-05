@@ -9,7 +9,13 @@ fn one_ship() -> (GameState, Handle) {
 }
 
 fn idle() -> JointInput {
-    JointInput { ships: [ShipInput { turn: 0, thrust: 0, fire: false }; MAX_SHIPS] }
+    JointInput {
+        ships: [ShipInput {
+            turn: 0,
+            thrust: 0,
+            fire: false,
+        }; MAX_SHIPS],
+    }
 }
 
 #[test]
@@ -88,7 +94,10 @@ fn observation_excludes_the_rng_and_other_ships_internals() {
     s.ships[other.index as usize].score = 99;
     let o = observe(&s, h).unwrap();
     assert_eq!(o.visible_ship_count, 1);
-    assert_eq!(o.self_score, 0, "an observer sees its own score, not a rival's");
+    assert_eq!(
+        o.self_score, 0,
+        "an observer sees its own score, not a rival's"
+    );
 }
 
 #[test]

@@ -126,9 +126,18 @@ fn weapon_phase(state: &mut GameState, input: &JointInput, out: &mut StepOutcome
             }
 
             if input.ships[i].fire {
-                let me = Handle { index: i as u16, generation: state.ships[i].generation };
+                let me = Handle {
+                    index: i as u16,
+                    generation: state.ships[i].generation,
+                };
                 if state.ships[i].cooldown > 0 {
-                    push_event(out, Event::FireRejected { ship: me, reason: FireReject::Cooldown });
+                    push_event(
+                        out,
+                        Event::FireRejected {
+                            ship: me,
+                            reason: FireReject::Cooldown,
+                        },
+                    );
                 } else {
                     let h = state.ships[i].heading;
                     let vx = fx_add(state.ships[i].vel.x, fx_mul(PROJECTILE_SPEED, bam_cos(h)));
@@ -138,10 +147,22 @@ fn weapon_phase(state: &mut GameState, input: &JointInput, out: &mut StepOutcome
                     match alloc_projectile(state, px, py, vx, vy, me) {
                         Some(p) => {
                             state.ships[i].cooldown = FIRE_INTERVAL;
-                            push_event(out, Event::ProjectileSpawned { owner: me, projectile: p });
+                            push_event(
+                                out,
+                                Event::ProjectileSpawned {
+                                    owner: me,
+                                    projectile: p,
+                                },
+                            );
                         }
                         None => {
-                            push_event(out, Event::FireRejected { ship: me, reason: FireReject::NoCapacity });
+                            push_event(
+                                out,
+                                Event::FireRejected {
+                                    ship: me,
+                                    reason: FireReject::NoCapacity,
+                                },
+                            );
                         }
                     }
                 }
@@ -155,15 +176,20 @@ fn projectile_phase(state: &mut GameState, out: &mut StepOutcome) {
     let mut i: usize = 0;
     while i < MAX_PROJECTILES {
         if state.projectiles[i].alive {
-            state.projectiles[i].pos.x = fx_add(state.projectiles[i].pos.x, state.projectiles[i].vel.x);
-            state.projectiles[i].pos.y = fx_add(state.projectiles[i].pos.y, state.projectiles[i].vel.y);
+            state.projectiles[i].pos.x =
+                fx_add(state.projectiles[i].pos.x, state.projectiles[i].vel.x);
+            state.projectiles[i].pos.y =
+                fx_add(state.projectiles[i].pos.y, state.projectiles[i].vel.y);
 
             if state.projectiles[i].ttl > 0 {
                 state.projectiles[i].ttl -= 1;
             }
             if state.projectiles[i].ttl == 0 {
                 state.projectiles[i].alive = false;
-                let ph = Handle { index: i as u16, generation: state.projectiles[i].generation };
+                let ph = Handle {
+                    index: i as u16,
+                    generation: state.projectiles[i].generation,
+                };
                 push_event(out, Event::ProjectileExpired { projectile: ph });
             }
         }
@@ -198,8 +224,8 @@ fn collision_phase(state: &mut GameState, out: &mut StepOutcome) {
             let mut target: usize = MAX_SHIPS;
             let mut sidx: usize = 0;
             while sidx < MAX_SHIPS {
-                let is_owner =
-                    (sidx as u16) == owner.index && state.ships[sidx].generation == owner.generation;
+                let is_owner = (sidx as u16) == owner.index
+                    && state.ships[sidx].generation == owner.generation;
                 if state.ships[sidx].alive && !is_owner && target == MAX_SHIPS {
                     let d = dist_sq(px, py, state.ships[sidx].pos.x, state.ships[sidx].pos.y);
                     if d <= reach_sq {
@@ -210,11 +236,23 @@ fn collision_phase(state: &mut GameState, out: &mut StepOutcome) {
             }
 
             if target < MAX_SHIPS {
-                let ph = Handle { index: p as u16, generation: state.projectiles[p].generation };
-                let th = Handle { index: target as u16, generation: state.ships[target].generation };
+                let ph = Handle {
+                    index: p as u16,
+                    generation: state.projectiles[p].generation,
+                };
+                let th = Handle {
+                    index: target as u16,
+                    generation: state.ships[target].generation,
+                };
 
                 state.projectiles[p].alive = false;
-                push_event(out, Event::Hit { projectile: ph, target: th });
+                push_event(
+                    out,
+                    Event::Hit {
+                        projectile: ph,
+                        target: th,
+                    },
+                );
 
                 state.ships[target].hp -= 1;
                 if state.ships[target].hp <= 0 {
@@ -228,7 +266,13 @@ fn collision_phase(state: &mut GameState, out: &mut StepOutcome) {
                         && state.ships[oi].generation == owner.generation
                     {
                         state.ships[oi].score += 1;
-                        push_event(out, Event::ScoreChanged { ship: owner, score: state.ships[oi].score });
+                        push_event(
+                            out,
+                            Event::ScoreChanged {
+                                ship: owner,
+                                score: state.ships[oi].score,
+                            },
+                        );
                     }
                 }
             }
@@ -241,7 +285,10 @@ pub fn step(state: &mut GameState, input: &JointInput) -> Result<StepOutcome, St
     match validate(input) {
         Some(e) => Err(e),
         None => {
-            let mut out = StepOutcome { events: [Event::None; MAX_EVENTS], event_count: 0 };
+            let mut out = StepOutcome {
+                events: [Event::None; MAX_EVENTS],
+                event_count: 0,
+            };
             motion_phase(state, input);
             weapon_phase(state, input, &mut out);
             projectile_phase(state, &mut out);

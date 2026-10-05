@@ -1,0 +1,48 @@
+# Trusted Computing Base (TCB)
+# Defines all tools, compiler toolchains, formal axioms, and platform assumptions.
+
+version: 1
+recorded: 2026-10-05
+
+lean:
+  toolchain: "leanprover/lean4:v4.31.0"
+  version: "Lean (version 4.31.0, arm64-apple-darwin24.6.0, commit 68218e876d2a38b1985b8590fff244a83c321783, Release)"
+  permitted_axioms:
+    - propext
+    - Quot.sound
+  prohibited_axioms:
+    - sorry
+    - Classical.choice (unless explicitly isolated)
+
+rust:
+  channel: "1.88.0"
+  rustc: "rustc 1.88.0 (6b00bc388 2025-06-23)"
+  profile:
+    kernel:
+      no_std: true
+      heap_allocation: false
+      floating_point: false
+      panics: forbidden
+
+extraction:
+  charon:
+    commit: "c8f15d7d658c86a95658f71ad99cddd4be002e04"
+    flags: "--preset=aeneas"
+  aeneas:
+    commit: "557eff83ecef5083b98a52a94ca7fae63d6c1dab"
+    flags: "-backend lean -max-recdepth 8192"
+  ocaml:
+    switch: "5.3.0"
+
+external_models:
+  lean_aeneas_library: "aeneas (lean package pinned to Aeneas compiler commit)"
+  kernel_dependencies: []
+
+serialization:
+  canonical_record: "crates/netwars-core/src/canonical.rs"
+  snapshot_codec: "crates/netwars-core/src/snapshot.rs (magic: NWS1, v1)"
+
+platform_assumptions:
+  integer_arithmetic: "Two's complement, wrapping arithmetic where specified (BAM 16-bit, Q16.16)"
+  endianness: "Little-endian canonical byte representation"
+  float_use: "Strictly forbidden in simulation kernel; confined to offline table generation"

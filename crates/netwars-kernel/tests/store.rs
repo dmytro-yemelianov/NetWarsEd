@@ -25,10 +25,16 @@ fn ship_store_refuses_to_exceed_capacity() {
     let mut s = fresh();
     let mut i = 0;
     while i < MAX_SHIPS {
-        assert!(spawn_ship(&mut s, 0, 0, 0).is_some(), "spawn {} must succeed", i);
+        assert!(
+            spawn_ship(&mut s, 0, 0, 0).is_some(),
+            "spawn {i} must succeed",
+        );
         i += 1;
     }
-    assert!(spawn_ship(&mut s, 0, 0, 0).is_none(), "capacity must be enforced");
+    assert!(
+        spawn_ship(&mut s, 0, 0, 0).is_none(),
+        "capacity must be enforced"
+    );
     assert_eq!(live_ship_count(&s), MAX_SHIPS);
 }
 
@@ -82,8 +88,30 @@ fn projectile_store_refuses_to_exceed_capacity() {
     let mut s = fresh();
     let mut i = 0;
     while i < MAX_PROJECTILES {
-        assert!(alloc_projectile(&mut s, 0, 0, 0, 0, Handle { index: 0, generation: 1 }).is_some());
+        assert!(alloc_projectile(
+            &mut s,
+            0,
+            0,
+            0,
+            0,
+            Handle {
+                index: 0,
+                generation: 1
+            }
+        )
+        .is_some());
         i += 1;
     }
-    assert!(alloc_projectile(&mut s, 0, 0, 0, 0, Handle { index: 0, generation: 1 }).is_none());
+    assert!(alloc_projectile(
+        &mut s,
+        0,
+        0,
+        0,
+        0,
+        Handle {
+            index: 0,
+            generation: 1
+        }
+    )
+    .is_none());
 }

@@ -1,8 +1,8 @@
-use proptest::prelude::*;
 use netwars_core::canonical;
 use netwars_kernel::step::*;
 use netwars_kernel::store::*;
 use netwars_kernel::types::*;
+use proptest::prelude::*;
 
 prop_compose! {
     fn arb_input()(

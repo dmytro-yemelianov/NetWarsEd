@@ -11,17 +11,27 @@ pub const SHIP_SIZE: usize = 31;
 pub const PROJ_SIZE: usize = 25;
 pub const HEADER_SIZE: usize = 10;
 pub const SCALARS_SIZE: usize = 8;
-pub const SNAPSHOT_SIZE: usize = HEADER_SIZE + MAX_SHIPS * SHIP_SIZE + MAX_PROJECTILES * PROJ_SIZE + SCALARS_SIZE;
+pub const SNAPSHOT_SIZE: usize =
+    HEADER_SIZE + MAX_SHIPS * SHIP_SIZE + MAX_PROJECTILES * PROJ_SIZE + SCALARS_SIZE;
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum SnapshotError {
     EmptyBlob,
-    Truncated { expected: usize, actual: usize },
+    Truncated {
+        expected: usize,
+        actual: usize,
+    },
     InvalidMagic,
     UnsupportedVersion(u16),
-    InvalidCapacity { max_ships: u16, max_projectiles: u16 },
+    InvalidCapacity {
+        max_ships: u16,
+        max_projectiles: u16,
+    },
     InvalidBoolean(u8),
-    InvalidHandle { index: u16, max: usize },
+    InvalidHandle {
+        index: u16,
+        max: usize,
+    },
     InvalidTtl(u16),
 }
 
@@ -30,18 +40,26 @@ impl std::fmt::Display for SnapshotError {
         match self {
             SnapshotError::EmptyBlob => write!(f, "empty snapshot blob"),
             SnapshotError::Truncated { expected, actual } => {
-                write!(f, "truncated blob: expected {} bytes, got {}", expected, actual)
+                write!(f, "truncated blob: expected {expected} bytes, got {actual}")
             }
             SnapshotError::InvalidMagic => write!(f, "invalid snapshot magic"),
-            SnapshotError::UnsupportedVersion(v) => write!(f, "unsupported snapshot version: {}", v),
-            SnapshotError::InvalidCapacity { max_ships, max_projectiles } => {
-                write!(f, "invalid capacity header: ships={}, projs={}", max_ships, max_projectiles)
+            SnapshotError::UnsupportedVersion(v) => {
+                write!(f, "unsupported snapshot version: {v}")
             }
-            SnapshotError::InvalidBoolean(b) => write!(f, "invalid boolean byte: {}", b),
+            SnapshotError::InvalidCapacity {
+                max_ships,
+                max_projectiles,
+            } => {
+                write!(
+                    f,
+                    "invalid capacity header: ships={max_ships}, projs={max_projectiles}"
+                )
+            }
+            SnapshotError::InvalidBoolean(b) => write!(f, "invalid boolean byte: {b}"),
             SnapshotError::InvalidHandle { index, max } => {
-                write!(f, "invalid handle index: {} >= max {}", index, max)
+                write!(f, "invalid handle index: {index} >= max {max}")
             }
-            SnapshotError::InvalidTtl(ttl) => write!(f, "invalid projectile ttl: {}", ttl),
+            SnapshotError::InvalidTtl(ttl) => write!(f, "invalid projectile ttl: {ttl}"),
         }
     }
 }
