@@ -2,4 +2,5 @@
 
 pub mod camera;
 pub mod draw;
+pub mod hud;
 pub mod mesh;
