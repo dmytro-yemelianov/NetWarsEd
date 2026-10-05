@@ -10,6 +10,7 @@
 
 # Build output
 /target/
+/out/
 /lean/**/.lake/
 /lean/GeneratedRust/*.lean
 /lean/GeneratedRust/*.llbc

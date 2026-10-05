@@ -1,0 +1,13 @@
+# Oracle Scenario: idle_10s
+# Description: Boot NetWars v2.06, send no keyboard/mouse input for 10 seconds, capture output.
+# Target: netwars-dos-v206 (netwars.exe)
+
+scenario_id: idle_10s
+duration_seconds: 10
+binary: netwars.exe
+inputs:
+  - type: idle
+    duration_seconds: 10
+capture:
+  type: video_and_frame
+  sample_frame: final
