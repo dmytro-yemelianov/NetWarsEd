@@ -58,3 +58,14 @@ pub struct GameState {
     /// this untouched; that invariant is claim NW-M-002.
     pub rng: u32,
 }
+
+/// The capacity bound discovered in the NetWarsGL reference, where
+/// `MAX_BULLETS = BULLET_MAX_AGE / PLAYER_BULLET_INTERVAL`. Generalised to all
+/// ships: the store must hold every projectile that can be in flight at once.
+///
+/// This is claim NW-M-008. When it holds, a fire request can never be refused
+/// for lack of capacity.
+pub const fn capacity_is_adequate() -> bool {
+    let per_ship = (BULLET_MAX_AGE as usize + FIRE_INTERVAL as usize - 1) / FIRE_INTERVAL as usize;
+    MAX_PROJECTILES >= MAX_SHIPS * per_ship
+}

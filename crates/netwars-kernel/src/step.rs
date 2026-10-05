@@ -5,10 +5,14 @@
 
 use crate::bam::{bam_add, bam_cos, bam_sin, Bam};
 use crate::fx::{fx_add, fx_mul, Fx};
+use crate::store::alloc_projectile;
 use crate::types::*;
 
 pub const MAX_TURN: i16 = 2048;
 pub const MAX_THRUST: i16 = 1024;
+
+/// Projectile muzzle speed in Q16.16 units per tick.
+pub const PROJECTILE_SPEED: Fx = 8 * 65536;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum StepError {
@@ -108,12 +112,68 @@ fn motion_phase(state: &mut GameState, input: &JointInput) {
     }
 }
 
+fn weapon_phase(state: &mut GameState, input: &JointInput, out: &mut StepOutcome) {
+    let mut i: usize = 0;
+    while i < MAX_SHIPS {
+        if state.ships[i].alive {
+            if state.ships[i].cooldown > 0 {
+                state.ships[i].cooldown -= 1;
+            }
+
+            if input.ships[i].fire {
+                let me = Handle { index: i as u16, generation: state.ships[i].generation };
+                if state.ships[i].cooldown > 0 {
+                    push_event(out, Event::FireRejected { ship: me, reason: FireReject::Cooldown });
+                } else {
+                    let h = state.ships[i].heading;
+                    let vx = fx_add(state.ships[i].vel.x, fx_mul(PROJECTILE_SPEED, bam_cos(h)));
+                    let vy = fx_add(state.ships[i].vel.y, fx_mul(PROJECTILE_SPEED, bam_sin(h)));
+                    let px = state.ships[i].pos.x;
+                    let py = state.ships[i].pos.y;
+                    match alloc_projectile(state, px, py, vx, vy, me) {
+                        Some(p) => {
+                            state.ships[i].cooldown = FIRE_INTERVAL;
+                            push_event(out, Event::ProjectileSpawned { owner: me, projectile: p });
+                        }
+                        None => {
+                            push_event(out, Event::FireRejected { ship: me, reason: FireReject::NoCapacity });
+                        }
+                    }
+                }
+            }
+        }
+        i += 1;
+    }
+}
+
+fn projectile_phase(state: &mut GameState, out: &mut StepOutcome) {
+    let mut i: usize = 0;
+    while i < MAX_PROJECTILES {
+        if state.projectiles[i].alive {
+            state.projectiles[i].pos.x = fx_add(state.projectiles[i].pos.x, state.projectiles[i].vel.x);
+            state.projectiles[i].pos.y = fx_add(state.projectiles[i].pos.y, state.projectiles[i].vel.y);
+
+            if state.projectiles[i].ttl > 0 {
+                state.projectiles[i].ttl -= 1;
+            }
+            if state.projectiles[i].ttl == 0 {
+                state.projectiles[i].alive = false;
+                let ph = Handle { index: i as u16, generation: state.projectiles[i].generation };
+                push_event(out, Event::ProjectileExpired { projectile: ph });
+            }
+        }
+        i += 1;
+    }
+}
+
 pub fn step(state: &mut GameState, input: &JointInput) -> Result<StepOutcome, StepError> {
     match validate(input) {
         Some(e) => Err(e),
         None => {
-            let out = StepOutcome { events: [Event::None; MAX_EVENTS], event_count: 0 };
+            let mut out = StepOutcome { events: [Event::None; MAX_EVENTS], event_count: 0 };
             motion_phase(state, input);
+            weapon_phase(state, input, &mut out);
+            projectile_phase(state, &mut out);
             state.tick += 1;
             Ok(out)
         }
