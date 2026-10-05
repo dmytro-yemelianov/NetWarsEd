@@ -23,3 +23,7 @@
 /nat/build/
 *.egg-info/
 __pycache__/
+
+# Oracle adapter compiled binaries
+/tools/oracle-adapter/depklite
+
