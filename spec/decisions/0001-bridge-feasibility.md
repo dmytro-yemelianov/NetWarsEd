@@ -67,9 +67,55 @@ Any mismatch, a binary outside a git checkout, a binary that does not report
 its commit, or a missing binary aborts with exit 1 before any extraction, and
 the message names the expected and the found commit. `CHARON_BIN` and
 `AENEAS_BIN` are still honoured, but an override goes through exactly the same
-checks, so an unpinned extraction is not possible, not merely discouraged. To
-change a pinned version, change the lock file and rebuild; the script will not
-accept a binary that disagrees with it.
+checks, so naming a different binary does not skip them. To change a pinned
+version, change the lock file and rebuild; the script will not accept a binary
+that disagrees with it. This makes an accidental run with an unpinned toolchain
+fail loudly. It is not a proof of provenance; see the next paragraph.
+
+**Path and output hygiene (added after review).** After verification the script
+replaces `CHARON` and `AENEAS` with the absolute, symlink-resolved paths it
+actually checked and runs those. Previously it kept the caller's spelling, so
+with `CHARON_BIN=bin/charon` run from inside the Charon checkout it verified
+that file, changed into the crate directory, and executed a different
+`crates/netwars-probe/bin/charon` (reproduced with a planted script). Then, still
+before invoking Charon, it deletes the crate's earlier output (`<crate>.llbc` and
+every `.lean` whose second line is the `-- [<crate>]` marker Aeneas writes), and
+it deletes the same files again on any non-zero exit through an `EXIT` trap.
+Without this, a failed Charon run left an old `NetwarsProbe.lean` in place and
+`lake build` passed against it, and a failed Aeneas run left a partial file that
+silently omitted the function that failed, which `lake build` also accepted.
+A toolchain-check abort happens before the clean-up and leaves existing output
+alone. One consequence to keep in mind: with no generated file, `lake build` is
+also green (4 jobs; the `GeneratedRust` library's glob matches nothing), so a
+green `lake build` is not evidence that extraction ran. The exit status of
+`extract.sh` is.
+
+**What the guard does not prove.** It compares identity claims: a checkout's
+`HEAD` and a binary's own report of its commit. It does not establish that the
+executable that runs was compiled from the pinned source. Specifically:
+
+- `bin/` is gitignored in both checkouts (as are `_build/` and `target/`), so
+  the clean-tree check (`git diff --quiet HEAD`) says nothing about the
+  binaries themselves. A binary rebuilt or replaced from other source sits
+  invisibly in a clean checkout at the pinned commit.
+- A binary that falsely reports the right commit passes. The reported commit
+  is the binary's own claim, not a verified fact.
+- `charon-driver`, the separate executable that `charon cargo` invokes, is
+  never checked: not its location, not its commit. It is found beside the
+  `charon` that was verified, and nothing more is asserted.
+- Aeneas's `charon` symlink is not checked. `aeneas/charon` (gitignored) points
+  at a Charon clone, and Aeneas compiles the OCaml library vendored from it
+  (`vendored_dirs charon` in `src/dune`). `extract.sh` verifies neither where
+  that link points nor where it pointed when Aeneas was built; that the Aeneas
+  binary was built against the pinned Charon rests on the manual check noted
+  above.
+- `lean/lakefile.toml` pins the Aeneas Lean library with a second copy of the
+  Aeneas commit (`rev`). It is not checked against the lock or against the
+  binary, so extraction and typechecking can drift onto different Aeneas
+  commits if one is changed without the other.
+
+These are the gaps known today; the list is not a claim that nothing else is
+missing.
 
 ## Constructs tested
 
@@ -86,8 +132,9 @@ All rows: Charon OK, Aeneas OK, generated Lean typechecks (`lake build`, exit 0)
 | Structs containing `[Slot; 4]`, `bool`/`u16`/`i32` fields | `Slot`, `Store` | pass |
 
 `#print axioms` on all five functions reports only `propext`,
-`Classical.choice`, `Quot.sound`; no `sorryAx`. The generated file contains no
-`axiom`, `opaque` or `sorry`.
+`Classical.choice`, `Quot.sound`; no `sorryAx`. A `grep` of the generated file
+finds no `axiom`, `opaque` or `sorry`. What that does and does not establish
+about Aeneas's "unknown external definitions" warning is in Observation 6.
 
 ### What "pass" does not cover
 
@@ -294,12 +341,21 @@ These are facts about the extracted output, not decisions.
 5. **Short-circuit `&&` duplicates branches** (`sat_add` repeats the `a + b`
    leaf three times). Harmless, but proof terms are longer than the Rust.
 6. **Aeneas warns** `The crate contains extracted external, unknown
-   definitions: we advise using the option -split-files`. The generated file
-   contains no `axiom`, `opaque` or `sorry`, so nothing is unmodelled for this
-   probe; the warning is likely about builtin trait declarations. Aeneas's
-   `-print-unknown-externals` crashes on this crate
-   (`Failure "Can't convert the name of a tuple to a pattern"`), so I could not
-   list them. Worth re-checking on the real kernel.
+   definitions: we advise using the option -split-files to allow manually
+   providing these definitions in separate files`, on every run. What is
+   established: a `grep` of the generated file finds no `axiom`, `opaque` or
+   `sorry`, and `#print axioms` on the five functions shows only the three
+   standard axioms. What is **not determined**: which external definitions the
+   warning refers to. Aeneas's `-print-unknown-externals`, the option meant to
+   list them, crashes on this crate (`Failure "Can't convert the name of a
+   tuple to a pattern"`, raised from Charon's `NameMatcher.name_to_pattern`), and
+   no other way of enumerating them was tried. The progress output also reports
+   `Translated trait declarations: 4/5` and `Translated trait impls: 4/8`
+   (alongside globals 4/4, opaque functions 14/14, transparent functions 7/7).
+   Each bar ends with a check mark, but I have no explanation for the trait
+   counts not being n/n and I do not know whether they relate to the warning.
+   So this record does not claim that nothing is unmodelled. It is open, and
+   matters more for the real kernel than for this probe.
 7. **Nightly cargo warns about the brief's workspace `Cargo.toml`** (`unused
    field license in workspace.package`, same for `publish`) because the member
    crate does not inherit them. Charon runs cargo from its nightly toolchain, so

@@ -13,6 +13,8 @@ AENEAS="${AENEAS_BIN:-$TOOLCHAIN_DIR/aeneas/bin/aeneas}"
 
 die() { echo "extract.sh: ERROR: $*" >&2; exit 1; }
 
+realpath_of() { python3 -c 'import os,sys; print(os.path.realpath(sys.argv[1]))' "$1"; }
+
 # Expected commit for a tool, read from the lock file (never hardcoded here).
 lock_commit() {
   local c
@@ -34,13 +36,16 @@ PY
 # a CHARON_BIN / AENEAS_BIN override: an override is not an escape hatch.
 # Two independent checks: the git checkout the binary sits in must be at the
 # expected commit, and the binary must report that same commit about itself.
+# Sets VERIFIED_BIN to the absolute, symlink-resolved path that was checked; the
+# caller must execute exactly that path, not the spelling it was given.
+# What this does not prove is listed in spec/decisions/0001-bridge-feasibility.md.
 verify_tool() {
   local name="$1" bin="$2" expected="$3" real tree top found out reported
-  real="$(python3 -c 'import os,sys; print(os.path.realpath(sys.argv[1]))' "$bin")"
+  real="$(realpath_of "$bin")"
   tree="$(dirname "$(dirname "$real")")"
   top="$(git -C "$tree" rev-parse --show-toplevel 2>/dev/null)" ||
     die "$name binary $bin ($real) is not inside a git checkout, so its commit cannot be verified (expected <checkout>/bin/$name at commit $expected)"
-  [[ "$(python3 -c 'import os,sys; print(os.path.realpath(sys.argv[1]))' "$top")" == "$(python3 -c 'import os,sys; print(os.path.realpath(sys.argv[1]))' "$tree")" ]] ||
+  [[ "$(realpath_of "$top")" == "$(realpath_of "$tree")" ]] ||
     die "$name binary $bin ($real) is not at <checkout>/bin/$name: its git root is $top, not $tree"
   found="$(git -C "$tree" rev-parse HEAD)"
   [[ "$found" == "$expected" ]] ||
@@ -50,9 +55,9 @@ verify_tool() {
   # `charon version` prints "<crate version> (<full commit>)";
   # `aeneas -version` prints "aeneas <short commit>".
   case "$name" in
-    charon) out="$("$bin" version 2>&1 | head -n 1 || true)"
+    charon) out="$("$real" version 2>&1 | head -n 1 || true)"
             reported="$(printf '%s\n' "$out" | sed -n 's/.*(\([0-9a-f]\{40\}\)).*/\1/p')" ;;
-    aeneas) out="$("$bin" -version 2>&1 | head -n 1 || true)"
+    aeneas) out="$("$real" -version 2>&1 | head -n 1 || true)"
             reported="$(printf '%s\n' "$out" | awk '$1 == "aeneas" { print $2; exit }')" ;;
     *) die "internal error: unknown tool '$name'" ;;
   esac
@@ -62,7 +67,8 @@ verify_tool() {
     "$reported"*) ;;
     *) die "$name commit mismatch: expected $expected (from $LOCK) but $bin reports commit '$reported'" ;;
   esac
-  echo "toolchain OK: $name $expected ($bin)"
+  echo "toolchain OK: $name $expected ($real)"
+  VERIFIED_BIN="$real"
 }
 
 EXPECTED_CHARON="$(lock_commit charon)"
@@ -71,23 +77,58 @@ EXPECTED_AENEAS="$(lock_commit aeneas)"
 [[ -f "$CHARON" && -x "$CHARON" ]] || die "charon binary not found or not executable: $CHARON (build it under $TOOLCHAIN_DIR/charon, see spec/decisions/0001-bridge-feasibility.md)"
 [[ -f "$AENEAS" && -x "$AENEAS" ]] || die "aeneas binary not found or not executable: $AENEAS (build it under $TOOLCHAIN_DIR/aeneas, see spec/decisions/0001-bridge-feasibility.md)"
 
-verify_tool charon "$CHARON" "$EXPECTED_CHARON"
-verify_tool aeneas "$AENEAS" "$EXPECTED_AENEAS"
+# From here on only the absolute, resolved paths that were verified are used.
+# The caller's spelling (possibly relative to its own cwd) is discarded, so the
+# file that was checked is the file that runs even after the `cd` below.
+verify_tool charon "$CHARON" "$EXPECTED_CHARON"; CHARON="$VERIFIED_BIN"
+verify_tool aeneas "$AENEAS" "$EXPECTED_AENEAS"; AENEAS="$VERIFIED_BIN"
 
+GEN="$ROOT/lean/GeneratedRust"
+CRATE_US="${CRATE//-/_}"
 # Aeneas derives the Lean module name from the .llbc file name: a hyphenated
 # name yields an un-importable `Netwars-probe`, an underscored one `NetwarsProbe`.
-LLBC="$ROOT/lean/GeneratedRust/${CRATE//-/_}.llbc"
+LLBC="$GEN/$CRATE_US.llbc"
+
+# Remove every generated artefact of this crate: its LLBC, and each .lean file
+# whose second line is the crate marker Aeneas writes ("-- [<crate>]"), which is
+# also present in the partial file it writes after an error. Matching on that
+# marker avoids depending on Aeneas's file-naming rule and leaves other crates'
+# output alone.
+clean_generated() {
+  local f
+  rm -f "$LLBC"
+  for f in "$GEN"/*.lean; do
+    [[ -e "$f" ]] || continue
+    if [[ "$(sed -n 2p "$f")" == "-- [$CRATE_US]" ]]; then rm -f "$f"; fi
+  done
+}
+
+# A stale file from an earlier (possibly unpinned) run must never survive into a
+# later `lake build`. Clear before running, and clear again on any failure so a
+# partial file from a failed Aeneas run cannot be mistaken for output.
+clean_generated
+trap 'rc=$?; if [[ $rc -ne 0 ]]; then echo "extract.sh: extraction of $CRATE failed (exit $rc); removing its generated output" >&2; clean_generated; fi' EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
 cd "$ROOT/crates/$CRATE"
 # --preset=aeneas is mandatory: Aeneas rejects an LLBC produced without it.
 "$CHARON" cargo --preset=aeneas --dest-file "$LLBC"
 
-mkdir -p "$ROOT/lean/GeneratedRust"
+mkdir -p "$GEN"
 # -max-recdepth: a 1024-element global array does not elaborate under the
 # default maxRecDepth of 2048 ("maximum recursion depth has been reached").
 "$AENEAS" -backend lean \
   -max-recdepth 8192 \
-  -dest "$ROOT/lean/GeneratedRust" \
+  -dest "$GEN" \
   "$LLBC"
+
+# Everything was cleared above, so a matching file here was written by this run.
+fresh=0
+for f in "$GEN"/*.lean; do
+  [[ -e "$f" ]] || continue
+  if [[ "$(sed -n 2p "$f")" == "-- [$CRATE_US]" ]]; then fresh=1; fi
+done
+[[ "$fresh" -eq 1 ]] || die "Aeneas exited 0 but wrote no Lean file for $CRATE_US in $GEN"
 
 echo "extraction OK: lean/GeneratedRust/"
