@@ -24,7 +24,14 @@ def fxMul (a b : Fx) : Fx := clamp (Int.fdiv (a * b) 65536)
 
 theorem clamp_in_range (v : Int) : WellFormedFx (clamp v) := by
   unfold clamp WellFormedFx fxMin fxMax
-  split <;> split <;> omega
+  split
+  · decide
+  · split
+    · decide
+    · rename_i h1 h2
+      have le1 : -2147483648 ≤ v := Int.not_lt.mp h2
+      have le2 : v ≤ 2147483647 := Int.not_lt.mp h1
+      exact ⟨le1, le2⟩
 
 theorem fxAdd_wf (a b : Fx) : WellFormedFx (fxAdd a b) :=
   clamp_in_range _
@@ -51,6 +58,9 @@ theorem bamAdd_lt_turn (a b : Bam) : bamAdd a b < bamFullTurn := by
     the Rust lookup relies on to be total. -/
 theorem bam_index_in_range (a : Bam) (h : a < bamFullTurn) : a / 64 < 1024 := by
   unfold bamFullTurn at h
-  omega
+  exact Nat.div_lt_of_lt_mul h
+
+opaque bamSin (a : Bam) : Fx
+def bamCos (a : Bam) : Fx := bamSin (bamAdd a bamQuarter)
 
 end NetWars

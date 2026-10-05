@@ -1,2 +1,5 @@
 -- Root module of the hand-written specification library.
--- Task 8 turns this into the aggregate import of the specification modules.
+import NetWars.Arithmetic
+import NetWars.Types
+import NetWars.Step
+import NetWars.Proofs.Invariants

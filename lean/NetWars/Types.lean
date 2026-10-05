@@ -41,6 +41,33 @@ structure GameState where
   tick        : Nat
   rng         : Nat
 
+def emptyShipSlot : ShipSlot := {
+  alive      := false
+  generation := 0
+  pos        := ⟨0, 0⟩
+  vel        := ⟨0, 0⟩
+  heading    := 0
+  cooldown   := 0
+  hp         := 0
+  score      := 0
+}
+
+def emptyProjSlot : ProjSlot := {
+  alive      := false
+  generation := 0
+  pos        := ⟨0, 0⟩
+  vel        := ⟨0, 0⟩
+  ttl        := 0
+  owner      := ⟨0, 0⟩
+}
+
+def GameState.empty : GameState := {
+  ships       := List.replicate maxShips emptyShipSlot
+  projectiles := List.replicate maxProjectiles emptyProjSlot
+  tick        := 0
+  rng         := 1
+}
+
 /-- Structural well-formedness: the stores have exactly their fixed capacity,
     every heading is a valid angle, and no ttl exceeds the configured maximum. -/
 def WellFormed (s : GameState) : Prop :=
