@@ -1,0 +1,8 @@
+[workspace]
+resolver = "2"
+members = ["crates/netwars-probe"]
+
+[workspace.package]
+edition = "2021"
+license = "NONE"
+publish = false

@@ -12,3 +12,4 @@
 /target/
 /lean/**/.lake/
 /lean/GeneratedRust/*.lean
+/lean/GeneratedRust/*.llbc
