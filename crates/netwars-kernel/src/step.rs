@@ -14,6 +14,11 @@ pub const MAX_THRUST: i16 = 1024;
 /// Projectile muzzle speed in Q16.16 units per tick.
 pub const PROJECTILE_SPEED: Fx = 8 * 65536;
 
+/// Collision radii in Q16.16. Magnitudes follow the NetWarsGL reference
+/// (SHIP_RADIUS 96, BULLET_RADIUS 30) at status `proposed`.
+pub const SHIP_RADIUS: Fx = 96 * 65536;
+pub const PROJ_RADIUS: Fx = 30 * 65536;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum StepError {
     TurnOutOfRange,
@@ -166,6 +171,72 @@ fn projectile_phase(state: &mut GameState, out: &mut StepOutcome) {
     }
 }
 
+/// Squared distance, computed with saturation so it is total.
+fn dist_sq(ax: Fx, ay: Fx, bx: Fx, by: Fx) -> Fx {
+    let dx = crate::fx::fx_sub(ax, bx);
+    let dy = crate::fx::fx_sub(ay, by);
+    fx_add(fx_mul(dx, dx), fx_mul(dy, dy))
+}
+
+/// Resolve every projectile against every ship.
+///
+/// The inner loop contains no `break`: it scans all ship slots and records the
+/// lowest matching index in a local. This keeps the traversal deterministic
+/// and keeps control flow inside the extractable subset, which forbids
+/// transferring control out of a nested loop.
+fn collision_phase(state: &mut GameState, out: &mut StepOutcome) {
+    let reach = fx_add(SHIP_RADIUS, PROJ_RADIUS);
+    let reach_sq = fx_mul(reach, reach);
+
+    let mut p: usize = 0;
+    while p < MAX_PROJECTILES {
+        if state.projectiles[p].alive {
+            let px = state.projectiles[p].pos.x;
+            let py = state.projectiles[p].pos.y;
+            let owner = state.projectiles[p].owner;
+
+            let mut target: usize = MAX_SHIPS;
+            let mut sidx: usize = 0;
+            while sidx < MAX_SHIPS {
+                let is_owner =
+                    (sidx as u16) == owner.index && state.ships[sidx].generation == owner.generation;
+                if state.ships[sidx].alive && !is_owner && target == MAX_SHIPS {
+                    let d = dist_sq(px, py, state.ships[sidx].pos.x, state.ships[sidx].pos.y);
+                    if d <= reach_sq {
+                        target = sidx;
+                    }
+                }
+                sidx += 1;
+            }
+
+            if target < MAX_SHIPS {
+                let ph = Handle { index: p as u16, generation: state.projectiles[p].generation };
+                let th = Handle { index: target as u16, generation: state.ships[target].generation };
+
+                state.projectiles[p].alive = false;
+                push_event(out, Event::Hit { projectile: ph, target: th });
+
+                state.ships[target].hp -= 1;
+                if state.ships[target].hp <= 0 {
+                    state.ships[target].alive = false;
+                    push_event(out, Event::ShipDestroyed { ship: th });
+
+                    // Credit the owner only if that exact identity is still live.
+                    let oi: usize = owner.index as usize;
+                    if oi < MAX_SHIPS
+                        && state.ships[oi].alive
+                        && state.ships[oi].generation == owner.generation
+                    {
+                        state.ships[oi].score += 1;
+                        push_event(out, Event::ScoreChanged { ship: owner, score: state.ships[oi].score });
+                    }
+                }
+            }
+        }
+        p += 1;
+    }
+}
+
 pub fn step(state: &mut GameState, input: &JointInput) -> Result<StepOutcome, StepError> {
     match validate(input) {
         Some(e) => Err(e),
@@ -174,6 +245,7 @@ pub fn step(state: &mut GameState, input: &JointInput) -> Result<StepOutcome, St
             motion_phase(state, input);
             weapon_phase(state, input, &mut out);
             projectile_phase(state, &mut out);
+            collision_phase(state, &mut out);
             state.tick += 1;
             Ok(out)
         }
