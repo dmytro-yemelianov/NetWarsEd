@@ -1,0 +1,21 @@
+# NetWarsGL reference profile
+name: netwarsgl-reference
+selectable: false
+description: "Inferred reconstruction of Advanced NetWars from NetWarsGL constants.h; non-commercial hypothesis reference"
+target: netwarsgl-src
+confidence: inferred
+units: float/milliseconds
+reconstructs: advanced
+
+timing:
+  frame_rate: 60.0
+  time_step_ms: 16.666
+
+mechanics:
+  ship_speed_max: 300.0
+  ship_acceleration: 150.0
+  ship_turn_rate: 180.0
+  bullet_speed: 600.0
+  bullet_lifetime_ms: 2500.0
+  fire_cooldown_ms: 200.0
+  collision_radius: 12.0
