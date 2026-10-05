@@ -4,6 +4,7 @@ members = [
     "crates/netwars-kernel",
     "crates/netwars-core",
     "crates/netwars-conformance",
+    "crates/netwars-client",
 ]
 
 [workspace.package]

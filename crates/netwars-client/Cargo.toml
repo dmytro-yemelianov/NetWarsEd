@@ -1,0 +1,18 @@
+[package]
+name = "netwars-client"
+version = "0.0.0"
+edition = "2021"
+
+[dependencies]
+netwars-kernel = { path = "../netwars-kernel" }
+netwars-core = { path = "../netwars-core" }
+macroquad = { version = "0.4.16", optional = true }
+
+[features]
+default = []
+gui = ["dep:macroquad"]
+
+[[bin]]
+name = "netwars-client"
+path = "src/main.rs"
+required-features = ["gui"]
