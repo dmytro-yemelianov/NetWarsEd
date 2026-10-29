@@ -20,6 +20,7 @@ pub mod pickup60;
 pub mod practice60;
 pub mod projectile60;
 pub mod properties;
+pub mod hud60;
 pub mod raider60;
 mod rotation_integrator60;
 pub mod ship_models;

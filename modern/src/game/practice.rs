@@ -119,13 +119,10 @@ impl Game {
                 );
             }
         }
+        // Modern HUD overlay.
+        crate::hud60::render_reticle(&mut self.buffer);
         if self.help {
-            self.buffer.add_text(
-                "60 HZ PRACTICE: MOUSE STEER, W/S THRUST, Q/E ROLL, COMMA SALVO, LMB FIRE, RMB MISSILE",
-                Point2D::new(8.0, 335.0),
-                8.0,
-                Color::WHITE,
-            );
+            crate::hud60::render_help(&mut self.buffer);
         }
         &self.buffer
     }
