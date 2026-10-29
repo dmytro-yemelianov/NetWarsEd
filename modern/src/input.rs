@@ -113,8 +113,8 @@ impl Input {
         ControlFrame {
             up: self.is_held(KeyCode::ArrowUp),
             down: self.is_held(KeyCode::ArrowDown),
-            left: self.is_held(KeyCode::ArrowLeft),
-            right: self.is_held(KeyCode::ArrowRight),
+            left: self.is_held(KeyCode::ArrowLeft) || self.is_held(KeyCode::KeyA),
+            right: self.is_held(KeyCode::ArrowRight) || self.is_held(KeyCode::KeyD),
             shift: self.is_held(KeyCode::ShiftLeft)
                 || self.is_held(KeyCode::ShiftRight)
                 || self.is_held(KeyCode::KeyW),
@@ -192,5 +192,19 @@ mod tests {
         let frame = input.frame((640.0, 350.0));
         assert!(!frame.shift);
         assert!(!frame.left_mouse.held && !frame.left_mouse.pressed);
+    }
+
+    #[test]
+    fn wasd_keys_map_to_steering_and_thrust() {
+        let mut input = Input::default();
+        input.key(KeyCode::KeyW, ElementState::Pressed, false, None, false);
+        input.key(KeyCode::KeyS, ElementState::Pressed, false, None, false);
+        input.key(KeyCode::KeyA, ElementState::Pressed, false, None, false);
+        input.key(KeyCode::KeyD, ElementState::Pressed, false, None, false);
+        let frame = input.frame((640.0, 350.0));
+        assert!(frame.shift);
+        assert!(frame.control);
+        assert!(frame.left);
+        assert!(frame.right);
     }
 }

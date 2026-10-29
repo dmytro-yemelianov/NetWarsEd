@@ -103,7 +103,7 @@ impl Game {
         }
     }
 
-    /// Isolated interactive preview of the unfinished 60 Hz migration.
+    /// Interactive 60 Hz practice flight range.
     pub fn new_practice60() -> Self {
         let mut game = Self::new_legacy18(false);
         game.scene = FlightScene::practice();

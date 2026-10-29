@@ -45,11 +45,13 @@ impl Game {
         let frame = input.frame(window);
         frame.sample_weapons(&mut self.weapons, self.paused);
         self.cue = None;
-        // Alt requests salvo fire: three projectiles at once on the next shot.
+        // Alt or comma requests salvo fire: three projectiles at once on the next shot.
         let session = self.session.practice_mut().expect("practice session");
-        session
-            .world
-            .set_salvo_request(input.is_held(KeyCode::Comma));
+        session.world.set_salvo_request(
+            input.is_held(KeyCode::AltLeft)
+                || input.is_held(KeyCode::AltRight)
+                || input.is_held(KeyCode::Comma),
+        );
         if !self.paused {
             let elapsed = std::time::Duration::try_from_secs_f64(dt).unwrap_or_default();
             let batch = session

@@ -93,7 +93,7 @@ impl ApplicationHandler for App {
         }
         let attributes = Window::default_attributes()
             .with_title(if self.practice60 {
-                "NetWars Modern — 60 Hz practice (experimental)"
+                "NetWars Modern — 60 Hz Practice Range"
             } else {
                 "NetWars Modern"
             })
@@ -360,7 +360,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let args: Vec<_> = std::env::args().skip(1).collect();
     if args.iter().any(|arg| arg == "--help" || arg == "-h") {
         println!(
-            "NetWars Modern\n\nUsage: netwars-modern [--practice60 | --legacy18] [--classic-visual] [--smoke [--audio-smoke]]"
+            "NetWars Modern\n\nUsage: netwars-modern [--practice60 | --mission60 | --legacy18] [--classic-visual] [--smoke [--audio-smoke]]"
         );
         return Ok(());
     }
