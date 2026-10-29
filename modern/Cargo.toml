@@ -1,0 +1,23 @@
+[package]
+name = "netwars-modern"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[workspace]
+exclude = ["reference", "reference/crates/*"]
+
+[workspace.package]
+edition = "2021"
+license = "NONE"
+publish = false
+
+[dependencies]
+netwars-client = { path = "reference/crates/netwars-client", default-features = false, features = ["spatial-only"] }
+netwars-spatial = { path = "reference/crates/netwars-spatial" }
+wgpu = "25.0.2"
+winit = "0.30.13"
+bytemuck = { version = "1.25", features = ["derive"] }
+futures-executor = "0.3"
+font8x8 = "0.3"
+cpal = "0.15.3"

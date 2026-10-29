@@ -1,7 +1,7 @@
 # NetWars → Lean 4 + Rust — handover
 
-**As of:** 2026-10-05, after Task 1 of 16.
-**Branch:** `ready-to-start-f72de3d3` (worktree `leather-question-f72de3d3`). Merge-base `4f8a26e`.
+**As of:** 2026-10-29. This handover's original P0/P1 plan snapshot below is historical; the active implementation has since moved into `modern/`.
+**Workspace:** `/Users/dmytro/github/NetWarsEd`, branch `main` (working tree contains extensive uncommitted user work; do not assume changes are disposable).
 
 ## What this project is
 
@@ -42,7 +42,7 @@ Nine archives sit **untracked in the repo root** and must never be committed. `.
   *Advanced* NetWars (HUD strings are `ADNW_`-prefixed), in float/milliseconds, and the author calls
   his own collision detection "really really bad". It is a hypothesis source, never an authority.
 
-## Where we are
+## Historical P0/P1 snapshot (2026-10-05)
 
 Commits on top of the initial commit:
 
@@ -62,10 +62,60 @@ Lean typechecks. The two-tier design is viable; no fallback to `diff_tested` is 
 plus a stale-output bug and a verified-path-vs-executed-path gap. The re-review confirmed all four
 addressed with no new breakage.
 
-**Next: Task 2** (Q16.16 fixed-point in Rust and Lean). Tasks 2–16 have not started. Briefs for
-Tasks 2–5 are already generated in the SDD workspace.
+This section records the state when this file was first written. It is not the current project status.
 
-**Paused here at the user's request.**
+## Current implementation status (2026-10-29)
+
+The active product is the modern Rust 3D NetWars implementation under `modern/`; the original/classic
+implementation is frozen under `frozen/classic-20261029/`. Keep new work in `modern/` and its
+`modern/reference/` workspace unless the user explicitly redirects scope. The reference DOS/REA
+materials and verification fixtures are retained to support behavior reconstruction.
+
+The 60 Hz mission path is implemented through Lean 4 IR → generated Rust, with Rust orchestration for
+flight, combat, spawn cadence, weapons, collisions, pickups, and presentation. The modern runtime uses
+the reference client's `spatial-only` feature and does not pull the old planar kernel/recording crates
+into its normal dependency tree. The sine table remains only in the legacy/reference kernel and its
+checks; the modern 3D path does not need it.
+
+Recent maintainability work:
+
+- `Game` runtime sessions are represented by mutually exclusive `Legacy | Mission | Practice` enum
+  variants; large session payloads are boxed.
+- `Game::frame` delegates to `game/active.rs`, `game/postgame.rs`, and `game/practice.rs`.
+- Spatial presentation is split into `presentation.rs` (facade), `presentation_world.rs`,
+  `presentation_backdrop.rs`, `presentation_projectiles.rs`, `presentation_entities.rs`,
+  `presentation_screens.rs`, and `presentation_hud.rs`.
+- Spatial geometry is split into `geometry.rs` helpers plus `geometry_text.rs`, `geometry_hud.rs`,
+  `geometry_models.rs`, and `geometry_primitives.rs`.
+- High-arity renderer calls now use `MissionInstrumentState` and `ExplosionRender` structs.
+- Profiling-guided zero-allocation hot paths: `SmallPoints` inline face buffer (`[Point2D; 6]`),
+  stack arrays for projected/smooth model vertices (`[None; 48]`), stack vertex validation before
+  backface culling, and stack-buffered span points in classic raster.
+- In smooth combat mode, scene construction latency p95 dropped from 54.7 µs to 17.2 µs (~68% reduction).
+- Frozen classic code has not been changed by these refactors.
+
+Validation run after the renderer optimization and decomposition:
+
+- `CARGO_TARGET_DIR=target/modern ./modern/tools/check.sh` — passed, including all 78 modern tests,
+  formatting, dependency guard, spatial-only check, and Clippy with warnings denied.
+- `CARGO_TARGET_DIR=target/modern cargo test --locked --manifest-path modern/reference/Cargo.toml -p netwars-client`
+  — passed all 52 unit tests, 51 spatial integration tests, DOS raster, model queue, and presentation fixtures.
+- Strict reference-client Clippy (`cargo clippy ... -p netwars-client --lib -- -D warnings`) — passed.
+- Native Unicorn differential verification (`check_dos_mission.py`, `check_control60_dos.py`,
+  `check_flight60_dos.py`, `check_missile60_dos.py`, `check_enemy60_dos.py`) — 0 mismatches over
+  648 victory ticks, 2,291 defeat ticks, and 2,400 attitude comparisons.
+- Release GPU smoke — 480 frames, simulation tick 178, 3624 batched vertices at 120 FPS.
+
+Next recommended work:
+- Expand 60 Hz mission test scenarios and verify additional enemy type phase transitions against DOS machine code.
+- Optimize modern GPU vertex batching (`batch.rs`), evaluating inline vertex caching for static geometry or multi-threaded command translation if scene complexity grows.
+- Profile and audit audio latency and tone transition queues under continuous combat sound effects.
+
+## Resuming
+
+Read `modern/README.md`, then `modern/reference/README.md` and `modern/tools/check.sh` before changing
+the implementation. Use `REA` evidence and existing DOS fixtures when reconstructing original
+behavior. Preserve the frozen classic tree and the user's uncommitted work.
 
 ## Toolchain — built and pinned
 

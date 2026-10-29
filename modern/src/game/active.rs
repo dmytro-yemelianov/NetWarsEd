@@ -1,0 +1,248 @@
+//! Active mission input, simulation, transitions, and rendering.
+use super::*;
+
+impl Game {
+    pub(super) fn active_frame(
+        &mut self,
+        dt: f64,
+        input: &Input,
+        window: (f32, f32),
+        viewport: &Viewport,
+        click: bool,
+        animation_steps: u32,
+    ) -> &RenderBuffer {
+        let before = self.scene.battle_status();
+        let flow = self.handle_active_input(input, click, before, animation_steps);
+        let frame = input.frame(window);
+        self.sample_active_controls(frame, flow);
+        self.advance_active_simulation(dt, input, frame, flow);
+        self.render_active_frame(viewport, before, flow.skip, animation_steps)
+    }
+
+    fn handle_active_input(
+        &mut self,
+        input: &Input,
+        click: bool,
+        before: BattleStatus,
+        animation_steps: u32,
+    ) -> FlowResult {
+        if input.is_pressed(KeyCode::KeyQ) {
+            self.quit = true;
+        }
+        let mut skip = false;
+        if input.is_pressed(KeyCode::Escape) || input.is_pressed(KeyCode::F2) {
+            self.paused = !self.paused;
+            if !self.paused {
+                let _ = self.scene.sync_timer_phase(self.clock.phase());
+            }
+            skip = true;
+            self.session.reset_mission_clock();
+            self.animation.reset_clock();
+        }
+        if input.is_pressed(KeyCode::KeyM) {
+            self.muted = !self.muted;
+            self.menu.sound_enabled = !self.muted;
+            self.menu.selected[2] = [self.muted, !self.muted, false];
+        }
+        if input.is_pressed(KeyCode::F1) {
+            self.help = !self.help;
+        }
+        if input.is_pressed(KeyCode::F3) {
+            self.steering = self.steering.next_mode();
+            self.menu.mouse_enabled = self.steering != SteeringMode::Keyboard;
+            self.menu.mouse_reversed = self.steering == SteeringMode::ReversedMouse;
+            self.menu.selected[1] = [
+                self.steering == SteeringMode::Keyboard,
+                self.steering == SteeringMode::Mouse,
+                self.steering == SteeringMode::ReversedMouse,
+            ];
+        }
+        let accept = input.is_pressed(KeyCode::Enter) || click;
+        if let Some(session) = self.session.mission_mut() {
+            if input.is_pressed(KeyCode::KeyR) {
+                session.world = None;
+                session.clock.reset();
+                self.animation.reset_intro();
+            } else if before == BattleStatus::Victory && accept {
+                if let Some(mission) = &mut session.world {
+                    mission.continue_stage();
+                }
+                session.clock.reset();
+                self.animation.reset_intro();
+            } else if before == BattleStatus::Defeat && accept {
+                if let Some(mission) = &mut session.world {
+                    mission.acknowledge_death();
+                }
+            }
+        }
+        let flow = mission_flow::advance_with_animation(
+            &mut self.scene,
+            &mut self.intro,
+            FlowInput {
+                paused: self.paused,
+                skip,
+                restart: input.is_pressed(KeyCode::KeyR),
+                accept,
+            },
+            !self.session.is_mission(),
+        );
+        if self.session.is_mission() && flow.intro_frame {
+            self.animation.intro(&mut self.scene, animation_steps);
+        }
+        if self.paused || flow.skip || self.intro || flow.intro_accepted {
+            self.previous_visual = None;
+        }
+        flow
+    }
+
+    fn sample_active_controls(&mut self, frame: ControlFrame, flow: FlowResult) {
+        self.scene.set_mouse_aim(frame.mouse_aim(self.steering));
+        frame.sample_weapons(
+            &mut self.weapons,
+            self.paused
+                || flow.skip
+                || self.intro
+                || flow.intro_accepted
+                || self.scene.shields <= 0
+                || !self.scene.is_simulating(),
+        );
+    }
+
+    fn advance_active_simulation(
+        &mut self,
+        dt: f64,
+        input: &Input,
+        frame: ControlFrame,
+        flow: FlowResult,
+    ) {
+        if self.paused || flow.skip || self.intro || !self.scene.is_simulating() {
+            return;
+        }
+        if input.is_pressed(KeyCode::Equal) || input.is_pressed(KeyCode::NumpadAdd) {
+            self.scene.zoom_radar(true);
+        }
+        if input.is_pressed(KeyCode::Minus) || input.is_pressed(KeyCode::NumpadSubtract) {
+            self.scene.zoom_radar(false);
+        }
+        let before_update = self.scene.visual_frame();
+        if let Some(session) = self.session.mission_mut() {
+            if flow.intro_accepted {
+                let mission = session
+                    .world
+                    .get_or_insert_with(|| Mission60::new(self.scene.stage));
+                mission.high_score_threshold = self.scene.high_scores[0];
+                if mission.ticks == 0 {
+                    mission.combat.collision.rng = self.scene.collision.rng;
+                }
+                if let Some(flight) = Flight60::from_flight(self.scene.state) {
+                    mission.combat.player.flight = flight;
+                }
+                session.clock.reset();
+            }
+            if session.world.is_some() {
+                let elapsed = if flow.intro_accepted {
+                    std::time::Duration::from_secs_f64(1.0 / crate::clock60::SIMULATION_HZ as f64)
+                } else {
+                    std::time::Duration::try_from_secs_f64(dt).unwrap_or_default()
+                };
+                let batch = session
+                    .clock
+                    .advance(elapsed, crate::properties::MAX_CATCH_UP_STEPS);
+                let mission = session.world.as_mut().expect("initialized mission");
+                for _ in 0..batch.steps {
+                    let before_update = self.scene.visual_frame();
+                    let controls = frame.pilot_input(&mut self.weapons);
+                    let event = mission.step(
+                        controls.flight,
+                        controls.missile,
+                        frame.mouse_aim(self.steering),
+                    );
+                    if event.pickup_collected {
+                        self.cue = Some(SpeakerCue::Pickup);
+                    } else if event.hostile_missiles > 0 {
+                        self.cue = Some(SpeakerCue::Alert);
+                    } else if event.shield_hits > 0 {
+                        self.cue = Some(SpeakerCue::Damage);
+                    } else if event.player.destroyed > 0 || event.player.missile_hits > 0 {
+                        self.cue = Some(SpeakerCue::Explosion);
+                    } else if event.player.fired {
+                        self.cue = Some(SpeakerCue::Shot);
+                    }
+                    self.scene.present_mission_snapshot(mission.presentation());
+                    self.previous_visual = Some(before_update);
+                }
+            }
+        } else if flow.intro_accepted {
+            let controls = frame.pilot_input(&mut self.weapons);
+            let _ = self.scene.start_after_intro(self.clock.phase(), controls);
+        } else if let Ok(1) = self
+            .scene
+            .frame_with_controls(dt, |_| frame.pilot_input(&mut self.weapons))
+        {
+            self.previous_visual = Some(before_update);
+        }
+    }
+
+    fn render_active_frame(
+        &mut self,
+        viewport: &Viewport,
+        before: BattleStatus,
+        skip: bool,
+        animation_steps: u32,
+    ) -> &RenderBuffer {
+        if !self.session.is_mission() {
+            self.cue = self.scene.take_last_speaker_event();
+        }
+        let just_won =
+            before == BattleStatus::Playing && self.scene.battle_status() == BattleStatus::Victory;
+        if self.session.is_mission() && just_won {
+            self.scene
+                .set_interstage_basis(netwars_spatial::Basis::default());
+            self.animation.reset_interstage();
+        }
+        if !self.paused && !skip && self.scene.battle_status() == BattleStatus::Victory && !just_won
+        {
+            if self.session.is_mission() {
+                self.animation.interstage(&mut self.scene, animation_steps);
+            } else {
+                self.scene.interstage_frame();
+            }
+        }
+        if self.intro {
+            self.scene.render_stage_intro(viewport, &mut self.buffer);
+        } else if just_won {
+            self.scene
+                .render_completed_mission_frame(viewport, &mut self.buffer);
+        } else if let Some(previous) = self
+            .previous_visual
+            .filter(|_| !self.paused && !skip && self.scene.is_simulating())
+        {
+            if self.session.is_mission() {
+                let phase = self
+                    .session
+                    .mission()
+                    .map_or(0, |session| session.clock.phase());
+                self.scene.render_interpolated_at(
+                    previous,
+                    phase as f64 / crate::clock60::NANOS_PER_SECOND as f64,
+                    viewport,
+                    &mut self.buffer,
+                );
+            } else {
+                self.scene
+                    .render_interpolated(previous, viewport, &mut self.buffer);
+            }
+        } else {
+            self.scene.render(viewport, &mut self.buffer);
+        }
+        if self.help && !self.intro && self.scene.battle_status() != BattleStatus::Victory {
+            self.buffer.add_text(
+                "ARROWS: STEER   SHIFT/CTRL: THRUST   LMB: FIRE   RMB: MISSILE",
+                Point2D::new(10.0, 340.0),
+                10.0,
+                Color::WHITE,
+            );
+        }
+        &self.buffer
+    }
+}
