@@ -195,15 +195,6 @@ impl Game {
         }
         let just_won =
             before == BattleStatus::Playing && self.scene.battle_status() == BattleStatus::Victory;
-        // Procedural sky renders behind the classic scene geometry.
-        crate::sky::render(
-            &Viewport::new(
-                crate::properties::LOGICAL_WIDTH,
-                crate::properties::LOGICAL_HEIGHT,
-            ),
-            &mut self.buffer,
-            self.scene.ticks,
-        );
         if self.session.is_mission() && just_won {
             self.scene
                 .set_interstage_basis(netwars_spatial::Basis::default());
@@ -246,7 +237,7 @@ impl Game {
         }
         if self.help && !self.intro && self.scene.battle_status() != BattleStatus::Victory {
             self.buffer.add_text(
-                "ARROWS: STEER   W/S: THRUST   Q/E: ROLL   LMB: FIRE   RMB: MISSILE",
+                "MOUSE: STEER   W/S: THRUST   Q/E: ROLL   LMB: FIRE   RMB: MISSILE",
                 Point2D::new(10.0, 340.0),
                 10.0,
                 Color::WHITE,

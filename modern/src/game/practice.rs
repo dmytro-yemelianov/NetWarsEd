@@ -80,7 +80,6 @@ impl Game {
             crate::properties::LOGICAL_WIDTH,
             crate::properties::LOGICAL_HEIGHT,
         );
-        crate::sky::render(&viewport, &mut self.buffer, session.ticks);
         self.scene.render(&viewport, &mut self.buffer);
         // Procedural ship hulls: player in the center, targets in the distance.
         let player_pos = session.world.flight.state.pos;
@@ -120,7 +119,7 @@ impl Game {
         }
         if self.help {
             self.buffer.add_text(
-                "60 HZ PRACTICE: ARROWS/F3 STEER, W/S THRUST, Q/E ROLL, LMB FIRE, RMB MISSILE",
+                "60 HZ PRACTICE: MOUSE STEER, W/S THRUST, Q/E ROLL, LMB FIRE, RMB MISSILE",
                 Point2D::new(8.0, 335.0),
                 8.0,
                 Color::WHITE,
