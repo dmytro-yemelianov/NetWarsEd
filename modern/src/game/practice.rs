@@ -46,7 +46,9 @@ impl Game {
         let frame = input.frame(window);
         frame.sample_weapons(&mut self.weapons, self.paused);
         self.cue = None;
+        // Alt requests salvo fire: three projectiles at once on the next shot.
         let session = self.session.practice_mut().expect("practice session");
+        session.world.set_salvo_request(input.is_held(KeyCode::Comma));
         if !self.paused {
             let elapsed = std::time::Duration::try_from_secs_f64(dt).unwrap_or_default();
             let batch = session
@@ -119,7 +121,7 @@ impl Game {
         }
         if self.help {
             self.buffer.add_text(
-                "60 HZ PRACTICE: MOUSE STEER, W/S THRUST, Q/E ROLL, LMB FIRE, RMB MISSILE",
+                "60 HZ PRACTICE: MOUSE STEER, W/S THRUST, Q/E ROLL, COMMA SALVO, LMB FIRE, RMB MISSILE",
                 Point2D::new(8.0, 335.0),
                 8.0,
                 Color::WHITE,

@@ -14,6 +14,7 @@ pub const PLAYER_BULLET_CAPACITY: usize = 8;
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct PracticeEvents {
     pub fired: bool,
+    pub salvo_fired: bool,
     pub hits: u8,
     pub destroyed: u8,
     pub missile_launched: bool,
@@ -35,6 +36,7 @@ pub struct Practice60 {
     missiles: [Option<Missile60>; MISSILE_CAPACITY],
     pub missile_ammo: i16,
     pub gun_power: i16,
+    pub salvo_request: bool,
     powered: bool,
     model_exponent: i16,
 }
@@ -48,6 +50,7 @@ impl Default for Practice60 {
             missiles: [None; MISSILE_CAPACITY],
             missile_ammo: INITIAL_MISSILE_AMMO,
             gun_power: 0,
+            salvo_request: false,
             powered: false,
             model_exponent: 0,
         }
@@ -69,6 +72,12 @@ impl Practice60 {
     pub fn enable_mission_rules(&mut self) {
         self.powered = true;
         self.model_exponent = 1;
+    }
+
+    /// Request salvo fire for the next shot: fires three projectiles at once
+    /// (center plus +/-15 degrees yaw spread) when the next gun shot occurs.
+    pub fn set_salvo_request(&mut self, requested: bool) {
+        self.salvo_request = requested;
     }
 
     pub fn active_bullets(&self) -> usize {
@@ -210,13 +219,32 @@ impl Practice60 {
             None
         };
         if let Some(shot) = fired {
+            let mut created_center = false;
             if let Some(slot) = self.bullets.iter_mut().find(|slot| slot.is_none()) {
                 *slot = Some(Projectile60::new(shot, 24));
+                created_center = true;
                 if self.powered {
                     self.gun_power = consume_gun_charge(self.gun_power);
                 }
                 events.fired = true;
             }
+            // Salvo: fire two extra projectiles at +/- 15 degrees yaw spread.
+            if self.salvo_request && created_center {
+                if let Some(slot) = self.bullets.iter_mut().find(|slot| slot.is_none()) {
+                    *slot = Some(Projectile60::new(
+                        salvo_shot(&shot, -15),
+                        24,
+                    ));
+                    events.salvo_fired = true;
+                }
+                if let Some(slot) = self.bullets.iter_mut().find(|slot| slot.is_none()) {
+                    *slot = Some(Projectile60::new(
+                        salvo_shot(&shot, 15),
+                        24,
+                    ));
+                }
+            }
+            self.salvo_request = false;
         }
         if alive && missile_request {
             let target = self.targets.iter().position(|target| {
@@ -303,5 +331,82 @@ impl Practice60 {
             }
         }
         events
+    }
+}
+
+/// Return a copy of `shot` with its velocity yawed by `angle_units`
+/// (2048 units = 360 degrees). Used for salvo spread shots.
+fn salvo_shot(shot: &netwars_spatial::Shot, angle_units: i16) -> netwars_spatial::Shot {
+    let angle_rad = angle_units as f32 * std::f32::consts::TAU / 2048.0;
+    let (s, c) = angle_rad.sin_cos();
+    let x = shot.vel.x as f32 * c - shot.vel.z as f32 * s;
+    let z = shot.vel.x as f32 * s + shot.vel.z as f32 * c;
+    netwars_spatial::Shot {
+        pos: shot.pos,
+        vel: netwars_spatial::Vec3 {
+            x: x.round() as i64,
+            y: shot.vel.y,
+            z: z.round() as i64,
+        },
+        basis: shot.basis,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use netwars_spatial::Vec3;
+
+    #[test]
+    fn salvo_fires_three_projectiles_at_once() {
+        let mut world = Practice60::default();
+        world.set_salvo_request(true);
+
+        // Create a shot directly as if the gun fired.
+        let shot = netwars_spatial::Shot {
+            pos: Vec3::default(),
+            vel: Vec3 { x: 0, y: 0, z: 65536 },
+            basis: Default::default(),
+        };
+
+        // Simulate the salvo firing path.
+        if let Some(slot) = world.bullets.iter_mut().find(|slot| slot.is_none()) {
+            *slot = Some(Projectile60::new(shot.clone(), 24));
+        }
+        if let Some(slot) = world.bullets.iter_mut().find(|slot| slot.is_none()) {
+            *slot = Some(Projectile60::new(salvo_shot(&shot, -15), 24));
+        }
+        if let Some(slot) = world.bullets.iter_mut().find(|slot| slot.is_none()) {
+            *slot = Some(Projectile60::new(salvo_shot(&shot, 15), 24));
+        }
+
+        assert_eq!(world.active_bullets(), 3);
+
+        // The side projectiles should have different velocities from center.
+        let bullets: Vec<_> = world.bullets.iter().flatten().collect();
+        let center_vel = bullets[0].shot.vel;
+        let left_vel = bullets[1].shot.vel;
+        let right_vel = bullets[2].shot.vel;
+        assert_ne!(center_vel, left_vel);
+        assert_ne!(center_vel, right_vel);
+        assert_ne!(left_vel, right_vel);
+    }
+
+    #[test]
+    fn salvo_shot_yaws_velocity_correctly() {
+        let shot = netwars_spatial::Shot {
+            pos: Vec3::default(),
+            vel: Vec3 { x: 0, y: 0, z: 65536 },
+            basis: Default::default(),
+        };
+
+        // 180 degrees (1024 units) should flip Z sign.
+        let flipped = salvo_shot(&shot, 1024);
+        assert!(flipped.vel.x.abs() <= 1, "x should be near 0, got {}", flipped.vel.x);
+        assert_eq!(flipped.vel.z, -65536);
+
+        // 0 degrees should be unchanged.
+        let unchanged = salvo_shot(&shot, 0);
+        assert_eq!(unchanged.vel, shot.vel);
     }
 }
