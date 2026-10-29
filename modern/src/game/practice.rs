@@ -1,4 +1,5 @@
 //! Independent practice session and its interactive frame handling.
+use crate::ship_models::{render_hull, ShipKind, world_to_screen};
 use super::*;
 
 impl Game {
@@ -81,6 +82,42 @@ impl Game {
         );
         crate::sky::render(&viewport, &mut self.buffer);
         self.scene.render(&viewport, &mut self.buffer);
+        // Procedural ship hulls: player in the center, targets in the distance.
+        let player_pos = session.world.flight.state.pos;
+        render_hull(
+            &mut self.buffer,
+            ShipKind::Fighter,
+            world_to_screen((
+                player_pos.x as f32,
+                player_pos.y as f32,
+                player_pos.z as f32,
+            )),
+            0.0,
+            3.0,
+            player_pos.z as f32,
+        );
+        for target in &session.world.targets {
+            if target.active > 0 && target.phase != -1 {
+                let kind = match target.active {
+                    1 => ShipKind::Carrier,
+                    3 => ShipKind::Raider,
+                    4 => ShipKind::Interceptor,
+                    _ => ShipKind::Fighter,
+                };
+                render_hull(
+                    &mut self.buffer,
+                    kind,
+                    world_to_screen((
+                        target.pos.x as f32,
+                        target.pos.y as f32,
+                        target.pos.z as f32,
+                    )),
+                    0.0,
+                    2.0,
+                    target.pos.z as f32,
+                );
+            }
+        }
         if self.help {
             self.buffer.add_text(
                 "60 HZ PRACTICE: ARROWS/F3 STEER, SHIFT/CTRL THRUST, LMB FIRE, RMB MISSILE",
