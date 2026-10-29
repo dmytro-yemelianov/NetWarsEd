@@ -115,12 +115,12 @@ impl Input {
             down: self.is_held(KeyCode::ArrowDown),
             left: self.is_held(KeyCode::ArrowLeft),
             right: self.is_held(KeyCode::ArrowRight),
-            roll_left: self.is_held(KeyCode::KeyQ),
-            roll_right: self.is_held(KeyCode::KeyE),
-            w: self.is_held(KeyCode::KeyW),
-            s: self.is_held(KeyCode::KeyS),
-            shift: self.is_held(KeyCode::ShiftLeft) || self.is_held(KeyCode::ShiftRight),
-            control: self.is_held(KeyCode::ControlLeft) || self.is_held(KeyCode::ControlRight),
+            shift: self.is_held(KeyCode::ShiftLeft)
+                || self.is_held(KeyCode::ShiftRight)
+                || self.is_held(KeyCode::KeyW),
+            control: self.is_held(KeyCode::ControlLeft)
+                || self.is_held(KeyCode::ControlRight)
+                || self.is_held(KeyCode::KeyS),
             space: button(KeyCode::Space),
             enter: button(KeyCode::Enter),
             left_mouse: Button {

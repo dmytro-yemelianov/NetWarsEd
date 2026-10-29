@@ -39,7 +39,10 @@ impl Rng {
     }
 
     fn next(&mut self) -> u32 {
-        self.state = self.state.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+        self.state = self
+            .state
+            .wrapping_mul(1_664_525)
+            .wrapping_add(1_013_904_223);
         self.state
     }
 
@@ -62,12 +65,7 @@ fn yaw(p: (f32, f32, f32), angle: f32) -> (f32, f32, f32) {
 }
 
 /// Simple orthographic projection: forward (z) becomes depth/scale.
-fn project(
-    p: (f32, f32, f32),
-    center: Point2D,
-    scale: f32,
-    depth: f32,
-) -> Point2D {
+fn project(p: (f32, f32, f32), center: Point2D, scale: f32, depth: f32) -> Point2D {
     // Objects farther away (larger z) appear smaller and drift toward center.
     let depth_factor = 1.0 / (1.0 + depth * 0.001).max(0.25);
     let sx = p.0 * scale * depth_factor;
@@ -115,10 +113,14 @@ const HULLS: [ShipHull; 5] = [
             (18.0, -14.0, -35.0),
         ],
         edges: &[
-            (0, 1), (0, 2), (0, 3), // nose to cockpit & wings
-            (2, 4), (3, 5), // wings to tail
+            (0, 1),
+            (0, 2),
+            (0, 3), // nose to cockpit & wings
+            (2, 4),
+            (3, 5), // wings to tail
             (4, 5), // tail spine
-            (4, 6), (5, 7), // tail to engines
+            (4, 6),
+            (5, 7), // tail to engines
             (6, 7), // engine line
         ],
         color: Color::CYAN,
@@ -139,10 +141,14 @@ const HULLS: [ShipHull; 5] = [
             (0.0, -12.0, -28.0),
         ],
         edges: &[
-            (0, 1), (0, 2), (0, 3),
-            (2, 4), (3, 5),
+            (0, 1),
+            (0, 2),
+            (0, 3),
+            (2, 4),
+            (3, 5),
             (4, 5),
-            (4, 6), (5, 6),
+            (4, 6),
+            (5, 6),
         ],
         color: Color::YELLOW,
     },
@@ -162,10 +168,14 @@ const HULLS: [ShipHull; 5] = [
             (40.0, -10.0, -30.0),
         ],
         edges: &[
-            (0, 1), (0, 2), (0, 3),
-            (2, 4), (3, 5),
+            (0, 1),
+            (0, 2),
+            (0, 3),
+            (2, 4),
+            (3, 5),
             (4, 5),
-            (4, 6), (5, 7),
+            (4, 6),
+            (5, 7),
             (6, 7),
         ],
         color: Color::GREEN,
@@ -187,10 +197,15 @@ const HULLS: [ShipHull; 5] = [
             (10.0, -18.0, -30.0),
         ],
         edges: &[
-            (0, 1), (0, 2), (0, 3),
-            (1, 2), (1, 3), // nose to wings
-            (2, 4), (3, 5),
-            (4, 6), (5, 7),
+            (0, 1),
+            (0, 2),
+            (0, 3),
+            (1, 2),
+            (1, 3), // nose to wings
+            (2, 4),
+            (3, 5),
+            (4, 6),
+            (5, 7),
             (6, 7),
         ],
         color: Color::RED,
@@ -238,7 +253,14 @@ pub fn render_hull(
     depth: f32,
 ) {
     match kind {
-        ShipKind::Asteroid => draw_hull(buffer, asteroid(0x5EED, 10), center, yaw_angle, scale, depth),
+        ShipKind::Asteroid => draw_hull(
+            buffer,
+            asteroid(0x5EED, 10),
+            center,
+            yaw_angle,
+            scale,
+            depth,
+        ),
         _ => {
             let hull = HULLS[kind as usize];
             draw_hull(buffer, hull, center, yaw_angle, scale, depth);

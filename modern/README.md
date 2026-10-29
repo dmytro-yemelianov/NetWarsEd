@@ -47,7 +47,7 @@ the complete mission; [migration status](TICK60.md) lists what remains.
 
 The controls match the classic client: select a level with Up/Down and Enter,
 acknowledge the introduction with Enter or LMB, steer with arrows or F3 mouse
-modes, accelerate with Shift, decelerate with Ctrl, hold LMB/Space to fire and
+modes, accelerate with Shift or W, decelerate with Ctrl or S, hold LMB/Space to fire and
 press RMB/Enter to launch a missile at a lock. Escape or F2 pauses, R restarts,
 M mutes, F1 toggles help and Q quits. On Linux, the cpal backend needs the ALSA
 development headers; a compatible wgpu backend and window system are needed

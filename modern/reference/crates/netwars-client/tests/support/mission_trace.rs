@@ -125,8 +125,6 @@ pub fn recorded_control(tick: usize) -> PilotInput {
             pitch_down: bits[1] == b'1',
             yaw_left: bits[2] == b'1',
             yaw_right: bits[3] == b'1',
-            roll_left: false,
-            roll_right: false,
             accelerate: bits[4] == b'1',
             decelerate: bits[5] == b'1',
             fire: bits[6] == b'1',

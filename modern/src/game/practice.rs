@@ -1,5 +1,4 @@
 //! Independent practice session and its interactive frame handling.
-use crate::ship_models::{render_hull, ShipKind, world_to_screen};
 use super::*;
 
 impl Game {
@@ -48,7 +47,9 @@ impl Game {
         self.cue = None;
         // Alt requests salvo fire: three projectiles at once on the next shot.
         let session = self.session.practice_mut().expect("practice session");
-        session.world.set_salvo_request(input.is_held(KeyCode::Comma));
+        session
+            .world
+            .set_salvo_request(input.is_held(KeyCode::Comma));
         if !self.paused {
             let elapsed = std::time::Duration::try_from_secs_f64(dt).unwrap_or_default();
             let batch = session
@@ -83,42 +84,6 @@ impl Game {
             crate::properties::LOGICAL_HEIGHT,
         );
         self.scene.render(&viewport, &mut self.buffer);
-        // Procedural ship hulls: player in the center, targets in the distance.
-        let player_pos = session.world.flight.state.pos;
-        render_hull(
-            &mut self.buffer,
-            ShipKind::Fighter,
-            world_to_screen((
-                player_pos.x as f32,
-                player_pos.y as f32,
-                player_pos.z as f32,
-            )),
-            0.0,
-            3.0,
-            player_pos.z as f32,
-        );
-        for target in &session.world.targets {
-            if target.active > 0 && target.phase != -1 {
-                let kind = match target.active {
-                    1 => ShipKind::Carrier,
-                    3 => ShipKind::Raider,
-                    4 => ShipKind::Interceptor,
-                    _ => ShipKind::Fighter,
-                };
-                render_hull(
-                    &mut self.buffer,
-                    kind,
-                    world_to_screen((
-                        target.pos.x as f32,
-                        target.pos.y as f32,
-                        target.pos.z as f32,
-                    )),
-                    0.0,
-                    2.0,
-                    target.pos.z as f32,
-                );
-            }
-        }
         // Modern HUD overlay.
         crate::hud60::render_reticle(&mut self.buffer);
         if self.help {

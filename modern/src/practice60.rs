@@ -231,17 +231,11 @@ impl Practice60 {
             // Salvo: fire two extra projectiles at +/- 15 degrees yaw spread.
             if self.salvo_request && created_center {
                 if let Some(slot) = self.bullets.iter_mut().find(|slot| slot.is_none()) {
-                    *slot = Some(Projectile60::new(
-                        salvo_shot(&shot, -15),
-                        24,
-                    ));
+                    *slot = Some(Projectile60::new(salvo_shot(&shot, -15), 24));
                     events.salvo_fired = true;
                 }
                 if let Some(slot) = self.bullets.iter_mut().find(|slot| slot.is_none()) {
-                    *slot = Some(Projectile60::new(
-                        salvo_shot(&shot, 15),
-                        24,
-                    ));
+                    *slot = Some(Projectile60::new(salvo_shot(&shot, 15), 24));
                 }
             }
             self.salvo_request = false;
@@ -365,13 +359,17 @@ mod tests {
         // Create a shot directly as if the gun fired.
         let shot = netwars_spatial::Shot {
             pos: Vec3::default(),
-            vel: Vec3 { x: 0, y: 0, z: 65536 },
+            vel: Vec3 {
+                x: 0,
+                y: 0,
+                z: 65536,
+            },
             basis: Default::default(),
         };
 
         // Simulate the salvo firing path.
         if let Some(slot) = world.bullets.iter_mut().find(|slot| slot.is_none()) {
-            *slot = Some(Projectile60::new(shot.clone(), 24));
+            *slot = Some(Projectile60::new(shot, 24));
         }
         if let Some(slot) = world.bullets.iter_mut().find(|slot| slot.is_none()) {
             *slot = Some(Projectile60::new(salvo_shot(&shot, -15), 24));
@@ -396,13 +394,21 @@ mod tests {
     fn salvo_shot_yaws_velocity_correctly() {
         let shot = netwars_spatial::Shot {
             pos: Vec3::default(),
-            vel: Vec3 { x: 0, y: 0, z: 65536 },
+            vel: Vec3 {
+                x: 0,
+                y: 0,
+                z: 65536,
+            },
             basis: Default::default(),
         };
 
         // 180 degrees (1024 units) should flip Z sign.
         let flipped = salvo_shot(&shot, 1024);
-        assert!(flipped.vel.x.abs() <= 1, "x should be near 0, got {}", flipped.vel.x);
+        assert!(
+            flipped.vel.x.abs() <= 1,
+            "x should be near 0, got {}",
+            flipped.vel.x
+        );
         assert_eq!(flipped.vel.z, -65536);
 
         // 0 degrees should be unchanged.

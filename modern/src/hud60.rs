@@ -50,11 +50,18 @@ pub fn render_status_bar(
     let x = 10.0;
 
     // Shield bar: background + fill.
-    let shield_pct = (shields as f32).clamp(0.0, 100.0) / 100.0;
+    let shield_pct = (shields as f32).clamp(0.0, 100.0);
     let bar_w = 100.0;
     let bar_h = 6.0;
     add_rect(buffer, x, y, bar_w, bar_h, Color::DIM_GRAY);
-    add_rect(buffer, x, y, bar_w * shield_pct, bar_h, Color::GREEN);
+    add_rect(
+        buffer,
+        x,
+        y,
+        bar_w * (shield_pct / 100.0),
+        bar_h,
+        Color::GREEN,
+    );
     buffer.add_text(
         format!("SHIELDS {shield_pct:.0}%"),
         Point2D::new(x, y - 9.0),
@@ -93,18 +100,13 @@ pub fn render_notice(buffer: &mut RenderBuffer, notice: Option<&str>) {
         let cx = LOGICAL_WIDTH / 2.0;
         let cy = LOGICAL_HEIGHT / 3.0;
         let text_w = text.len() as f32 * 6.0;
-        buffer.add_text(
-            text,
-            Point2D::new(cx - text_w / 2.0, cy),
-            12.0,
-            Color::RED,
-        );
+        buffer.add_text(text, Point2D::new(cx - text_w / 2.0, cy), 12.0, Color::RED);
     }
 }
 
 /// Render the help line at the bottom left.
 pub fn render_help(buffer: &mut RenderBuffer) {
-    let text = "MOUSE: STEER   W/S: THRUST   Q/E: ROLL   COMMA: SALVO   LMB: FIRE   RMB: MISSILE   ESC: PAUSE   F1: HELP   Q: QUIT";
+    let text = "ARROWS / F3 MOUSE: STEER   W/S or SHIFT/CTRL: THRUST   SPACE/LMB: FIRE   ENTER/RMB: MISSILE   ESC: PAUSE   F1: HELP   Q: QUIT";
     buffer.add_text(
         text,
         Point2D::new(10.0, LOGICAL_HEIGHT - 8.0),
@@ -138,7 +140,12 @@ mod tests {
         let circles = buffer
             .commands
             .iter()
-            .filter(|c| matches!(c, netwars_client::draw::DrawCommand::Circle { filled: true, .. }))
+            .filter(|c| {
+                matches!(
+                    c,
+                    netwars_client::draw::DrawCommand::Circle { filled: true, .. }
+                )
+            })
             .count();
         assert_eq!(lines, 4);
         assert_eq!(circles, 1);

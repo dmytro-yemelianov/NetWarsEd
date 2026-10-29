@@ -57,7 +57,7 @@ impl Flight60 {
         boost: Option<&mut i16>,
     ) -> Option<Shot> {
         let locked = collision.is_some_and(|state| state.control_lock != 0);
-        let (pitch, _roll, yaw) = match (collision, mouse) {
+        let (pitch, yaw) = match (collision, mouse) {
             (Some(c), _) if c.control_lock > 0 => self
                 .orientation
                 .step_forced(input, mouse, c.pitch, c.roll, c.yaw),
@@ -122,7 +122,7 @@ impl Flight60 {
         input.accelerate = false;
         input.decelerate = false;
         input.fire = false;
-        let (pitch, _roll, yaw) = if collision.control_lock > 0 {
+        let (pitch, yaw) = if collision.control_lock > 0 {
             self.orientation.step_forced(
                 input,
                 mouse,

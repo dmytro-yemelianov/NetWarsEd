@@ -236,23 +236,6 @@ impl Game {
             self.scene.render(viewport, &mut self.buffer);
         }
 
-        // Modern HUD overlay.
-        let (missile_ammo, notice) = {
-            let state = self.mission60_state();
-            (
-                state.map_or(0, |m| m.combat.player.missile_ammo),
-                state.and_then(|m| m.notice),
-            )
-        };
-        crate::hud60::render_reticle(&mut self.buffer);
-        crate::hud60::render_status_bar(
-            &mut self.buffer,
-            self.scene.shields,
-            missile_ammo,
-            self.scene.score,
-            self.scene.stage,
-        );
-        crate::hud60::render_notice(&mut self.buffer, notice);
         if self.help && !self.intro && self.scene.battle_status() != BattleStatus::Victory {
             crate::hud60::render_help(&mut self.buffer);
         }

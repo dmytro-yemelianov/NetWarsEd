@@ -88,7 +88,7 @@ impl Game {
             menu: ClassicMenu::default(),
             menu_screen: PostGameScreen::Title,
             weapons: WeaponControls::default(),
-            steering: SteeringMode::Mouse,
+            steering: SteeringMode::Keyboard,
             clock: BiosPhase::default(),
             score_store,
             muted: false,
@@ -242,12 +242,13 @@ mod tests {
         let mut game = Game::new_practice60();
         let mut input = Input::default();
         input.cursor = (320.0, 300.0);
-        // Default steering is now Mouse; cursor below center pitches up (positive rate).
-        game.frame(1.0 / 60.0, &input, (640.0, 350.0));
-        assert!(game.scene.state.pitch_rate > 0);
         key(&mut input, KeyCode::F3, true);
         game.frame(1.0 / 60.0, &input, (640.0, 350.0));
-        // ReversedMouse: same cursor now pitches down (negative rate).
+        assert!(game.scene.state.pitch_rate > 0);
+        key(&mut input, KeyCode::F3, false);
+        input.end_frame();
+        key(&mut input, KeyCode::F3, true);
+        game.frame(1.0 / 60.0, &input, (640.0, 350.0));
         assert!(game.scene.state.pitch_rate < 0);
     }
 
@@ -436,8 +437,6 @@ mod tests {
     #[test]
     fn modern_menu_and_recorded_mission_reach_original_victory() {
         let mut game = Game::new_legacy18(false);
-        // DOS replay uses keyboard arrows; force keyboard steering (default is now Mouse).
-        game.steering = SteeringMode::Keyboard;
         game.scene = FlightScene::mission();
         let mut input = Input::default();
         input.cursor = (320.0, 175.0);

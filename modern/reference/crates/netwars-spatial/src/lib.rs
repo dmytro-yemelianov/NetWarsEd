@@ -66,8 +66,6 @@ pub struct Input {
     pub pitch_down: bool,
     pub yaw_left: bool,
     pub yaw_right: bool,
-    pub roll_left: bool,
-    pub roll_right: bool,
     pub accelerate: bool,
     pub decelerate: bool,
     pub fire: bool,
