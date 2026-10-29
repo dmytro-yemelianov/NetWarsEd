@@ -6,11 +6,12 @@ use crate::properties::{LOGICAL_HEIGHT, LOGICAL_WIDTH};
 use netwars_client::draw::{Color, Point2D, RenderBuffer};
 
 /// Render a crosshair reticle at the center of the logical viewport.
-pub fn render_reticle(buffer: &mut RenderBuffer) {
+/// If `locked` is true, highlights the reticle and renders a target-lock diamond.
+pub fn render_reticle(buffer: &mut RenderBuffer, locked: bool) {
     let cx = LOGICAL_WIDTH / 2.0;
     let cy = LOGICAL_HEIGHT / 2.0;
     let size = 10.0;
-    let color = Color::CYAN;
+    let color = if locked { Color::GREEN } else { Color::CYAN };
     buffer.add_line(
         Point2D::new(cx - size, cy),
         Point2D::new(cx - 2.0, cy),
@@ -36,6 +37,35 @@ pub fn render_reticle(buffer: &mut RenderBuffer) {
         1.0,
     );
     buffer.add_circle(Point2D::new(cx, cy), 1.5, color, true);
+
+    if locked {
+        let d = 16.0;
+        let diamond_color = Color::YELLOW;
+        buffer.add_line(
+            Point2D::new(cx, cy - d),
+            Point2D::new(cx + d, cy),
+            diamond_color,
+            1.0,
+        );
+        buffer.add_line(
+            Point2D::new(cx + d, cy),
+            Point2D::new(cx, cy + d),
+            diamond_color,
+            1.0,
+        );
+        buffer.add_line(
+            Point2D::new(cx, cy + d),
+            Point2D::new(cx - d, cy),
+            diamond_color,
+            1.0,
+        );
+        buffer.add_line(
+            Point2D::new(cx - d, cy),
+            Point2D::new(cx, cy - d),
+            diamond_color,
+            1.0,
+        );
+    }
 }
 
 /// Render a status bar along the bottom of the viewport.
@@ -131,7 +161,7 @@ mod tests {
     #[test]
     fn reticle_renders_crosshair_and_dot() {
         let mut buffer = RenderBuffer::new();
-        render_reticle(&mut buffer);
+        render_reticle(&mut buffer, false);
         let lines = buffer
             .commands
             .iter()
@@ -149,6 +179,18 @@ mod tests {
             .count();
         assert_eq!(lines, 4);
         assert_eq!(circles, 1);
+    }
+
+    #[test]
+    fn reticle_renders_lock_diamond_when_locked() {
+        let mut buffer = RenderBuffer::new();
+        render_reticle(&mut buffer, true);
+        let lines = buffer
+            .commands
+            .iter()
+            .filter(|c| matches!(c, netwars_client::draw::DrawCommand::Line { .. }))
+            .count();
+        assert_eq!(lines, 8);
     }
 
     #[test]

@@ -85,7 +85,12 @@ impl Game {
         );
         self.scene.render(&viewport, &mut self.buffer);
         // Modern HUD overlay.
-        crate::hud60::render_reticle(&mut self.buffer);
+        let locked = session.world.targets.iter().any(|target| {
+            target.active > 0
+                && target.phase != -1
+                && netwars_spatial::target_contact(&session.world.flight.state, target.pos).lock
+        });
+        crate::hud60::render_reticle(&mut self.buffer, locked);
         if self.help {
             crate::hud60::render_help(&mut self.buffer);
         }
