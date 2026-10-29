@@ -27,6 +27,37 @@ fn frame(game: &mut Game, input: &mut Input) {
     input.end_frame();
 }
 
+fn step_pilot(game: &mut Game, input: &mut Input, keys: &[KeyCode; 7], old: &mut [bool; 8]) {
+    let (flight, missile) = autopilot60::controls(game.mission60_state().unwrap());
+    let values = [
+        flight.pitch_up,
+        flight.pitch_down,
+        flight.yaw_left,
+        flight.yaw_right,
+        flight.accelerate,
+        flight.decelerate,
+        flight.fire,
+        missile,
+    ];
+    for (index, key) in keys.iter().enumerate() {
+        if values[index] != old[index] {
+            set_key(input, *key, values[index]);
+        }
+    }
+    if values[7] != old[7] {
+        input.mouse(
+            MouseButton::Right,
+            if values[7] {
+                ElementState::Pressed
+            } else {
+                ElementState::Released
+            },
+        );
+    }
+    *old = values;
+    frame(game, input);
+}
+
 #[test]
 fn adaptive_pilot_wins_through_interactive_ui_and_starts_next_level() {
     let mut game = Game::new(false);
@@ -55,34 +86,7 @@ fn adaptive_pilot_wins_through_interactive_ui_and_starts_next_level() {
     ];
     let mut old = [false; 8];
     for _ in 0..6000 {
-        let (flight, missile) = autopilot60::controls(game.mission60_state().unwrap());
-        let values = [
-            flight.pitch_up,
-            flight.pitch_down,
-            flight.yaw_left,
-            flight.yaw_right,
-            flight.accelerate,
-            flight.decelerate,
-            flight.fire,
-            missile,
-        ];
-        for (index, key) in keys.into_iter().enumerate() {
-            if values[index] != old[index] {
-                set_key(&mut input, key, values[index]);
-            }
-        }
-        if values[7] != old[7] {
-            input.mouse(
-                MouseButton::Right,
-                if values[7] {
-                    ElementState::Pressed
-                } else {
-                    ElementState::Released
-                },
-            );
-        }
-        old = values;
-        frame(&mut game, &mut input);
+        step_pilot(&mut game, &mut input, &keys, &mut old);
         if game.scene.battle_status() != BattleStatus::Playing {
             break;
         }
@@ -102,4 +106,39 @@ fn adaptive_pilot_wins_through_interactive_ui_and_starts_next_level() {
     assert!(!game.intro);
     assert_eq!(game.mission60_state().unwrap().stage, 1);
     assert!(game.scene.ticks >= 1);
+    set_key(&mut input, KeyCode::Enter, false);
+
+    let mut stage1_spawned = false;
+    for _ in 0..300 {
+        step_pilot(&mut game, &mut input, &keys, &mut old);
+        if game
+            .mission60_state()
+            .unwrap()
+            .combat
+            .actor_state(0)
+            .is_some()
+        {
+            stage1_spawned = true;
+            break;
+        }
+    }
+    assert!(stage1_spawned);
+    assert_eq!(game.scene.battle_status(), BattleStatus::Playing);
+
+    // Let the pilot engage and destroy the first stage 1 enemy
+    let initial_score = game.scene.score;
+    let mut enemy_destroyed = false;
+    for _ in 0..4000 {
+        step_pilot(&mut game, &mut input, &keys, &mut old);
+        if game.scene.score > initial_score {
+            enemy_destroyed = true;
+            break;
+        }
+        if game.scene.battle_status() != BattleStatus::Playing {
+            break;
+        }
+    }
+    assert!(enemy_destroyed);
+    assert!(game.scene.score > initial_score);
+    assert_eq!(game.scene.battle_status(), BattleStatus::Playing);
 }
