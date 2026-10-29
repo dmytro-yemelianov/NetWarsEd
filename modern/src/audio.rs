@@ -26,6 +26,7 @@ where
     let channels = usize::from(config.channels);
     let sample_rate = config.sample_rate.0 as f64;
     let mut phase = 0.0f64;
+    let mut volume = 0.0f32;
     device.build_output_stream(
         config,
         move |output: &mut [T], _| {
@@ -36,17 +37,14 @@ where
                 let divisor = encoded - 1;
                 1_193_180.0 / f64::from(if divisor == 0 { 65536 } else { divisor })
             };
+            let target_vol = if frequency == 0.0 { 0.0f32 } else { 1.0f32 };
             for frame in output.chunks_mut(channels) {
-                let sample = if frequency == 0.0 {
-                    0.0
-                } else {
+                if frequency > 0.0 {
                     phase = (phase + frequency / sample_rate).fract();
-                    if phase < 0.5 {
-                        0.12
-                    } else {
-                        -0.12
-                    }
-                };
+                }
+                volume += (target_vol - volume) * 0.05f32;
+                let wave = if phase < 0.5 { 0.12f32 } else { -0.12f32 };
+                let sample = wave * volume;
                 for channel in frame {
                     *channel = T::from_sample(sample);
                 }
