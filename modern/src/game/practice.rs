@@ -91,6 +91,17 @@ impl Game {
                 && netwars_spatial::target_contact(&session.world.flight.state, target.pos).lock
         });
         crate::hud60::render_reticle(&mut self.buffer, locked);
+        let all_cleared = session
+            .world
+            .targets
+            .iter()
+            .all(|target| target.active == 0 || target.phase == -1);
+        if all_cleared {
+            crate::hud60::render_notice(
+                &mut self.buffer,
+                Some("TRAINING COMPLETE - PRESS R TO RESET"),
+            );
+        }
         if self.help {
             crate::hud60::render_help(&mut self.buffer);
         }
