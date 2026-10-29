@@ -15,8 +15,7 @@ pub fn rotate_basis(basis: Basis, pitch: i16, yaw: i16) -> Basis {
         ..Flight::default()
     };
     let mut tmp = [0i64; 6];
-    if ((next.pitch_rate as i128) == (0i128)) {
-    } else {
+    if ((next.pitch_rate as i128) != (0i128)) {
         next.basis.forward.x = ((((next.basis.forward.x as i128)
             * (SINE[(((next.pitch_rate as i128) + (512i128)) & 2047) as usize] as i128))
             + ((next.basis.up.x as i128)
@@ -89,8 +88,7 @@ pub fn rotate_basis(basis: Basis, pitch: i16, yaw: i16) -> Basis {
                 & 65535i128)
                 >> 14)) as i16 as i128) as i16;
     }
-    if ((next.yaw_rate as i128) == (0i128)) {
-    } else {
+    if ((next.yaw_rate as i128) != (0i128)) {
         next.basis.forward.x = ((((next.basis.forward.x as i128)
             * (SINE[(((next.yaw_rate as i128) + (512i128)) & 2047) as usize] as i128))
             + ((next.basis.right.x as i128)
@@ -175,8 +173,7 @@ pub fn rotate_basis_3axis(basis: Basis, pitch: i16, roll: i16, yaw: i16) -> Basi
         ..Missile::default()
     };
     let mut tmp = [0i64; 6];
-    if ((next.pitch_rate as i128) == (0i128)) {
-    } else {
+    if ((next.pitch_rate as i128) != (0i128)) {
         next.basis.forward.x = ((((next.basis.forward.x as i128)
             * (SINE[(((next.pitch_rate as i128) + (512i128)) & 2047) as usize] as i128))
             + ((next.basis.up.x as i128)
@@ -249,8 +246,7 @@ pub fn rotate_basis_3axis(basis: Basis, pitch: i16, roll: i16, yaw: i16) -> Basi
                 & 65535i128)
                 >> 14)) as i16 as i128) as i16;
     }
-    if ((next.roll_rate as i128) == (0i128)) {
-    } else {
+    if ((next.roll_rate as i128) != (0i128)) {
         next.basis.right.x = ((((next.basis.right.x as i128)
             * (SINE[(((next.roll_rate as i128) + (512i128)) & 2047) as usize] as i128))
             + ((next.basis.up.x as i128)
@@ -323,8 +319,7 @@ pub fn rotate_basis_3axis(basis: Basis, pitch: i16, roll: i16, yaw: i16) -> Basi
                 & 65535i128)
                 >> 14)) as i16 as i128) as i16;
     }
-    if ((next.yaw_rate as i128) == (0i128)) {
-    } else {
+    if ((next.yaw_rate as i128) != (0i128)) {
         next.basis.forward.x = ((((next.basis.forward.x as i128)
             * (SINE[(((next.yaw_rate as i128) + (512i128)) & 2047) as usize] as i128))
             + ((next.basis.right.x as i128)

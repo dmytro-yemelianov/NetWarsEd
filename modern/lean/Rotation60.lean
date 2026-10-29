@@ -53,6 +53,8 @@ private def stmt (indent : Nat) : Stmt → String
   | .sequence statements => String.join (statements.map (stmt indent))
   | .branch c yes (.sequence []) =>
     s!"{spaces indent}if {expr c} \{\n{stmt (indent + 4) yes}{spaces indent}}\n"
+  | .branch c (.sequence []) no =>
+    s!"{spaces indent}if {expr (.not c)} \{\n{stmt (indent + 4) no}{spaces indent}}\n"
   | .branch c yes no =>
     s!"{spaces indent}if {expr c} \{\n{stmt (indent + 4) yes}{spaces indent}} else \{\n" ++
     stmt (indent + 4) no ++ s!"{spaces indent}}\n"
