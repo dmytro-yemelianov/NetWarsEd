@@ -79,6 +79,7 @@ impl Game {
             crate::properties::LOGICAL_WIDTH,
             crate::properties::LOGICAL_HEIGHT,
         );
+        crate::sky::render(&viewport, &mut self.buffer);
         self.scene.render(&viewport, &mut self.buffer);
         if self.help {
             self.buffer.add_text(
