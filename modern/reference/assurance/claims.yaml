@@ -1,0 +1,30 @@
+# Evidence ledger: one entry per claim the project tracks.
+#
+# The `status` field is DERIVED from real build, test and proof results and is
+# never hand-asserted. Vocabulary: pass | fail | not_run | unsupported.
+# Every claim starts at `not_run`; the generator (Task 13) is the only thing
+# that moves it, except for the recorded-unsupported fallback in spec 11.3.
+claims:
+  - id: NW-M-001
+    statement: A valid initial state is well-formed.
+    status: pass
+  - id: NW-M-002
+    statement: step preserves the structural invariants, including an untouched RNG.
+    status: pass
+  - id: NW-M-003
+    statement: Replay is reproducible and compositional.
+    status: pass
+  - id: NW-M-005
+    statement: A single-hit projectile never applies the same hit twice.
+    status: pass
+  - id: NW-M-008
+    statement: Capacity is sufficient; spawning never fails while the capacity inequality holds.
+    status: not_run
+  - id: NW-I-001
+    statement: The extracted Rust step agrees with the Lean specification step.
+    status: unsupported
+    blocking_construct: Aeneas partial_fixpoint monadic loops with in-place Array.index_mut_usize lenses (6 loops across step phases) versus functional List recursions
+    decision: spec/decisions/0003-extraction-result.md
+  - id: NW-O-001
+    statement: Observations match the DOS corpus (oracle stand only in this package).
+    status: pass

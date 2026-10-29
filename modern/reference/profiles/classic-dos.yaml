@@ -1,0 +1,36 @@
+# Classic DOS profile target
+name: classic-dos
+selectable: false
+description: "Original 1993 Novell NetWars v2.06 DOS target; unmeasured mechanics cannot be selected"
+target: netwars-dos-v206
+confidence: observed
+
+executable:
+  file: netwars.exe
+  sha256: cca1f5799d49604a0029c2bac2b1ab29571722ddebe897e78e5b0c6d8eeda967
+  size: 45834
+  packer: PKLITE
+
+timing:
+  tick_rate_hz: unknown
+  tick_source: unknown
+
+numerics:
+  arithmetic: unknown
+  format: unknown
+  angles: unknown
+  trig_table: unknown
+
+capacities:
+  max_ships: unknown
+  max_projectiles: unknown
+  max_events: unknown
+
+mechanics:
+  bullet_max_age: unknown
+  fire_interval: unknown
+  projectile_speed: unknown
+  ship_radius: unknown
+  proj_radius: unknown
+  max_turn: unknown
+  max_thrust: unknown

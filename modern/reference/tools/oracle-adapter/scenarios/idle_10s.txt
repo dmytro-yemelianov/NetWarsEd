@@ -1,0 +1,11 @@
+# Startup capture descriptor. This is deliberately NOT a gameplay/behavioral
+# oracle scenario: the adapter does not inject keyboard or mouse input.
+schema_version: 1
+scenario_id: startup_capture_12s
+scenario_kind: startup_capture
+duration_seconds: 12
+binary: netwars.exe
+inputs: []
+capture:
+  type: video_and_final_frame
+  sample_frame: final

@@ -1,0 +1,13 @@
+rule_id: NW-R-0001
+profile_id: modern
+revision: 1
+statement: "A ship may fire a projectile only when its weapon cooldown timer has reached zero; successful firing sets cooldown to FIRE_INTERVAL (10 ticks)."
+source_locator: "modern design decision; 100ms firing interval at 100 Hz"
+confidence: proposed
+input_domain: "any well-formed GameState and JointInput"
+observation_contract: "FireRejected{Cooldown} event on non-zero cooldown, or ProjectileSpawned event"
+lean_definition: NetWars.weaponPhase
+rust_entry_point: netwars_kernel::step::weapon_phase
+fixtures: [fire_at_cooldown_boundary, hold_fire]
+claims: [NW-M-002]
+known_deviations: []

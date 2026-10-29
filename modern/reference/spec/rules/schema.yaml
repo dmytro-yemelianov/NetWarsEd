@@ -1,0 +1,75 @@
+# Rule Schema
+# Defines the canonical structure of simulation rule definitions across profiles.
+
+version: 1
+recorded: 2026-10-05
+
+description: >
+  Every simulation rule must specify all twelve required fields. Assurance is derived
+  from build, test, proof, and oracle evidence; no rule file may assert 'verified'.
+
+confidence_vocabulary:
+  - observed: Measured and reproduced directly against the reference DOS binary via oracle adapter.
+  - inferred: Derived from secondary reconstructions (e.g. NetWarsGL source code) or static disassembly.
+  - proposed: Novel or refined rule designed for modern gameplay; not measured from original binary.
+  - disputed: Conflicting evidence exists across sources or between runs.
+
+required_fields:
+  - name: rule_id
+    type: string
+    pattern: "^NW-R-[0-9]{4}$"
+    description: Globally unique rule identifier.
+
+  - name: profile_id
+    type: string
+    description: Profile governing this rule (e.g. 'modern', 'netwarsgl').
+
+  - name: revision
+    type: integer
+    minimum: 1
+    description: Monotonic revision number of this rule specification.
+
+  - name: statement
+    type: string
+    description: Exact, unambiguous statement of the mechanic.
+
+  - name: source_locator
+    type: string
+    description: >
+      Evidence locator. For 'observed': resolves to evidence/manifests/*.yaml.
+      For 'inferred': cites source archive SHA-256 and symbol/line.
+      For 'proposed': explicitly states design rationale.
+
+  - name: confidence
+    type: string
+    enum: [observed, inferred, proposed, disputed]
+    description: Confidence classification.
+
+  - name: input_domain
+    type: string
+    description: Invariant preconditions on state and input for this rule.
+
+  - name: observation_contract
+    type: string
+    description: Authoritative observable events or state diffs produced.
+
+  - name: lean_definition
+    type: string
+    description: Lean specification function, theorem, or module.
+
+  - name: rust_entry_point
+    type: string
+    description: Rust kernel function realizing this rule.
+
+  - name: fixtures
+    type: list
+    description: Conformance fixture scenarios in tests/fixtures exercising this rule.
+
+  - name: claims
+    type: list
+    description: Assurance claim IDs in assurance/claims.yaml related to this rule.
+
+optional_fields:
+  - name: known_deviations
+    type: list
+    description: Documented differences between this rule and other profiles.

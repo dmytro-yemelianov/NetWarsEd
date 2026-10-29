@@ -1,0 +1,29 @@
+# Reference artifacts are NEVER committed.
+# Project policy: NetWarsGL source is non-commercial licensed and is used as an
+# observational reference only. Original Novell binaries are not redistributable.
+# These archives are tracked by SHA-256 in references/manifest.yaml instead.
+*.zip
+*.tar.gz
+*.tar.bz2
+*.exe
+/references/local/
+
+# Build output
+/target/
+/out/
+/lean/**/.lake/
+/lean/GeneratedRust/*.lean
+/lean/GeneratedRust/*.llbc
+
+# Python / NAT virtual environment & traces
+/.venv/
+/.nat/
+/nat/.env
+/nat/dist/
+/nat/build/
+*.egg-info/
+__pycache__/
+
+# Oracle adapter compiled binaries
+/tools/oracle-adapter/depklite
+

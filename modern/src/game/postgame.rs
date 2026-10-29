@@ -92,7 +92,7 @@ impl Game {
                 .render_classic_menu(&self.menu, viewport, &mut self.buffer);
             if self.help {
                 self.buffer.add_text(
-                    "ENTER: SELECT LEVEL   F3: STEERING   LMB: FIRE   RMB: MISSILE",
+                    "ENTER: SELECT LEVEL   F3: STEERING   F11: FULLSCREEN   LMB: FIRE   RMB: MISSILE",
                     Point2D::new(10.0, 330.0),
                     10.0,
                     Color::WHITE,

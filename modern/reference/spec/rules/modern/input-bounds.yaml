@@ -1,0 +1,13 @@
+rule_id: NW-R-0009
+profile_id: modern
+revision: 1
+statement: "JointInput is validated before state mutation; turn delta must be in -2048..=2048 and thrust must be in 0..=1024; out-of-range inputs reject the step completely with zero state changes."
+source_locator: "modern design decision; strict atomic input validation"
+confidence: proposed
+input_domain: "all arbitrary JointInput candidates"
+observation_contract: "StepError::TurnOutOfRange or StepError::ThrustOutOfRange; state byte-identical"
+lean_definition: NetWars.validate
+rust_entry_point: netwars_kernel::step::validate
+fixtures: [invalid_input]
+claims: [NW-M-002]
+known_deviations: []

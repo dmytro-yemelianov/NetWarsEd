@@ -1,0 +1,13 @@
+rule_id: NW-R-0002
+profile_id: modern
+revision: 1
+statement: "Spawned projectiles inherit the full linear velocity vector of the firing ship added to fixed projectile muzzle speed along the ship heading."
+source_locator: "modern design decision; Galilean relative velocity integration"
+confidence: proposed
+input_domain: "any well-formed GameState with firing ship"
+observation_contract: "spawned projectile velocity equals ship.vel + (cos(h)*PROJECTILE_SPEED, sin(h)*PROJECTILE_SPEED)"
+lean_definition: NetWars.weaponPhase
+rust_entry_point: netwars_kernel::step::weapon_phase
+fixtures: [single_shot, hold_fire]
+claims: [NW-M-002]
+known_deviations: []

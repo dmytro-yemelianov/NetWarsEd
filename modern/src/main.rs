@@ -15,7 +15,7 @@ use winit::{
     event::{ElementState, WindowEvent},
     event_loop::{ActiveEventLoop, ControlFlow, EventLoop},
     keyboard::{KeyCode, PhysicalKey},
-    window::{Window, WindowId},
+    window::{Fullscreen, Window, WindowId},
 };
 
 struct App {
@@ -37,6 +37,7 @@ struct App {
     profile: Option<profile::Profile>,
     practice60: bool,
     smooth_visual: bool,
+    cursor_hidden: bool,
 }
 
 impl App {
@@ -67,6 +68,7 @@ impl App {
                 .then(profile::Profile::default),
             practice60,
             smooth_visual: !legacy18 && !practice60,
+            cursor_hidden: false,
         }
     }
 
@@ -133,7 +135,7 @@ impl ApplicationHandler for App {
     }
 
     fn window_event(&mut self, event_loop: &ActiveEventLoop, id: WindowId, event: WindowEvent) {
-        let Some(window) = self.window.as_ref() else {
+        let Some(window) = self.window.clone() else {
             return;
         };
         if window.id() != id {
@@ -163,7 +165,13 @@ impl ApplicationHandler for App {
                     window.request_redraw();
                 }
             }
-            WindowEvent::Focused(false) => self.input.focus_lost(),
+            WindowEvent::Focused(false) => {
+                self.input.focus_lost();
+                if self.cursor_hidden {
+                    window.set_cursor_visible(true);
+                    self.cursor_hidden = false;
+                }
+            }
             WindowEvent::Occluded(value) => {
                 self.occluded = value;
                 self.previous = Instant::now();
@@ -193,6 +201,20 @@ impl ApplicationHandler for App {
             }
             WindowEvent::KeyboardInput { event, .. } => {
                 if let PhysicalKey::Code(key) = event.physical_key {
+                    if event.state == ElementState::Pressed
+                        && (key == KeyCode::F11
+                            || (key == KeyCode::Enter
+                                && (self.input.is_held(KeyCode::AltLeft)
+                                    || self.input.is_held(KeyCode::AltRight))))
+                    {
+                        let is_fullscreen = window.fullscreen().is_some();
+                        window.set_fullscreen(if is_fullscreen {
+                            None
+                        } else {
+                            Some(Fullscreen::Borderless(None))
+                        });
+                        return;
+                    }
                     self.input.key(
                         key,
                         event.state,
@@ -226,6 +248,11 @@ impl ApplicationHandler for App {
                     self.smoke_input();
                 }
                 let is_mission = self.game.postgame.is_none() && !self.game.intro;
+                let should_hide = self.game.should_hide_cursor();
+                if self.cursor_hidden != should_hide {
+                    window.set_cursor_visible(!should_hide);
+                    self.cursor_hidden = should_hide;
+                }
                 let scene_start = self.profile.as_ref().map(|_| Instant::now());
                 let commands =
                     self.game

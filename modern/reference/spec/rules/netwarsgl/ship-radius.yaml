@@ -1,0 +1,13 @@
+rule_id: NW-R-0103
+profile_id: netwarsgl-reference
+revision: 2
+statement: "NetWarsGL defines SHIP_RADIUS as 96 and BULLET_RADIUS as 30; bullet–ship hit testing uses distance <= SHIP_RADIUS + BULLET_RADIUS."
+source_locator: "archive: netwarsgl-src.zip sha256:4e1f9631a1136e382fab8bc9248ce1023fa42bcaec109454f8fa8b6201fdbac2 file: constants.h sha256:5ef674d52e892d35a74989e00e7bbae7e73f384ebb3cd0dd371c6943d7ca85e8 lines:18,33-38 symbols:SHIP_RADIUS,BULLET_RADIUS; file:game.cpp sha256:11bc00720c73f2ed804a437fb1f8593823e41730eeb6e20bb363bae2c6a1a57c lines:820-858 symbol:Game::detectCollisions"
+confidence: inferred
+input_domain: "Static NetWarsGL source reference; float spatial units"
+observation_contract: "Reference-only: bullet–ship overlap threshold is 126 source units"
+lean_definition: "unmodelled/reference-only; no NetWars.NetWarsGL Lean definition exists"
+rust_entry_point: "unmodelled/reference-only; no Rust kernel binding"
+fixtures: []
+claims: []
+known_deviations: ["Only the audited bullet–ship pair is specified here; not a DOS v2.06 measurement."]

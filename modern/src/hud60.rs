@@ -136,7 +136,7 @@ pub fn render_notice(buffer: &mut RenderBuffer, notice: Option<&str>) {
 
 /// Render the help line at the bottom left.
 pub fn render_help(buffer: &mut RenderBuffer) {
-    let text = "ARROWS/AD or F3 MOUSE: STEER   W/S or SHIFT/CTRL: THRUST   SPACE/LMB: FIRE   ENTER/RMB: MISSILE   ESC: PAUSE   F1: HELP   Q: QUIT";
+    let text = "ARROWS/AD or F3: STEER   W/S: THRUST   SPACE/LMB: FIRE   ENTER/RMB: MISSILE   F11: FULLSCREEN   ESC: PAUSE   F1: HELP   Q: QUIT";
     buffer.add_text(
         text,
         Point2D::new(10.0, LOGICAL_HEIGHT - 8.0),

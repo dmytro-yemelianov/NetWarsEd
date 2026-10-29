@@ -45,13 +45,14 @@ cargo run --release --manifest-path modern/Cargo.toml -- --practice60
 This preview supports keyboard and F3 mouse flight, LMB firing and RMB missiles. It is not
 the complete mission; [migration status](TICK60.md) lists what remains.
 
-The controls match the classic client: select a level with Up/Down and Enter,
-acknowledge the introduction with Enter or LMB, steer with arrows or F3 mouse
-modes, accelerate with Shift or W, decelerate with Ctrl or S, hold LMB/Space to fire and
-press RMB/Enter to launch a missile at a lock. Escape or F2 pauses, R restarts,
-M mutes, F1 toggles help and Q quits. On Linux, the cpal backend needs the ALSA
-development headers; a compatible wgpu backend and window system are needed
-on each platform.
+The controls match the classic client with modern desktop additions: select a level
+with Up/Down and Enter, acknowledge the introduction with Enter or LMB, steer with
+arrow keys or A/D and F3 mouse modes, accelerate with Shift or W, decelerate with
+Ctrl or S, hold LMB/Space to fire, and press RMB/Enter to launch a missile at a target lock.
+In practice mode, Alt or Comma requests salvo spread fire. F11 or Alt+Enter toggles
+borderless fullscreen. Escape or F2 pauses, R restarts/resets, M mutes, F1 toggles help,
+and Q quits. On Linux, the cpal backend needs the ALSA development headers; a compatible
+wgpu backend and window system are needed on each platform.
 
 The original assets are not distributed. When the verified DOS image exists at
 the enclosing repository's `out/verification/rea-20261028/classic-v206-unpacked-analysis.exe`

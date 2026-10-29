@@ -133,6 +133,14 @@ impl Game {
             .is_some_and(|post| post.screen == PostGameScreen::Initials)
     }
 
+    pub fn should_hide_cursor(&self) -> bool {
+        self.steering != SteeringMode::Keyboard
+            && self.postgame.is_none()
+            && !self.intro
+            && !self.paused
+            && self.scene.is_simulating()
+    }
+
     pub fn audio_paused(&self) -> bool {
         self.paused || self.postgame.is_some() || self.scene.game_over
     }
@@ -606,5 +614,31 @@ mod tests {
             changed >= 2,
             "successive displayed frames should show movement"
         );
+    }
+
+    #[test]
+    fn cursor_visibility_tracks_steering_mode_and_game_state() {
+        let mut game = Game::new(false);
+        // Initially in title menu with keyboard steering: cursor not hidden.
+        assert!(!game.should_hide_cursor());
+
+        // Switch to mouse steering in menu: still in postgame, cursor not hidden.
+        game.steering = SteeringMode::Mouse;
+        assert!(!game.should_hide_cursor());
+
+        // Start active simulation: cursor should now be hidden for mouse steering.
+        game.postgame = None;
+        game.intro = false;
+        assert!(game.should_hide_cursor());
+
+        // If paused, cursor should become visible.
+        game.paused = true;
+        assert!(!game.should_hide_cursor());
+        game.paused = false;
+        assert!(game.should_hide_cursor());
+
+        // If switched back to keyboard, cursor should become visible.
+        game.steering = SteeringMode::Keyboard;
+        assert!(!game.should_hide_cursor());
     }
 }

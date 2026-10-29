@@ -1,0 +1,16 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/netwars-kernel",
+    "crates/netwars-core",
+    "crates/netwars-conformance",
+    "crates/netwars-client",
+    "crates/netwars-ir",
+    "crates/netwars-recording",
+    "crates/netwars-spatial",
+]
+
+[workspace.package]
+edition = "2021"
+license = "NONE"
+publish = false
