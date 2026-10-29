@@ -246,7 +246,7 @@ impl Game {
         }
         if self.help && !self.intro && self.scene.battle_status() != BattleStatus::Victory {
             self.buffer.add_text(
-                "ARROWS: STEER   SHIFT/CTRL: THRUST   LMB: FIRE   RMB: MISSILE",
+                "ARROWS: STEER   W/S: THRUST   Q/E: ROLL   LMB: FIRE   RMB: MISSILE",
                 Point2D::new(10.0, 340.0),
                 10.0,
                 Color::WHITE,

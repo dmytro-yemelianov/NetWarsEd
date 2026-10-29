@@ -120,7 +120,7 @@ impl Game {
         }
         if self.help {
             self.buffer.add_text(
-                "60 HZ PRACTICE: ARROWS/F3 STEER, SHIFT/CTRL THRUST, LMB FIRE, RMB MISSILE",
+                "60 HZ PRACTICE: ARROWS/F3 STEER, W/S THRUST, Q/E ROLL, LMB FIRE, RMB MISSILE",
                 Point2D::new(8.0, 335.0),
                 8.0,
                 Color::WHITE,
