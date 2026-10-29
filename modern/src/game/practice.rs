@@ -80,7 +80,7 @@ impl Game {
             crate::properties::LOGICAL_WIDTH,
             crate::properties::LOGICAL_HEIGHT,
         );
-        crate::sky::render(&viewport, &mut self.buffer);
+        crate::sky::render(&viewport, &mut self.buffer, session.ticks);
         self.scene.render(&viewport, &mut self.buffer);
         // Procedural ship hulls: player in the center, targets in the distance.
         let player_pos = session.world.flight.state.pos;

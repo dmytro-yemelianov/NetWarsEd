@@ -50,7 +50,8 @@ fn lerp_color(a: Color, b: Color, t: f32) -> Color {
 }
 
 /// Render the procedural sky into the render buffer.
-pub fn render(_viewport: &Viewport, buffer: &mut RenderBuffer) {
+/// `ticks` drives the starfield drift so the sky feels like it is moving.
+pub fn render(_viewport: &Viewport, buffer: &mut RenderBuffer, ticks: u64) {
     let width = LOGICAL_WIDTH;
     let height = LOGICAL_HEIGHT;
     let band_height = height / SKY_BANDS as f32;
@@ -69,11 +70,14 @@ pub fn render(_viewport: &Viewport, buffer: &mut RenderBuffer) {
         buffer.add_polygon(points, color);
     }
 
-    // Deterministic distant starfield, concentrated in the upper half.
+    // Deterministic distant starfield that drifts over time, concentrated in
+    // the upper half. The drift is proportional to ticks so the sky moves.
+    let drift_x = (ticks as f32 * 0.35) % width - width * 0.5;
     let mut rng = Rng::new(0xC0FFEE);
     for _ in 0..STAR_COUNT {
-        let x = rng.next_f32() * width;
+        let mut x = rng.next_f32() * width;
         let y = rng.next_f32() * height * 0.75;
+        x = (x + drift_x).rem_euclid(width);
         let brightness = 0.35 + rng.next_f32() * 0.65;
         let color = Color::rgba(brightness, brightness, brightness, 1.0);
         let size = if rng.next_f32() < 0.1 { 1.5 } else { 1.0 };
@@ -94,7 +98,7 @@ mod tests {
     fn sky_renders_gradient_bands_and_stars() {
         let viewport = Viewport::new(LOGICAL_WIDTH, LOGICAL_HEIGHT);
         let mut buffer = RenderBuffer::new();
-        render(&viewport, &mut buffer);
+        render(&viewport, &mut buffer, 0);
         let commands = collect(&buffer);
 
         let bands = commands.iter().filter(|c| matches!(c, DrawCommand::Polygon { .. })).count();
@@ -130,8 +134,22 @@ mod tests {
         let viewport = Viewport::new(LOGICAL_WIDTH, LOGICAL_HEIGHT);
         let mut a = RenderBuffer::new();
         let mut b = RenderBuffer::new();
-        render(&viewport, &mut a);
-        render(&viewport, &mut b);
+        render(&viewport, &mut a, 0);
+        render(&viewport, &mut b, 0);
         assert_eq!(collect(&a), collect(&b));
+    }
+
+    #[test]
+    fn sky_stars_drift_over_ticks() {
+        let viewport = Viewport::new(LOGICAL_WIDTH, LOGICAL_HEIGHT);
+        let mut a = RenderBuffer::new();
+        let mut b = RenderBuffer::new();
+        render(&viewport, &mut a, 0);
+        render(&viewport, &mut b, 100);
+        let sa = collect(&a);
+        let sb = collect(&b);
+        // Same band and star counts, but star positions should shift.
+        assert_eq!(sa.len(), sb.len());
+        assert_ne!(sa, sb, "starfield should drift as ticks advance");
     }
 }
