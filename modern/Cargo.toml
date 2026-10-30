@@ -21,3 +21,10 @@ bytemuck = { version = "1.25", features = ["derive"] }
 futures-executor = "0.3"
 font8x8 = "0.3"
 cpal = "0.15.3"
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = true
