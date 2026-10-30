@@ -268,6 +268,7 @@ impl ApplicationHandler for App {
                         dt,
                         self.game.audio_paused(),
                         self.game.audio_muted() || self.audio_smoke,
+                        self.game.audio_volume(),
                         self.game.cue,
                         self.game.scene.shields,
                     );

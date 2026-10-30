@@ -50,9 +50,9 @@ with Up/Down and Enter, acknowledge the introduction with Enter or LMB, steer wi
 arrow keys or A/D and F3 mouse modes, accelerate with Shift or W, decelerate with
 Ctrl or S, hold LMB/Space to fire, and press RMB/Enter to launch a missile at a target lock.
 In practice mode, Alt or Comma requests salvo spread fire. F11 or Alt+Enter toggles
-borderless fullscreen. Escape or F2 pauses, R restarts/resets, M mutes, F1 toggles help,
-and Q quits. On Linux, the cpal backend needs the ALSA development headers; a compatible
-wgpu backend and window system are needed on each platform.
+borderless fullscreen. `[` and `]` step master volume down and up (10% increments), M mutes/unmutes.
+Escape or F2 pauses, R restarts/resets, F1 toggles help, and Q quits. On Linux, the cpal backend needs
+the ALSA development headers; a compatible wgpu backend and window system are needed on each platform.
 
 The original assets are not distributed. When the verified DOS image exists at
 the enclosing repository's `out/verification/rea-20261028/classic-v206-unpacked-analysis.exe`

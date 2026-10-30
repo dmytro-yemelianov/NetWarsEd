@@ -44,6 +44,12 @@ impl Game {
             self.menu.sound_enabled = !self.muted;
             self.menu.selected[2] = [self.muted, !self.muted, false];
         }
+        if input.is_pressed(KeyCode::BracketLeft) {
+            self.volume = self.volume.saturating_sub(10);
+        }
+        if input.is_pressed(KeyCode::BracketRight) {
+            self.volume = (self.volume + 10).min(100);
+        }
         if input.is_pressed(KeyCode::F1) {
             self.help = !self.help;
         }

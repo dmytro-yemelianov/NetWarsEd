@@ -33,6 +33,7 @@ pub struct Game {
     clock: BiosPhase,
     score_store: Option<ScoreStore>,
     muted: bool,
+    volume: u32,
     paused: bool,
     help: bool,
     pub quit: bool,
@@ -92,6 +93,7 @@ impl Game {
             clock: BiosPhase::default(),
             score_store,
             muted: false,
+            volume: 100,
             paused: false,
             help: false,
             quit: false,
@@ -147,6 +149,14 @@ impl Game {
 
     pub fn audio_muted(&self) -> bool {
         self.muted
+    }
+
+    pub fn audio_volume(&self) -> u32 {
+        self.volume
+    }
+
+    pub fn set_audio_volume(&mut self, volume: u32) {
+        self.volume = volume.min(100);
     }
 
     pub fn frame(&mut self, dt: f64, input: &Input, window: (f32, f32)) -> &RenderBuffer {
@@ -640,5 +650,38 @@ mod tests {
         // If switched back to keyboard, cursor should become visible.
         game.steering = SteeringMode::Keyboard;
         assert!(!game.should_hide_cursor());
+    }
+
+    #[test]
+    fn volume_stepping_keys_adjust_game_audio_volume() {
+        let mut game = Game::new_practice60();
+        assert_eq!(game.audio_volume(), 100);
+
+        let mut input = Input::default();
+        key(&mut input, KeyCode::BracketLeft, true);
+        game.frame(0.016, &input, (640.0, 350.0));
+        assert_eq!(game.audio_volume(), 90);
+
+        input.end_frame();
+        key(&mut input, KeyCode::BracketLeft, false);
+        key(&mut input, KeyCode::BracketRight, true);
+        game.frame(0.016, &input, (640.0, 350.0));
+        assert_eq!(game.audio_volume(), 100);
+
+        // Clamps at 100.
+        input.end_frame();
+        key(&mut input, KeyCode::BracketRight, false);
+        key(&mut input, KeyCode::BracketRight, true);
+        game.frame(0.016, &input, (640.0, 350.0));
+        assert_eq!(game.audio_volume(), 100);
+
+        // Steps all the way down to 0 without underflow.
+        for _ in 0..15 {
+            input.end_frame();
+            key(&mut input, KeyCode::BracketLeft, false);
+            key(&mut input, KeyCode::BracketLeft, true);
+            game.frame(0.016, &input, (640.0, 350.0));
+        }
+        assert_eq!(game.audio_volume(), 0);
     }
 }

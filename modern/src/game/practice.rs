@@ -14,6 +14,12 @@ impl Game {
         if input.is_pressed(KeyCode::KeyM) {
             self.muted = !self.muted;
         }
+        if input.is_pressed(KeyCode::BracketLeft) {
+            self.volume = self.volume.saturating_sub(10);
+        }
+        if input.is_pressed(KeyCode::BracketRight) {
+            self.volume = (self.volume + 10).min(100);
+        }
         if input.is_pressed(KeyCode::Equal) || input.is_pressed(KeyCode::NumpadAdd) {
             self.scene.zoom_radar(true);
         }

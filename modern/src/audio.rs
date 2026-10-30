@@ -12,6 +12,7 @@ use std::sync::{
 pub struct Audio {
     _stream: cpal::Stream,
     tone: Arc<AtomicU32>,
+    volume: Arc<AtomicU32>,
     clock: PcSpeakerClock,
 }
 
@@ -19,6 +20,7 @@ fn output_stream<T>(
     device: &cpal::Device,
     config: &cpal::StreamConfig,
     tone: Arc<AtomicU32>,
+    volume_level: Arc<AtomicU32>,
 ) -> Result<cpal::Stream, cpal::BuildStreamError>
 where
     T: SizedSample + FromSample<f32>,
@@ -37,7 +39,12 @@ where
                 let divisor = encoded - 1;
                 1_193_180.0 / f64::from(if divisor == 0 { 65536 } else { divisor })
             };
-            let target_vol = if frequency == 0.0 { 0.0f32 } else { 1.0f32 };
+            let master_gain = (volume_level.load(Ordering::Relaxed).min(100) as f32) / 100.0f32;
+            let target_vol = if frequency == 0.0 {
+                0.0f32
+            } else {
+                master_gain
+            };
             for frame in output.chunks_mut(channels) {
                 if frequency > 0.0 {
                     phase = (phase + frequency / sample_rate).fract();
@@ -65,10 +72,17 @@ impl Audio {
             .map_err(|error| error.to_string())?;
         let config: cpal::StreamConfig = supported.clone().into();
         let tone = Arc::new(AtomicU32::new(0));
+        let volume = Arc::new(AtomicU32::new(100));
         let stream = match supported.sample_format() {
-            cpal::SampleFormat::F32 => output_stream::<f32>(&device, &config, tone.clone()),
-            cpal::SampleFormat::I16 => output_stream::<i16>(&device, &config, tone.clone()),
-            cpal::SampleFormat::U16 => output_stream::<u16>(&device, &config, tone.clone()),
+            cpal::SampleFormat::F32 => {
+                output_stream::<f32>(&device, &config, tone.clone(), volume.clone())
+            }
+            cpal::SampleFormat::I16 => {
+                output_stream::<i16>(&device, &config, tone.clone(), volume.clone())
+            }
+            cpal::SampleFormat::U16 => {
+                output_stream::<u16>(&device, &config, tone.clone(), volume.clone())
+            }
             format => return Err(format!("unsupported output sample format {format:?}")),
         }
         .map_err(|error| error.to_string())?;
@@ -88,8 +102,19 @@ impl Audio {
         Ok(Self {
             _stream: stream,
             tone,
+            volume,
             clock: PcSpeakerClock::new(tables),
         })
+    }
+
+    #[allow(dead_code)]
+    pub fn volume(&self) -> u32 {
+        self.volume.load(Ordering::Relaxed)
+    }
+
+    #[allow(dead_code)]
+    pub fn set_volume(&self, pct: u32) {
+        self.volume.store(pct.min(100), Ordering::Relaxed);
     }
 
     pub fn advance(
@@ -97,9 +122,11 @@ impl Audio {
         dt: f64,
         paused: bool,
         muted: bool,
+        volume: u32,
         cue: Option<SpeakerCue>,
         shields: i16,
     ) {
+        self.volume.store(volume.min(100), Ordering::Relaxed);
         self.tone.store(
             clock_step(&mut self.clock, dt, paused, muted, cue, shields),
             Ordering::Relaxed,
@@ -165,5 +192,16 @@ mod tests {
             clock_step(&mut clock, DISPLAY_STEP, false, false, None, 32),
             0
         );
+    }
+
+    #[test]
+    fn volume_clamping_and_storage_behavior() {
+        let volume = Arc::new(AtomicU32::new(100));
+        assert_eq!(volume.load(Ordering::Relaxed), 100);
+        volume.store(50, Ordering::Relaxed);
+        assert_eq!(volume.load(Ordering::Relaxed), 50);
+        let requested: u32 = 150;
+        volume.store(requested.min(100), Ordering::Relaxed);
+        assert_eq!(volume.load(Ordering::Relaxed), 100);
     }
 }
