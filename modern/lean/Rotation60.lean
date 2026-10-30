@@ -49,6 +49,11 @@ private def expr : Expr t → String
 
 private def spaces (n : Nat) := String.ofList (List.replicate n ' ')
 private def stmt (indent : Nat) : Stmt → String
+  | .assign p (.narrow bits e) =>
+    if bits == p.bits then
+      s!"{spaces indent}{field p} = ({expr e}) as i{p.bits};\n"
+    else
+      s!"{spaces indent}{field p} = (({expr e}) as i{bits}) as i{p.bits};\n"
   | .assign p e => s!"{spaces indent}{field p} = ({expr e}) as i{p.bits};\n"
   | .sequence statements => String.join (statements.map (stmt indent))
   | .branch c yes (.sequence []) =>

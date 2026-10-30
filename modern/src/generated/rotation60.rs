@@ -63,30 +63,30 @@ pub fn rotate_basis(basis: Basis, pitch: i16, yaw: i16) -> Basis {
                 ((next.basis.forward.z as i128) - (tmp[0] as i128))
             })
         }) as i16;
-        next.basis.up.x = (((((((next.basis.forward.y as i128) * (next.basis.right.z as i128))
+        next.basis.up.x = ((((((next.basis.forward.y as i128) * (next.basis.right.z as i128))
             >> 16)
             - (((next.basis.right.y as i128) * (next.basis.forward.z as i128)) >> 16))
             * (4i128))
             + (((((next.basis.forward.y as i128) * (next.basis.right.z as i128))
                 - ((next.basis.right.y as i128) * (next.basis.forward.z as i128)))
                 & 65535i128)
-                >> 14)) as i16 as i128) as i16;
-        next.basis.up.y = (((((((next.basis.forward.z as i128) * (next.basis.right.x as i128))
+                >> 14)) as i16;
+        next.basis.up.y = ((((((next.basis.forward.z as i128) * (next.basis.right.x as i128))
             >> 16)
             - (((next.basis.right.z as i128) * (next.basis.forward.x as i128)) >> 16))
             * (4i128))
             + (((((next.basis.forward.z as i128) * (next.basis.right.x as i128))
                 - ((next.basis.right.z as i128) * (next.basis.forward.x as i128)))
                 & 65535i128)
-                >> 14)) as i16 as i128) as i16;
-        next.basis.up.z = (((((((next.basis.forward.x as i128) * (next.basis.right.y as i128))
+                >> 14)) as i16;
+        next.basis.up.z = ((((((next.basis.forward.x as i128) * (next.basis.right.y as i128))
             >> 16)
             - (((next.basis.right.x as i128) * (next.basis.forward.y as i128)) >> 16))
             * (4i128))
             + (((((next.basis.forward.x as i128) * (next.basis.right.y as i128))
                 - ((next.basis.right.x as i128) * (next.basis.forward.y as i128)))
                 & 65535i128)
-                >> 14)) as i16 as i128) as i16;
+                >> 14)) as i16;
     }
     if ((next.yaw_rate as i128) != (0i128)) {
         next.basis.forward.x = ((((next.basis.forward.x as i128)
@@ -136,30 +136,30 @@ pub fn rotate_basis(basis: Basis, pitch: i16, yaw: i16) -> Basis {
                 ((next.basis.forward.z as i128) - (tmp[0] as i128))
             })
         }) as i16;
-        next.basis.right.x = (((((((next.basis.up.y as i128) * (next.basis.forward.z as i128))
+        next.basis.right.x = ((((((next.basis.up.y as i128) * (next.basis.forward.z as i128))
             >> 16)
             - (((next.basis.forward.y as i128) * (next.basis.up.z as i128)) >> 16))
             * (4i128))
             + (((((next.basis.up.y as i128) * (next.basis.forward.z as i128))
                 - ((next.basis.forward.y as i128) * (next.basis.up.z as i128)))
                 & 65535i128)
-                >> 14)) as i16 as i128) as i16;
-        next.basis.right.y = (((((((next.basis.up.z as i128) * (next.basis.forward.x as i128))
+                >> 14)) as i16;
+        next.basis.right.y = ((((((next.basis.up.z as i128) * (next.basis.forward.x as i128))
             >> 16)
             - (((next.basis.forward.z as i128) * (next.basis.up.x as i128)) >> 16))
             * (4i128))
             + (((((next.basis.up.z as i128) * (next.basis.forward.x as i128))
                 - ((next.basis.forward.z as i128) * (next.basis.up.x as i128)))
                 & 65535i128)
-                >> 14)) as i16 as i128) as i16;
-        next.basis.right.z = (((((((next.basis.up.x as i128) * (next.basis.forward.y as i128))
+                >> 14)) as i16;
+        next.basis.right.z = ((((((next.basis.up.x as i128) * (next.basis.forward.y as i128))
             >> 16)
             - (((next.basis.forward.x as i128) * (next.basis.up.y as i128)) >> 16))
             * (4i128))
             + (((((next.basis.up.x as i128) * (next.basis.forward.y as i128))
                 - ((next.basis.forward.x as i128) * (next.basis.up.y as i128)))
                 & 65535i128)
-                >> 14)) as i16 as i128) as i16;
+                >> 14)) as i16;
     }
     next.basis
 }
@@ -221,30 +221,30 @@ pub fn rotate_basis_3axis(basis: Basis, pitch: i16, roll: i16, yaw: i16) -> Basi
                 ((next.basis.forward.z as i128) - (tmp[0] as i128))
             })
         }) as i16;
-        next.basis.up.x = (((((((next.basis.forward.y as i128) * (next.basis.right.z as i128))
+        next.basis.up.x = ((((((next.basis.forward.y as i128) * (next.basis.right.z as i128))
             >> 16)
             - (((next.basis.right.y as i128) * (next.basis.forward.z as i128)) >> 16))
             * (4i128))
             + (((((next.basis.forward.y as i128) * (next.basis.right.z as i128))
                 - ((next.basis.right.y as i128) * (next.basis.forward.z as i128)))
                 & 65535i128)
-                >> 14)) as i16 as i128) as i16;
-        next.basis.up.y = (((((((next.basis.forward.z as i128) * (next.basis.right.x as i128))
+                >> 14)) as i16;
+        next.basis.up.y = ((((((next.basis.forward.z as i128) * (next.basis.right.x as i128))
             >> 16)
             - (((next.basis.right.z as i128) * (next.basis.forward.x as i128)) >> 16))
             * (4i128))
             + (((((next.basis.forward.z as i128) * (next.basis.right.x as i128))
                 - ((next.basis.right.z as i128) * (next.basis.forward.x as i128)))
                 & 65535i128)
-                >> 14)) as i16 as i128) as i16;
-        next.basis.up.z = (((((((next.basis.forward.x as i128) * (next.basis.right.y as i128))
+                >> 14)) as i16;
+        next.basis.up.z = ((((((next.basis.forward.x as i128) * (next.basis.right.y as i128))
             >> 16)
             - (((next.basis.right.x as i128) * (next.basis.forward.y as i128)) >> 16))
             * (4i128))
             + (((((next.basis.forward.x as i128) * (next.basis.right.y as i128))
                 - ((next.basis.right.x as i128) * (next.basis.forward.y as i128)))
                 & 65535i128)
-                >> 14)) as i16 as i128) as i16;
+                >> 14)) as i16;
     }
     if ((next.roll_rate as i128) != (0i128)) {
         next.basis.right.x = ((((next.basis.right.x as i128)
@@ -294,30 +294,30 @@ pub fn rotate_basis_3axis(basis: Basis, pitch: i16, roll: i16, yaw: i16) -> Basi
                 ((next.basis.right.z as i128) - (tmp[0] as i128))
             })
         }) as i16;
-        next.basis.up.x = (((((((next.basis.forward.y as i128) * (next.basis.right.z as i128))
+        next.basis.up.x = ((((((next.basis.forward.y as i128) * (next.basis.right.z as i128))
             >> 16)
             - (((next.basis.right.y as i128) * (next.basis.forward.z as i128)) >> 16))
             * (4i128))
             + (((((next.basis.forward.y as i128) * (next.basis.right.z as i128))
                 - ((next.basis.right.y as i128) * (next.basis.forward.z as i128)))
                 & 65535i128)
-                >> 14)) as i16 as i128) as i16;
-        next.basis.up.y = (((((((next.basis.forward.z as i128) * (next.basis.right.x as i128))
+                >> 14)) as i16;
+        next.basis.up.y = ((((((next.basis.forward.z as i128) * (next.basis.right.x as i128))
             >> 16)
             - (((next.basis.right.z as i128) * (next.basis.forward.x as i128)) >> 16))
             * (4i128))
             + (((((next.basis.forward.z as i128) * (next.basis.right.x as i128))
                 - ((next.basis.right.z as i128) * (next.basis.forward.x as i128)))
                 & 65535i128)
-                >> 14)) as i16 as i128) as i16;
-        next.basis.up.z = (((((((next.basis.forward.x as i128) * (next.basis.right.y as i128))
+                >> 14)) as i16;
+        next.basis.up.z = ((((((next.basis.forward.x as i128) * (next.basis.right.y as i128))
             >> 16)
             - (((next.basis.right.x as i128) * (next.basis.forward.y as i128)) >> 16))
             * (4i128))
             + (((((next.basis.forward.x as i128) * (next.basis.right.y as i128))
                 - ((next.basis.right.x as i128) * (next.basis.forward.y as i128)))
                 & 65535i128)
-                >> 14)) as i16 as i128) as i16;
+                >> 14)) as i16;
     }
     if ((next.yaw_rate as i128) != (0i128)) {
         next.basis.forward.x = ((((next.basis.forward.x as i128)
@@ -367,30 +367,30 @@ pub fn rotate_basis_3axis(basis: Basis, pitch: i16, roll: i16, yaw: i16) -> Basi
                 ((next.basis.forward.z as i128) - (tmp[0] as i128))
             })
         }) as i16;
-        next.basis.right.x = (((((((next.basis.up.y as i128) * (next.basis.forward.z as i128))
+        next.basis.right.x = ((((((next.basis.up.y as i128) * (next.basis.forward.z as i128))
             >> 16)
             - (((next.basis.forward.y as i128) * (next.basis.up.z as i128)) >> 16))
             * (4i128))
             + (((((next.basis.up.y as i128) * (next.basis.forward.z as i128))
                 - ((next.basis.forward.y as i128) * (next.basis.up.z as i128)))
                 & 65535i128)
-                >> 14)) as i16 as i128) as i16;
-        next.basis.right.y = (((((((next.basis.up.z as i128) * (next.basis.forward.x as i128))
+                >> 14)) as i16;
+        next.basis.right.y = ((((((next.basis.up.z as i128) * (next.basis.forward.x as i128))
             >> 16)
             - (((next.basis.forward.z as i128) * (next.basis.up.x as i128)) >> 16))
             * (4i128))
             + (((((next.basis.up.z as i128) * (next.basis.forward.x as i128))
                 - ((next.basis.forward.z as i128) * (next.basis.up.x as i128)))
                 & 65535i128)
-                >> 14)) as i16 as i128) as i16;
-        next.basis.right.z = (((((((next.basis.up.x as i128) * (next.basis.forward.y as i128))
+                >> 14)) as i16;
+        next.basis.right.z = ((((((next.basis.up.x as i128) * (next.basis.forward.y as i128))
             >> 16)
             - (((next.basis.forward.x as i128) * (next.basis.up.y as i128)) >> 16))
             * (4i128))
             + (((((next.basis.up.x as i128) * (next.basis.forward.y as i128))
                 - ((next.basis.forward.x as i128) * (next.basis.up.y as i128)))
                 & 65535i128)
-                >> 14)) as i16 as i128) as i16;
+                >> 14)) as i16;
     }
     next.basis
 }
