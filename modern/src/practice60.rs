@@ -171,7 +171,27 @@ impl Practice60 {
         missile_request: bool,
         mouse: Option<(i16, i16)>,
     ) -> PracticeEvents {
-        self.step_with_collision(input, missile_request, mouse, None)
+        self.step_controls_with_roll(input, missile_request, mouse, false, false)
+    }
+
+    pub fn step_controls_with_roll(
+        &mut self,
+        input: Input,
+        missile_request: bool,
+        mouse: Option<(i16, i16)>,
+        roll_ccw: bool,
+        roll_cw: bool,
+    ) -> PracticeEvents {
+        self.step_for_player_with_roll(
+            input,
+            missile_request,
+            mouse,
+            None,
+            true,
+            None,
+            roll_ccw,
+            roll_cw,
+        )
     }
 
     pub fn step_with_collision(
@@ -204,6 +224,30 @@ impl Practice60 {
         alive: bool,
         boost: Option<&mut i16>,
     ) -> PracticeEvents {
+        self.step_for_player_with_roll(
+            input,
+            missile_request,
+            mouse,
+            collision,
+            alive,
+            boost,
+            false,
+            false,
+        )
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn step_for_player_with_roll(
+        &mut self,
+        input: Input,
+        missile_request: bool,
+        mouse: Option<(i16, i16)>,
+        collision: Option<netwars_spatial::CollisionState>,
+        alive: bool,
+        boost: Option<&mut i16>,
+        roll_ccw: bool,
+        roll_cw: bool,
+    ) -> PracticeEvents {
         let mut events = PracticeEvents::default();
         for slot in &mut self.bullets {
             if slot.as_ref().is_some_and(Projectile60::expired) {
@@ -212,7 +256,8 @@ impl Practice60 {
         }
         let before = self.flight.state;
         let fired = if alive {
-            self.flight.step_with_boost(input, mouse, collision, boost)
+            self.flight
+                .step_with_roll(input, mouse, collision, boost, roll_ccw, roll_cw)
         } else {
             self.flight
                 .step_dead(input, mouse, collision.unwrap_or_default());

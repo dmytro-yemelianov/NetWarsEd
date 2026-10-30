@@ -26,15 +26,39 @@ impl Orientation60 {
     }
 
     pub fn step(&mut self, input: Input) -> (i64, i64) {
-        let (pitch, yaw) = self.controls.step(input);
-        self.rotate_rates(pitch, yaw);
+        let (pitch, _roll, yaw) = self.step_with_roll(input, false, false);
         (pitch, yaw)
     }
 
+    pub fn step_with_roll(
+        &mut self,
+        input: Input,
+        roll_ccw: bool,
+        roll_cw: bool,
+    ) -> (i64, i64, i64) {
+        let (pitch, roll, yaw) = self.controls.step_3axis(input, roll_ccw, roll_cw);
+        self.basis = self.rotation.step_3axis(self.basis, [pitch, roll, yaw]);
+        (pitch, roll, yaw)
+    }
+
     pub fn step_mouse(&mut self, input: Input, x: i16, y: i16) -> (i64, i64) {
-        let (pitch, yaw) = self.controls.step_mouse(input, x, y);
-        self.rotate_rates(pitch, yaw);
+        let (pitch, _roll, yaw) = self.step_mouse_with_roll(input, x, y, false, false);
         (pitch, yaw)
+    }
+
+    pub fn step_mouse_with_roll(
+        &mut self,
+        input: Input,
+        x: i16,
+        y: i16,
+        roll_ccw: bool,
+        roll_cw: bool,
+    ) -> (i64, i64, i64) {
+        let (pitch, roll, yaw) = self
+            .controls
+            .step_mouse_3axis(input, x, y, roll_ccw, roll_cw);
+        self.basis = self.rotation.step_3axis(self.basis, [pitch, roll, yaw]);
+        (pitch, roll, yaw)
     }
 
     pub fn step_forced(
@@ -61,11 +85,11 @@ impl Orientation60 {
         (pitch, yaw)
     }
 
-    fn rotate_rates(&mut self, pitch: i64, yaw: i64) {
-        self.basis = self.rotation.step(self.basis, [pitch, yaw]);
-    }
-
     pub fn throttle(&self) -> i64 {
         self.controls.throttle()
+    }
+
+    pub fn roll(&self) -> i64 {
+        self.controls.roll()
     }
 }

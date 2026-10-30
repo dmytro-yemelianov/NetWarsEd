@@ -13,7 +13,8 @@ use netwars_spatial::{step_pilot, step_powered_pilot, CollisionState, Flight, In
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Flight60 {
     pub state: Flight,
-    orientation: Orientation60,
+    pub orientation: Orientation60,
+    pub roll_rate: i16,
     velocity_integrator: Motion60,
     position_integrator: Motion60,
     gun: GunCadence60,
@@ -56,16 +57,34 @@ impl Flight60 {
         collision: Option<CollisionState>,
         boost: Option<&mut i16>,
     ) -> Option<Shot> {
+        self.step_with_roll(input, mouse, collision, boost, false, false)
+    }
+
+    pub fn step_with_roll(
+        &mut self,
+        input: Input,
+        mouse: Option<(i16, i16)>,
+        collision: Option<CollisionState>,
+        boost: Option<&mut i16>,
+        roll_ccw: bool,
+        roll_cw: bool,
+    ) -> Option<Shot> {
         let locked = collision.is_some_and(|state| state.control_lock != 0);
-        let (pitch, yaw) = match (collision, mouse) {
-            (Some(c), _) if c.control_lock > 0 => self
+        let (pitch, roll, yaw) = match (collision, mouse) {
+            (Some(c), _) if c.control_lock > 0 => {
+                let (pitch, yaw) = self
+                    .orientation
+                    .step_forced(input, mouse, c.pitch, c.roll, c.yaw);
+                (pitch, i64::from(c.roll) * AXIS_RATE_UNIT, yaw)
+            }
+            (_, Some((x, y))) => self
                 .orientation
-                .step_forced(input, mouse, c.pitch, c.roll, c.yaw),
-            (_, Some((x, y))) => self.orientation.step_mouse(input, x, y),
-            _ => self.orientation.step(input),
+                .step_mouse_with_roll(input, x, y, roll_ccw, roll_cw),
+            _ => self.orientation.step_with_roll(input, roll_ccw, roll_cw),
         };
         self.state.basis = self.orientation.basis;
         self.state.pitch_rate = (pitch / AXIS_RATE_UNIT) as i16;
+        self.roll_rate = (roll / AXIS_RATE_UNIT) as i16;
         self.state.yaw_rate = (yaw / AXIS_RATE_UNIT) as i16;
         self.state.throttle = (self.orientation.throttle() / AXIS_RATE_UNIT) as i32;
         let surrogate = Flight {
@@ -137,6 +156,7 @@ impl Flight60 {
         };
         self.state.basis = self.orientation.basis;
         self.state.pitch_rate = (pitch / AXIS_RATE_UNIT) as i16;
+        self.roll_rate = (self.orientation.roll() / AXIS_RATE_UNIT) as i16;
         self.state.yaw_rate = (yaw / AXIS_RATE_UNIT) as i16;
     }
 }

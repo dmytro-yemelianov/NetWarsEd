@@ -152,6 +152,17 @@ impl Combat60 {
 
     /// Death handling, pickups and mission progression remain incomplete.
     pub fn step(&mut self, input: Input, missile: bool, mouse: Option<(i16, i16)>) -> CombatEvents {
+        self.step_with_roll(input, missile, mouse, false, false)
+    }
+
+    pub fn step_with_roll(
+        &mut self,
+        input: Input,
+        missile: bool,
+        mouse: Option<(i16, i16)>,
+        roll_ccw: bool,
+        roll_cw: bool,
+    ) -> CombatEvents {
         let edge = self.reference_clock.step();
         let tick = self.reference_clock.tick();
         if edge {
@@ -163,13 +174,15 @@ impl Combat60 {
         }
         let old_targets = self.player.targets;
         let mut events = CombatEvents {
-            player: self.player.step_for_player_with_boost(
+            player: self.player.step_for_player_with_roll(
                 input,
                 missile,
                 mouse,
                 Some(self.collision),
                 self.shields > 0,
                 Some(&mut self.boost),
+                roll_ccw,
+                roll_cw,
             ),
             reference_tick: tick,
             reference_edge: edge,

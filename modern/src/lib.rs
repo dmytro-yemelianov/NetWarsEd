@@ -24,6 +24,7 @@ pub mod properties;
 pub mod raider60;
 mod rotation_integrator60;
 pub mod ship_models;
+pub mod skybox60;
 pub mod spawn60;
 pub mod view;
 

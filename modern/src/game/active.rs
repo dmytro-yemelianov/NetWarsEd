@@ -27,11 +27,47 @@ impl Game {
         before: BattleStatus,
         animation_steps: u32,
     ) -> FlowResult {
-        if input.is_pressed(KeyCode::KeyQ) {
+        // Emergency abort only (Ctrl+Q / Cmd+Q) so Q is free for Roll CCW.
+        if (input.is_held(KeyCode::ControlLeft)
+            || input.is_held(KeyCode::ControlRight)
+            || input.is_held(KeyCode::SuperLeft)
+            || input.is_held(KeyCode::SuperRight))
+            && input.is_pressed(KeyCode::KeyQ)
+        {
             self.quit = true;
         }
+
         let mut skip = false;
-        if input.is_pressed(KeyCode::Escape) || input.is_pressed(KeyCode::F2) {
+        if input.is_pressed(KeyCode::F1) {
+            self.help = !self.help;
+        }
+        if input.is_pressed(KeyCode::F4) {
+            self.showcase = !self.showcase;
+        }
+        if self.showcase {
+            if input.is_pressed(KeyCode::Escape) || input.is_pressed(KeyCode::F4) {
+                self.showcase = false;
+            } else if input.is_pressed(KeyCode::ArrowRight) {
+                self.showcase_kind = self.showcase_kind.next();
+            } else if input.is_pressed(KeyCode::ArrowLeft) {
+                self.showcase_kind = self.showcase_kind.prev();
+            } else if input.is_pressed(KeyCode::ArrowUp) {
+                self.showcase_seed = self.showcase_seed.wrapping_add(1);
+            } else if input.is_pressed(KeyCode::ArrowDown) {
+                self.showcase_seed = self.showcase_seed.wrapping_sub(1);
+            } else if input.is_pressed(KeyCode::KeyR) {
+                self.showcase_seed = self
+                    .showcase_seed
+                    .wrapping_mul(1664525)
+                    .wrapping_add(1013904223);
+            }
+        }
+
+        if (self.help || self.showcase) && input.is_pressed(KeyCode::Escape) {
+            self.help = false;
+            self.showcase = false;
+            skip = true;
+        } else if input.is_pressed(KeyCode::Escape) || input.is_pressed(KeyCode::F2) {
             self.paused = !self.paused;
             if !self.paused {
                 let _ = self.scene.sync_timer_phase(self.clock.phase());
@@ -40,6 +76,7 @@ impl Game {
             self.session.reset_mission_clock();
             self.animation.reset_clock();
         }
+
         if input.is_pressed(KeyCode::KeyM) {
             self.muted = !self.muted;
             self.menu.sound_enabled = !self.muted;
@@ -58,9 +95,6 @@ impl Game {
             self.volume = (self.volume + 10).min(100);
             self.set_banner(format!("VOLUME: {}%", self.volume));
         }
-        if input.is_pressed(KeyCode::F1) {
-            self.help = !self.help;
-        }
         if input.is_pressed(KeyCode::F3) {
             self.steering = self.steering.next_mode();
             self.menu.mouse_enabled = self.steering != SteeringMode::Keyboard;
@@ -78,7 +112,7 @@ impl Game {
         }
         let accept = input.is_pressed(KeyCode::Enter) || click;
         if let Some(session) = self.session.mission_mut() {
-            if input.is_pressed(KeyCode::KeyR) {
+            if input.is_pressed(KeyCode::KeyR) && !self.showcase {
                 session.world = None;
                 session.clock.reset();
                 self.animation.reset_intro();
@@ -100,7 +134,7 @@ impl Game {
             FlowInput {
                 paused: self.paused,
                 skip,
-                restart: input.is_pressed(KeyCode::KeyR),
+                restart: input.is_pressed(KeyCode::KeyR) && !self.showcase,
                 accept,
             },
             !self.session.is_mission(),
@@ -119,6 +153,7 @@ impl Game {
         frame.sample_weapons(
             &mut self.weapons,
             self.paused
+                || self.showcase
                 || flow.skip
                 || self.intro
                 || flow.intro_accepted
@@ -134,7 +169,7 @@ impl Game {
         frame: ControlFrame,
         flow: FlowResult,
     ) {
-        if self.paused || flow.skip || self.intro || !self.scene.is_simulating() {
+        if self.paused || self.showcase || flow.skip || self.intro || !self.scene.is_simulating() {
             return;
         }
         if input.is_pressed(KeyCode::Equal) || input.is_pressed(KeyCode::NumpadAdd) {
@@ -143,6 +178,11 @@ impl Game {
         if input.is_pressed(KeyCode::Minus) || input.is_pressed(KeyCode::NumpadSubtract) {
             self.scene.zoom_radar(false);
         }
+
+        // Roll keys: Q for CCW, E for CW
+        let roll_ccw = input.is_held(KeyCode::KeyQ);
+        let roll_cw = input.is_held(KeyCode::KeyE);
+
         let before_update = self.scene.visual_frame();
         if let Some(session) = self.session.mission_mut() {
             if flow.intro_accepted {
@@ -171,10 +211,12 @@ impl Game {
                 for _ in 0..batch.steps {
                     let before_update = self.scene.visual_frame();
                     let controls = frame.pilot_input(&mut self.weapons);
-                    let event = mission.step(
+                    let event = mission.step_with_roll(
                         controls.flight,
                         controls.missile,
                         frame.mouse_aim(self.steering),
+                        roll_ccw,
+                        roll_cw,
                     );
                     if event.pickup_collected {
                         self.cue = Some(SpeakerCue::Pickup);
@@ -227,6 +269,21 @@ impl Game {
                 self.scene.interstage_frame();
             }
         }
+
+        // 1. Celestial Skybox with 3-axis rotation (pitch, yaw, and roll)
+        if !self.intro && before != BattleStatus::Victory {
+            let basis = if let Some(session) = self.session.mission() {
+                session.world.as_ref().map_or(self.scene.state.basis, |m| {
+                    m.combat.player.flight.state.basis
+                })
+            } else {
+                self.scene.state.basis
+            };
+            self.skybox
+                .render(&mut self.buffer, basis, self.elapsed_time as f32);
+        }
+
+        // 2. Mission 3D visual rendering
         if self.intro {
             self.scene.render_stage_intro(viewport, &mut self.buffer);
         } else if just_won {
@@ -255,9 +312,81 @@ impl Game {
             self.scene.render(viewport, &mut self.buffer);
         }
 
-        if self.help && !self.intro && self.scene.battle_status() != BattleStatus::Victory {
-            crate::hud60::render_help(&mut self.buffer);
+        // 3. Dedicated Weapons & Systems status HUD
+        if !self.intro && self.scene.battle_status() == BattleStatus::Playing {
+            let missile_ammo = if let Some(session) = self.session.mission() {
+                session
+                    .world
+                    .as_ref()
+                    .map_or(0, |m| m.combat.player.missile_ammo)
+            } else {
+                0
+            };
+            let locked = if let Some(session) = self.session.mission() {
+                session.world.as_ref().is_some_and(|m| {
+                    m.combat.player.targets.iter().any(|t| {
+                        t.active > 0
+                            && t.phase != -1
+                            && netwars_spatial::target_contact(&m.combat.player.flight.state, t.pos)
+                                .lock
+                    })
+                })
+            } else {
+                false
+            };
+            crate::hud60::render_weapons_hud(&mut self.buffer, missile_ammo, locked, false, false);
+
+            // Tactical Target Scanner HUD preview for tracked enemy
+            if let Some(session) = self.session.mission() {
+                if let Some(m) = session.world.as_ref() {
+                    if let Some(target) = m
+                        .combat
+                        .player
+                        .targets
+                        .iter()
+                        .find(|t| t.active > 0 && t.phase != -1)
+                    {
+                        let contact = netwars_spatial::target_contact(
+                            &m.combat.player.flight.state,
+                            target.pos,
+                        );
+                        let dx = (target.pos.x - m.combat.player.flight.state.pos.x) as f32;
+                        let dy = (target.pos.y - m.combat.player.flight.state.pos.y) as f32;
+                        let dz = (target.pos.z - m.combat.player.flight.state.pos.z) as f32;
+                        let distance = ((dx * dx + dy * dy + dz * dz).sqrt() / 16.0) as i32;
+                        let kind = match target.active {
+                            1 => crate::ship_models::ShipKind::Fighter,
+                            2 => crate::ship_models::ShipKind::Interceptor,
+                            3 => crate::ship_models::ShipKind::Raider,
+                            4 => crate::ship_models::ShipKind::Carrier,
+                            _ => crate::ship_models::ShipKind::Fighter,
+                        };
+                        crate::ship_models::render_target_scanner(
+                            &mut self.buffer,
+                            kind.name(),
+                            distance,
+                            contact.lock,
+                            self.elapsed_time as f32,
+                            kind,
+                            target.active as u32 * 0x1337,
+                        );
+                    }
+                }
+            }
         }
+
+        // 4. Overlays & Modals
+        if self.showcase {
+            crate::ship_models::render_ship_showcase(
+                &mut self.buffer,
+                self.showcase_kind,
+                self.showcase_seed,
+                self.elapsed_time as f32,
+            );
+        } else if self.help && !self.intro && self.scene.battle_status() != BattleStatus::Victory {
+            crate::hud60::render_help_modal(&mut self.buffer);
+        }
+
         if let Some((text, _)) = &self.banner {
             crate::hud60::render_banner(&mut self.buffer, text);
         }

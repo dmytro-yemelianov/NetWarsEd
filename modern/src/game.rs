@@ -39,6 +39,11 @@ pub struct Game {
     help: bool,
     pub quit: bool,
     pub cue: Option<SpeakerCue>,
+    pub skybox: crate::skybox60::Skybox60,
+    pub showcase: bool,
+    pub showcase_kind: crate::ship_models::ShipKind,
+    pub showcase_seed: u32,
+    pub elapsed_time: f64,
     buffer: RenderBuffer,
     previous_visual: Option<VisualFrame>,
     session: Session,
@@ -100,6 +105,11 @@ impl Game {
             help: false,
             quit: false,
             cue: None,
+            skybox: crate::skybox60::Skybox60::new(),
+            showcase: false,
+            showcase_kind: crate::ship_models::ShipKind::Fighter,
+            showcase_seed: 0x42,
+            elapsed_time: 0.0,
             buffer: RenderBuffer::new(),
             previous_visual: None,
             session: Session::Legacy,
@@ -180,6 +190,7 @@ impl Game {
 
     pub fn frame(&mut self, dt: f64, input: &Input, window: (f32, f32)) -> &RenderBuffer {
         let dt = if dt.is_finite() && dt >= 0.0 { dt } else { 0.0 };
+        self.elapsed_time += dt;
         if self.session.is_practice() {
             return self.practice60_frame(dt, input, window);
         }

@@ -406,18 +406,21 @@ Visual & Testing Flags:\n  \
   --audio-smoke     Verify audio backend during smoke test\n\n\
 Controls:\n  \
   W / S             Throttle accelerate / decelerate (or Shift / Ctrl)\n  \
-  A / D or Arrows   Yaw steering (or pitch with Up / Down)\n  \
+  A / D or Arrows   Pitch & yaw steering\n  \
+  Q / E             Roll CCW / roll CW\n  \
   Mouse             Pitch and yaw steering (F3 toggles normal/reversed/disabled)\n  \
-  Space / LMB       Fire cannons\n  \
-  Enter / RMB       Launch guided missile (at target lock)\n  \
+  Space / LMB       Primary pulse lasers\n  \
+  Enter / RMB       Secondary guided missile (requires target lock)\n  \
   Alt / Comma (,)   Salvo 3-way spread fire (practice mode)\n  \
+  + / -             Radar zoom in / out\n  \
   [ / ]             Master audio volume down / up (10% increments)\n  \
   M                 Mute / unmute audio\n  \
+  F4                Tactical ship scanner & procedural hull viewer\n  \
   F11 / Alt+Enter   Toggle borderless fullscreen\n  \
-  Escape / F2       Pause / unpause simulation\n  \
+  Escape / F2       Pause / unpause simulation (or dismiss modal)\n  \
   R                 Restart / reset current stage\n  \
-  F1                Toggle in-game controls HUD\n  \
-  Q                 Quit game"
+  F1                Toggle tactical manual modal\n  \
+  Ctrl+Q            Emergency quit game"
         );
         return Ok(());
     }

@@ -175,12 +175,25 @@ impl Mission60 {
     }
 
     pub fn step(&mut self, input: Input, missile: bool, mouse: Option<(i16, i16)>) -> CombatEvents {
+        self.step_with_roll(input, missile, mouse, false, false)
+    }
+
+    pub fn step_with_roll(
+        &mut self,
+        input: Input,
+        missile: bool,
+        mouse: Option<(i16, i16)>,
+        roll_ccw: bool,
+        roll_cw: bool,
+    ) -> CombatEvents {
         if self.game_over || self.status() == StageStatus60::Cleared {
             return CombatEvents::default();
         }
         let before: [bool; 8] = std::array::from_fn(|i| self.combat.actor_state(i).is_some());
         self.damage_flash.step();
-        let mut events = self.combat.step(input, missile, mouse);
+        let mut events = self
+            .combat
+            .step_with_roll(input, missile, mouse, roll_ccw, roll_cw);
         if events.player.missile_launched || events.player.no_target {
             self.combat.collision = short_notice(self.combat.collision);
             self.notice = Some(if events.player.missile_launched {
