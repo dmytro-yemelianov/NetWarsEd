@@ -13,12 +13,19 @@ impl Game {
         }
         if input.is_pressed(KeyCode::KeyM) {
             self.muted = !self.muted;
+            self.set_banner(if self.muted {
+                "AUDIO: MUTED"
+            } else {
+                "AUDIO: UNMUTED"
+            });
         }
         if input.is_pressed(KeyCode::BracketLeft) {
             self.volume = self.volume.saturating_sub(10);
+            self.set_banner(format!("VOLUME: {}%", self.volume));
         }
         if input.is_pressed(KeyCode::BracketRight) {
             self.volume = (self.volume + 10).min(100);
+            self.set_banner(format!("VOLUME: {}%", self.volume));
         }
         if input.is_pressed(KeyCode::Equal) || input.is_pressed(KeyCode::NumpadAdd) {
             self.scene.zoom_radar(true);
@@ -31,6 +38,11 @@ impl Game {
         }
         if input.is_pressed(KeyCode::F3) {
             self.steering = self.steering.next_mode();
+            self.set_banner(match self.steering {
+                SteeringMode::Keyboard => "STEERING: KEYBOARD",
+                SteeringMode::Mouse => "STEERING: MOUSE",
+                SteeringMode::ReversedMouse => "STEERING: REVERSED MOUSE",
+            });
         }
         if input.is_pressed(KeyCode::Escape) || input.is_pressed(KeyCode::F2) {
             self.paused = !self.paused;
@@ -112,6 +124,10 @@ impl Game {
         }
         if self.help {
             crate::hud60::render_help(&mut self.buffer);
+        }
+        self.update_banner(dt);
+        if let Some((text, _)) = &self.banner {
+            crate::hud60::render_banner(&mut self.buffer, text);
         }
         &self.buffer
     }

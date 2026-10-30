@@ -13,6 +13,7 @@ impl Game {
     ) -> &RenderBuffer {
         let before = self.scene.battle_status();
         let flow = self.handle_active_input(input, click, before, animation_steps);
+        self.update_banner(dt);
         let frame = input.frame(window);
         self.sample_active_controls(frame, flow);
         self.advance_active_simulation(dt, input, frame, flow);
@@ -43,12 +44,19 @@ impl Game {
             self.muted = !self.muted;
             self.menu.sound_enabled = !self.muted;
             self.menu.selected[2] = [self.muted, !self.muted, false];
+            self.set_banner(if self.muted {
+                "AUDIO: MUTED"
+            } else {
+                "AUDIO: UNMUTED"
+            });
         }
         if input.is_pressed(KeyCode::BracketLeft) {
             self.volume = self.volume.saturating_sub(10);
+            self.set_banner(format!("VOLUME: {}%", self.volume));
         }
         if input.is_pressed(KeyCode::BracketRight) {
             self.volume = (self.volume + 10).min(100);
+            self.set_banner(format!("VOLUME: {}%", self.volume));
         }
         if input.is_pressed(KeyCode::F1) {
             self.help = !self.help;
@@ -62,6 +70,11 @@ impl Game {
                 self.steering == SteeringMode::Mouse,
                 self.steering == SteeringMode::ReversedMouse,
             ];
+            self.set_banner(match self.steering {
+                SteeringMode::Keyboard => "STEERING: KEYBOARD",
+                SteeringMode::Mouse => "STEERING: MOUSE",
+                SteeringMode::ReversedMouse => "STEERING: REVERSED MOUSE",
+            });
         }
         let accept = input.is_pressed(KeyCode::Enter) || click;
         if let Some(session) = self.session.mission_mut() {
@@ -244,6 +257,9 @@ impl Game {
 
         if self.help && !self.intro && self.scene.battle_status() != BattleStatus::Victory {
             crate::hud60::render_help(&mut self.buffer);
+        }
+        if let Some((text, _)) = &self.banner {
+            crate::hud60::render_banner(&mut self.buffer, text);
         }
         &self.buffer
     }

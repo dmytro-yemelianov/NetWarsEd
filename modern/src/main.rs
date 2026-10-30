@@ -213,6 +213,11 @@ impl ApplicationHandler for App {
                         } else {
                             Some(Fullscreen::Borderless(None))
                         });
+                        self.game.set_banner(if is_fullscreen {
+                            "DISPLAY: WINDOWED"
+                        } else {
+                            "DISPLAY: FULLSCREEN"
+                        });
                         return;
                     }
                     self.input.key(
@@ -388,7 +393,31 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let args: Vec<_> = std::env::args().skip(1).collect();
     if args.iter().any(|arg| arg == "--help" || arg == "-h") {
         println!(
-            "NetWars Modern\n\nUsage: netwars-modern [--practice60 | --mission60 | --legacy18] [--classic-visual] [--smoke [--audio-smoke]]"
+            "NetWars Modern - 60 Hz Desktop Port of NetWars (1990)\n\n\
+Usage:\n  \
+  netwars-modern [OPTIONS]\n\n\
+Game Modes:\n  \
+  --mission60       Start directly into 60 Hz mission mode (default)\n  \
+  --practice60      Start interactive 60 Hz target practice flight range\n  \
+  --legacy18        Compatibility 18.2 Hz DOS flight mode for comparison\n\n\
+Visual & Testing Flags:\n  \
+  --classic-visual  Disable geometry interpolation and run discrete visual steps\n  \
+  --smoke           Headless test: run 100 frames and exit 0 if healthy\n  \
+  --audio-smoke     Verify audio backend during smoke test\n\n\
+Controls:\n  \
+  W / S             Throttle accelerate / decelerate (or Shift / Ctrl)\n  \
+  A / D or Arrows   Yaw steering (or pitch with Up / Down)\n  \
+  Mouse             Pitch and yaw steering (F3 toggles normal/reversed/disabled)\n  \
+  Space / LMB       Fire cannons\n  \
+  Enter / RMB       Launch guided missile (at target lock)\n  \
+  Alt / Comma (,)   Salvo 3-way spread fire (practice mode)\n  \
+  [ / ]             Master audio volume down / up (10% increments)\n  \
+  M                 Mute / unmute audio\n  \
+  F11 / Alt+Enter   Toggle borderless fullscreen\n  \
+  Escape / F2       Pause / unpause simulation\n  \
+  R                 Restart / reset current stage\n  \
+  F1                Toggle in-game controls HUD\n  \
+  Q                 Quit game"
         );
         return Ok(());
     }

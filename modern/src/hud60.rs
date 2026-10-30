@@ -134,6 +134,14 @@ pub fn render_notice(buffer: &mut RenderBuffer, notice: Option<&str>) {
     }
 }
 
+/// Render a centered status banner across the upper HUD area.
+pub fn render_banner(buffer: &mut RenderBuffer, text: &str) {
+    let cx = LOGICAL_WIDTH / 2.0;
+    let cy = 20.0;
+    let text_w = text.len() as f32 * 6.0;
+    buffer.add_text(text, Point2D::new(cx - text_w / 2.0, cy), 8.0, Color::CYAN);
+}
+
 /// Render the help line at the bottom left.
 pub fn render_help(buffer: &mut RenderBuffer) {
     let text = "ARROWS/AD or F3: STEER   W/S: THRUST   SPACE/LMB: FIRE   ENTER/RMB: MISSILE   [/]: VOL   M: MUTE   F11: FULLSCREEN   ESC: PAUSE   F1: HELP   Q: QUIT";
@@ -218,6 +226,13 @@ mod tests {
     fn notice_renders_when_some() {
         let mut buffer = RenderBuffer::new();
         render_notice(&mut buffer, Some("MISSILE LAUNCHED"));
+        assert!(!buffer.commands.is_empty());
+    }
+
+    #[test]
+    fn banner_renders_centered_text() {
+        let mut buffer = RenderBuffer::new();
+        render_banner(&mut buffer, "VOLUME: 80%");
         assert!(!buffer.commands.is_empty());
     }
 }

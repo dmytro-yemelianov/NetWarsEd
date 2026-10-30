@@ -34,6 +34,7 @@ pub struct Game {
     score_store: Option<ScoreStore>,
     muted: bool,
     volume: u32,
+    banner: Option<(String, f64)>,
     paused: bool,
     help: bool,
     pub quit: bool,
@@ -94,6 +95,7 @@ impl Game {
             score_store,
             muted: false,
             volume: 100,
+            banner: None,
             paused: false,
             help: false,
             quit: false,
@@ -157,6 +159,23 @@ impl Game {
 
     pub fn set_audio_volume(&mut self, volume: u32) {
         self.volume = volume.min(100);
+    }
+
+    pub fn set_banner(&mut self, text: impl Into<String>) {
+        self.banner = Some((text.into(), 1.8));
+    }
+
+    pub fn banner(&self) -> Option<&str> {
+        self.banner.as_ref().map(|(s, _)| s.as_str())
+    }
+
+    pub(crate) fn update_banner(&mut self, dt: f64) {
+        if let Some((_, remaining)) = &mut self.banner {
+            *remaining -= dt;
+            if *remaining <= 0.0 {
+                self.banner = None;
+            }
+        }
     }
 
     pub fn frame(&mut self, dt: f64, input: &Input, window: (f32, f32)) -> &RenderBuffer {
@@ -683,5 +702,20 @@ mod tests {
             game.frame(0.016, &input, (640.0, 350.0));
         }
         assert_eq!(game.audio_volume(), 0);
+    }
+
+    #[test]
+    fn transient_banner_expires_with_elapsed_time() {
+        let mut game = Game::new_practice60();
+        assert_eq!(game.banner(), None);
+
+        game.set_banner("TEST BANNER");
+        assert_eq!(game.banner(), Some("TEST BANNER"));
+
+        game.update_banner(1.0);
+        assert_eq!(game.banner(), Some("TEST BANNER"));
+
+        game.update_banner(1.0);
+        assert_eq!(game.banner(), None);
     }
 }
