@@ -1,0 +1,2453 @@
+{
+  "created_utc": "20261029T072113Z",
+  "git_head": "f375d5c70d70bf277942ea8c8028d775d0cc1acb",
+  "description": "Tracked and untracked non-ignored working-tree source at freeze time; ignored build outputs, local original assets and .git excluded.",
+  "archive_sha256": "5f0330d7d6592f7171e0fddfff5741853963305a7e8cc12a7004e637a9170d12",
+  "files": [
+    {
+      "path": ".github/workflows/ci.yml",
+      "sha256": "e0dceac363f9f01e48bcb9d94852fba0906b15be9a6a5dd8aaf6404313af8135",
+      "size": 3927
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "1acdb1f5fa8355f6d4a9666e866593a56b3b0ad887c4f978b0fabbb1fbf08d7a",
+      "size": 619
+    },
+    {
+      "path": "Cargo.lock",
+      "sha256": "668016c71bd622c177a9ce936f1d2e0ecf6cfa3532354c610b72fb48ccca6ae3",
+      "size": 24148
+    },
+    {
+      "path": "Cargo.toml",
+      "sha256": "6b933996f744ac4370f8205d6524992ac72c02056b8310f6c6ca3a8b29cf1cf6",
+      "size": 318
+    },
+    {
+      "path": "NetWars_Lean4_Rust_Plan_v0.1_UA.md",
+      "sha256": "918dc312b8f9ab6d0e1c51c1eb335778e332c8973e59d8f36aa555f84ec3aba7",
+      "size": 37355
+    },
+    {
+      "path": "README.md",
+      "sha256": "1b0fa1f2626f16162787b9d4437fea082e72829e6f6d2816d3d964d4aedffdb7",
+      "size": 9632
+    },
+    {
+      "path": "assurance/bindings.yaml",
+      "sha256": "c9e397e28edeb794b7e72d0827f0c788e37a992754b5ea01add8f937173128c7",
+      "size": 3254
+    },
+    {
+      "path": "assurance/claims.yaml",
+      "sha256": "fad24456e0dcbade44f69c94068eda09c4be87a15ebdeacddfb03947e8bef3f5",
+      "size": 1375
+    },
+    {
+      "path": "assurance/tcb.yaml",
+      "sha256": "a353700e7d1fe256771cdfa5231488180136bf364375066cde44a482312b7c8e",
+      "size": 1441
+    },
+    {
+      "path": "assurance/toolchains.lock.json",
+      "sha256": "5cc00014c62b5fde9b0ed96f300526fae4109d7e916351392e103a5ba79b91ef",
+      "size": 489
+    },
+    {
+      "path": "crates/netwars-client/Cargo.toml",
+      "sha256": "fb3310ec7f072f4fb5cf8236356183a7fb806fb36d2db8ee0b5fd2f1733383e5",
+      "size": 1261
+    },
+    {
+      "path": "crates/netwars-client/examples/classic_font_probe.rs",
+      "sha256": "70c1f2ad83e0d61b61146c8e3844d68acdc8e50c5fcce1ccfbdcbf0aa0f09025",
+      "size": 1573
+    },
+    {
+      "path": "crates/netwars-client/examples/classic_menu_probe.rs",
+      "sha256": "7a1fba65f2538c799de31c2a3c1e2320745c3ebca454d2d1dc419ddc5a82e623",
+      "size": 2028
+    },
+    {
+      "path": "crates/netwars-client/examples/classic_models_probe.rs",
+      "sha256": "623d35f1ea0ae23fa5244e318933fbda278a2625e33f4aaec1dd0270f4cf3718",
+      "size": 1423
+    },
+    {
+      "path": "crates/netwars-client/examples/classic_queue_probe.rs",
+      "sha256": "85af8229256c2010a723840645632261bc22643457f6d48e0fa8de2cf10b05c6",
+      "size": 3643
+    },
+    {
+      "path": "crates/netwars-client/examples/classic_vector_font_probe.rs",
+      "sha256": "63a14542cbcef13ddaec6f8f194a17dad834d73cee35ab040f18815d76b3fb3b",
+      "size": 2432
+    },
+    {
+      "path": "crates/netwars-client/examples/distant_marker_gpu_smoke.rs",
+      "sha256": "b5830f7199de7a8bebda0cba02cf216818b4101a84a8537f377699d540a357e1",
+      "size": 1861
+    },
+    {
+      "path": "crates/netwars-client/examples/distant_marker_probe.rs",
+      "sha256": "05df7778822280040f924af8995b5e51b2e84da685df9d98b02e3b95071c1944",
+      "size": 673
+    },
+    {
+      "path": "crates/netwars-client/examples/explosion_queue_probe.rs",
+      "sha256": "e3c0df823119ed70441d2fff3ef45b731d34137fa561303fc2831235d05b57c5",
+      "size": 1943
+    },
+    {
+      "path": "crates/netwars-client/examples/headless_match.rs",
+      "sha256": "1c894c43d3becf0c650bfd8e5cf2ec3e78dfafc19787f506c9b83441a0f3eacc",
+      "size": 1113
+    },
+    {
+      "path": "crates/netwars-client/examples/high_score_names_probe.rs",
+      "sha256": "3b152962d47b8c88753d0f754a4bf2d0970de0df7a5252cdf294b687e35e0550",
+      "size": 1227
+    },
+    {
+      "path": "crates/netwars-client/examples/instrument_probe.rs",
+      "sha256": "912adadd154568e1785b4421df17067ed5439ef61a49efb3b1e91504bd763ec4",
+      "size": 843
+    },
+    {
+      "path": "crates/netwars-client/examples/interstage_frame_trace.rs",
+      "sha256": "fc39a9ec9403fb4d667cfbbf9c9a50c54b9624ef605fb6c7a1f803b0a0dd5c30",
+      "size": 2552
+    },
+    {
+      "path": "crates/netwars-client/examples/interstage_queue_trace.rs",
+      "sha256": "e77a27f7a94cc759460d8391087cb805e46c89f3ac5bde53eec38824ec664574",
+      "size": 1270
+    },
+    {
+      "path": "crates/netwars-client/examples/level_selector_queue_trace.rs",
+      "sha256": "ef093c29fa0a40223408582997d57e62c96dd590daa6b7bb4f40ab57386d54b7",
+      "size": 859
+    },
+    {
+      "path": "crates/netwars-client/examples/line_pixels_probe.rs",
+      "sha256": "1ab95d310424738f3dfa5654e7132055f32da62cdee292b7a28b3160bbef3647",
+      "size": 895
+    },
+    {
+      "path": "crates/netwars-client/examples/line_raster_gpu_smoke.rs",
+      "sha256": "1ed5a023c2c7349937d31b3b3f524bf91e1d8b285bd6379d5becd80367c69c9d",
+      "size": 2148
+    },
+    {
+      "path": "crates/netwars-client/examples/mission_bitmap_text_trace.rs",
+      "sha256": "03c5a0a39875cbf33b2c9ad7461bd1cb5334bf8f79e278dc0d000b2ef521782c",
+      "size": 1912
+    },
+    {
+      "path": "crates/netwars-client/examples/mission_gpu_smoke.rs",
+      "sha256": "f7e3ff1f7562accd1c406b52f4b9bbd2360fe4e6d4b56b51711e96a6180fcf84",
+      "size": 9643
+    },
+    {
+      "path": "crates/netwars-client/examples/mission_instrument_trace.rs",
+      "sha256": "a58cda12400b951267cfda070838caa59d9dd8cdaada2d46cd446a27d8d0f2b4",
+      "size": 1324
+    },
+    {
+      "path": "crates/netwars-client/examples/mission_notice_inject.rs",
+      "sha256": "2a1c1d55867a1735e08dfa9d9fe44fb3ab41053f09a5ff3aa2269237ce6d4a4f",
+      "size": 1475
+    },
+    {
+      "path": "crates/netwars-client/examples/mission_notice_trace.rs",
+      "sha256": "1f3b4bdf507c01c9be669c886060d289cdcc658871b4d6619449817da500ef1f",
+      "size": 1568
+    },
+    {
+      "path": "crates/netwars-client/examples/mission_projectile_raster_trace.rs",
+      "sha256": "4519075e67ce995f9c566b12b36ef075f886bd58e7fff5be1d440d840ef15475",
+      "size": 2494
+    },
+    {
+      "path": "crates/netwars-client/examples/mission_queue_trace.rs",
+      "sha256": "4f4e5e46ca72a8214519d294b3332e512c913abab47f8f62067312d97aa5017a",
+      "size": 1531
+    },
+    {
+      "path": "crates/netwars-client/examples/mission_radar_trace.rs",
+      "sha256": "e1035d2facd7df56e6501c70249f0becc369396e3bb17cf35c5a6e91804deea7",
+      "size": 1562
+    },
+    {
+      "path": "crates/netwars-client/examples/mission_speaker_trace.rs",
+      "sha256": "1391bd47473e25a9dce5d9730604331321301632158e037578ce89675229e3f7",
+      "size": 1601
+    },
+    {
+      "path": "crates/netwars-client/examples/mission_status_probe.rs",
+      "sha256": "9e0b1baa55621d101de02e82e183dbdbd59069cbf331a513c179bcb9111a009e",
+      "size": 1009
+    },
+    {
+      "path": "crates/netwars-client/examples/mission_status_trace.rs",
+      "sha256": "8ac16a2866c73533b609ab951df3145865cfd127b2e4ac4eb40ed5b3ca4f217c",
+      "size": 1544
+    },
+    {
+      "path": "crates/netwars-client/examples/mission_timed_trace.rs",
+      "sha256": "31d1cfac290bf018c07211e63885b6cceea2353d9e9d19389f7a85df5e9b46a5",
+      "size": 6900
+    },
+    {
+      "path": "crates/netwars-client/examples/mission_trace.rs",
+      "sha256": "24eb72c9b8bf4d6270e68dd5b158d47c411038e5d2858a6406fcbaa195eef521",
+      "size": 2281
+    },
+    {
+      "path": "crates/netwars-client/examples/mission_world_frame_trace.rs",
+      "sha256": "4e135d39251093d9a0db6aa3003d8f30b5e2f836f7eb69c56bbeb57b3d8c0041",
+      "size": 3047
+    },
+    {
+      "path": "crates/netwars-client/examples/pickup_speaker_probe.rs",
+      "sha256": "e2efe1b9396741c3c482fdd81d917f7a5f88f85271eaa5742ce06d521538cdc1",
+      "size": 1195
+    },
+    {
+      "path": "crates/netwars-client/examples/polygon_raster_gpu_diagnostic.rs",
+      "sha256": "4090c4353975042dc0a91266d23087c6e3dd19c968ed5a2d835e7b77a8e0f383",
+      "size": 1401
+    },
+    {
+      "path": "crates/netwars-client/examples/polygon_spans_probe.rs",
+      "sha256": "2a6111f4e5cf95f1b47fed2dbbf0e4859c34bfe4743159f136c21f0e543efbbb",
+      "size": 795
+    },
+    {
+      "path": "crates/netwars-client/examples/postgame_frame_trace.rs",
+      "sha256": "ea7b99d34f79bba26e86ea580ea92f50ba7c3085aa7aeee04b20d9e2920e85fb",
+      "size": 3744
+    },
+    {
+      "path": "crates/netwars-client/examples/postgame_text_probe.rs",
+      "sha256": "aa29fd95d8b0c11fe30bc75b1a128baa84d72da68a856f17c9b4d77f93997927",
+      "size": 2162
+    },
+    {
+      "path": "crates/netwars-client/examples/projectile_raster_gpu_smoke.rs",
+      "sha256": "304cbc9ae3536b2c7f8783d2f0dccdbf19f56565e4b4ee826230304465c2ebe9",
+      "size": 2116
+    },
+    {
+      "path": "crates/netwars-client/examples/projectile_spans_probe.rs",
+      "sha256": "8333e2a969b93523ac78e1daa3cdbe7f7275f8c8b358939a0eaa485a32ff796d",
+      "size": 711
+    },
+    {
+      "path": "crates/netwars-client/examples/score_file_probe.rs",
+      "sha256": "2690e494b44b841e23a0e5a8de52531936b9b961426dd9b295790936d6073032",
+      "size": 913
+    },
+    {
+      "path": "crates/netwars-client/examples/speaker_sequence_probe.rs",
+      "sha256": "4b2444953e29d3ed565fa75f0dce80de2b37f6e4e3f6468767000ac4eaa27288",
+      "size": 1411
+    },
+    {
+      "path": "crates/netwars-client/examples/speaker_tables_probe.rs",
+      "sha256": "8e60eeae1e7f32be38fcd20efdf15448f1adbb5c3aa3a06ae91cdfeb3827e97d",
+      "size": 562
+    },
+    {
+      "path": "crates/netwars-client/examples/stage_intro_queue_trace.rs",
+      "sha256": "50a882c48eb6156ce8eb761a9be9e91c9b7f248538e63d3322c942d22018f82a",
+      "size": 1016
+    },
+    {
+      "path": "crates/netwars-client/examples/stage_text_probe.rs",
+      "sha256": "9945e850665ba5d312474eddf2a970c04a0e5655c972923f068c7ba6f3d294d3",
+      "size": 1524
+    },
+    {
+      "path": "crates/netwars-client/examples/star_pixels_gpu_smoke.rs",
+      "sha256": "bcce2f263f1e733b0bd084b1a345066e70091cec40dcdec016c5c6b721c8c816",
+      "size": 1509
+    },
+    {
+      "path": "crates/netwars-client/examples/star_pixels_probe.rs",
+      "sha256": "d61796f279421963ba5c2d5f2f208477a51729e7a8083c6f6a74149f0b4216c9",
+      "size": 1491
+    },
+    {
+      "path": "crates/netwars-client/examples/timer_entry_trace.rs",
+      "sha256": "7f65bc7b67e8971ae2f5de827b1531e580a3d3c6eafa9d1ee3ca42c432b8a1d3",
+      "size": 1179
+    },
+    {
+      "path": "crates/netwars-client/examples/timer_trace.rs",
+      "sha256": "46d61151714f955d0948127c9f1099d345f9662d2988e2e13f5e11124431db6c",
+      "size": 813
+    },
+    {
+      "path": "crates/netwars-client/examples/title_queue_trace.rs",
+      "sha256": "e012b08f1d339922734b0da51bd9bf12175366fda6cd89c15945a688d851f9ac",
+      "size": 1159
+    },
+    {
+      "path": "crates/netwars-client/src/audio.rs",
+      "sha256": "f09ca928a96b8ead108531dbf14eb5fbf3126dabaacb84dcd481055ccb9122b1",
+      "size": 16297
+    },
+    {
+      "path": "crates/netwars-client/src/bin/netwars-match.rs",
+      "sha256": "1a9a5c5d79574533b9c34854b8eae34c2d84fff1b1cc544b729066b1fbcfc246",
+      "size": 8613
+    },
+    {
+      "path": "crates/netwars-client/src/bot.rs",
+      "sha256": "7201163b9705482c823463ec42ad6b041c3799e21dc38a3b1f86da1f6f2e0a48",
+      "size": 4899
+    },
+    {
+      "path": "crates/netwars-client/src/camera.rs",
+      "sha256": "5f3da0f0f0acf2a5f75139e1abae136f03fdaf2d17abe196acf4c82b3268645e",
+      "size": 5272
+    },
+    {
+      "path": "crates/netwars-client/src/classic_menu.rs",
+      "sha256": "11227278705fc1e39e5b29c9117d2701151ccb5412f928e1ea550965d2883afe",
+      "size": 5186
+    },
+    {
+      "path": "crates/netwars-client/src/classic_models.rs",
+      "sha256": "779a2d297a69238fd3322074dc29f4a93f224f0fb3cc2dcc7b4c6470ee68dbb1",
+      "size": 10364
+    },
+    {
+      "path": "crates/netwars-client/src/draw.rs",
+      "sha256": "4fc5fadb96d0f7b0a10de2306aaa45b4bb566ab681410afa0812e05ae3827511",
+      "size": 7550
+    },
+    {
+      "path": "crates/netwars-client/src/effects.rs",
+      "sha256": "2c894f0457f45b7b9e5a04d1a3702df4aa71e34d4c67a49208ed3c048f3aecfe",
+      "size": 8610
+    },
+    {
+      "path": "crates/netwars-client/src/engine.rs",
+      "sha256": "5a402beffbeca02a59e7618511349171bf2da56f0a696f6eb9c334ac7ec1429f",
+      "size": 13201
+    },
+    {
+      "path": "crates/netwars-client/src/gui.rs",
+      "sha256": "24220f0c483a91ef91a7e081c22d8efdacac947f146e741c21c41097012d87fc",
+      "size": 6537
+    },
+    {
+      "path": "crates/netwars-client/src/hud.rs",
+      "sha256": "ffa4959b6f860184347e908414beb8c205d89e472604a66eebfce52c3a787f6c",
+      "size": 9281
+    },
+    {
+      "path": "crates/netwars-client/src/input.rs",
+      "sha256": "57f62d274f25b6385499d579ca593094a9ae23936650c1443b37a4e889ae50d7",
+      "size": 1018
+    },
+    {
+      "path": "crates/netwars-client/src/lib.rs",
+      "sha256": "942ed18e55dde72b647804baed598ff1394602df0c00f25551de28177389a414",
+      "size": 521
+    },
+    {
+      "path": "crates/netwars-client/src/line.rs",
+      "sha256": "d999cc91de79dc262f1914eae47c2af68592842bcf874e3737d3463a6dc6ee33",
+      "size": 5003
+    },
+    {
+      "path": "crates/netwars-client/src/main.rs",
+      "sha256": "0cc3274a2486b64fcf4087ae2c646d2b44ac11d0a8fb6fb2e4aaaab24a098951",
+      "size": 16268
+    },
+    {
+      "path": "crates/netwars-client/src/menu.rs",
+      "sha256": "ca00db9d7fc39150c0b4841d5481a34102f01f24919c5b8085f1be75768338f5",
+      "size": 3958
+    },
+    {
+      "path": "crates/netwars-client/src/mesh.rs",
+      "sha256": "52fe3c5f16228a0e546a4872d3ec3b5d02c9ccb3ee036bc0a0147b3331419fd0",
+      "size": 4348
+    },
+    {
+      "path": "crates/netwars-client/src/mission_flow.rs",
+      "sha256": "a9cceb848b5b2e474015c5d567c1b8b708391aef98748964bec6e61dd3f22143",
+      "size": 1593
+    },
+    {
+      "path": "crates/netwars-client/src/polygon.rs",
+      "sha256": "83975bc3a4958370472a95153158e6111105435a2346caad9f865dc458c2347f",
+      "size": 3155
+    },
+    {
+      "path": "crates/netwars-client/src/postgame.rs",
+      "sha256": "be1de3eeed5778adb925abd9e9b957f85c8a8ad8b70bcfb3065858fc04745e11",
+      "size": 9956
+    },
+    {
+      "path": "crates/netwars-client/src/postgame_controls.rs",
+      "sha256": "8b214d0caa95f9b1f547cd72a4b19c71cb0bf07e8c683d9dd6ae21eff47332c3",
+      "size": 4657
+    },
+    {
+      "path": "crates/netwars-client/src/scores.rs",
+      "sha256": "4e07e4fddfafd735535c1225c38e653cf4de12148d63eee332ffdf48e6a4dcdc",
+      "size": 5892
+    },
+    {
+      "path": "crates/netwars-client/src/session.rs",
+      "sha256": "942b7d02d9ec0a875133b0fcfbfb70ac269942bffd945c967d13c398d91b530f",
+      "size": 6330
+    },
+    {
+      "path": "crates/netwars-client/src/spatial.rs",
+      "sha256": "6d225a52a66c50ba414682cfa460fc7451629124918742606fea3705fdbc8e34",
+      "size": 181607
+    },
+    {
+      "path": "crates/netwars-client/src/spatial_controls.rs",
+      "sha256": "1732d2675c763c893cfcdcd151140dbc185fb7648f5f0296bd4c1175d354cb5a",
+      "size": 2475
+    },
+    {
+      "path": "crates/netwars-client/src/spatial_gui.rs",
+      "sha256": "54b2c18f81c3c74fda277774bb4ff293d18880b527dcf9e89ea7850022c9aa1d",
+      "size": 19903
+    },
+    {
+      "path": "crates/netwars-client/tests/arena.rs",
+      "sha256": "8ffa5e7672c5fd7ec19bb2e6e1a30ff704b39cf0c3012d08a25974368a76ff61",
+      "size": 4220
+    },
+    {
+      "path": "crates/netwars-client/tests/bot_tests.rs",
+      "sha256": "b2d10afccc04e6f868b3afa3dc0338d7f62bd3da2b1b18e31c9c54b4e5e916f4",
+      "size": 4141
+    },
+    {
+      "path": "crates/netwars-client/tests/camera_tests.rs",
+      "sha256": "94bba4177316cffdcea9337dfbeb67e981c6dc42e989d9a85fe210f23d166d70",
+      "size": 2230
+    },
+    {
+      "path": "crates/netwars-client/tests/client_conformance.rs",
+      "sha256": "1e9551927d1cf62b58576211b937180f4da90a960c44eba286700cc90ab35c50",
+      "size": 3286
+    },
+    {
+      "path": "crates/netwars-client/tests/combat_integration.rs",
+      "sha256": "add05de91f8635e755ee76cd429aaa8490bfcb13a93080ca3fab09977f5dfce5",
+      "size": 4239
+    },
+    {
+      "path": "crates/netwars-client/tests/dos_classic_menu.rs",
+      "sha256": "0559c6d035eff5f851f3f95985a4040ac994162bc9ab5ca54c071a12345844f7",
+      "size": 2636
+    },
+    {
+      "path": "crates/netwars-client/tests/dos_line_raster.rs",
+      "sha256": "cf683208903697388dbb46cdc2d309cca1431c9069c9426bead31f9ae0e1c4ff",
+      "size": 2049
+    },
+    {
+      "path": "crates/netwars-client/tests/dos_mission_projectile_raster.rs",
+      "sha256": "40c07b511a053d9ff09cb486da80fd4ac66175cbd5afaa72946672893f90b4dd",
+      "size": 3252
+    },
+    {
+      "path": "crates/netwars-client/tests/dos_mission_trace.rs",
+      "sha256": "cf455b24922930fc5acd98120699093cc26e3245a7f8354d904b237242af6005",
+      "size": 4750
+    },
+    {
+      "path": "crates/netwars-client/tests/dos_polygon_raster.rs",
+      "sha256": "647a7be59f4e1cc052d584734b96691755ce7c29318665944900a1ec181a331a",
+      "size": 1023
+    },
+    {
+      "path": "crates/netwars-client/tests/fixtures/dos-classic-menu-v206.txt",
+      "sha256": "88c97a183ac27e75211d8dd46aba0567b9446930f09c2b17a43b0ad2ef703d0e",
+      "size": 139584
+    },
+    {
+      "path": "crates/netwars-client/tests/fixtures/dos-depth-queue-v206.txt",
+      "sha256": "89686d0de4edf66ac9fcf7bcd4dc4f9144671bfb9eee76f555f3dfbb86c16fc2",
+      "size": 10914
+    },
+    {
+      "path": "crates/netwars-client/tests/fixtures/dos-direct-line-raster-v206.txt",
+      "sha256": "c60a8ae5fd3fb8355ec8d7bcdaabd2adf19c86605dbe0ff646715910be46b8dc",
+      "size": 448761
+    },
+    {
+      "path": "crates/netwars-client/tests/fixtures/dos-first-mission-controls.txt",
+      "sha256": "36a6b48237f69acb7f20cb752b881d6a16550bdd2b97494fe141074309d1cfb2",
+      "size": 6417
+    },
+    {
+      "path": "crates/netwars-client/tests/fixtures/dos-instrument-pixels-v206.txt",
+      "sha256": "03588703f30899c4ca6ad1c84e9e96facdc110cdf4f6b1e3ac0f0a3255b1821d",
+      "size": 63631
+    },
+    {
+      "path": "crates/netwars-client/tests/fixtures/dos-instruments-v206.txt",
+      "sha256": "7425b456b161158d2fd39941736e9f41f14b90a56af3f590398e073526940540",
+      "size": 65288
+    },
+    {
+      "path": "crates/netwars-client/tests/fixtures/dos-line-raster-v206.txt",
+      "sha256": "5eee36896f3402547ac68cad4bce26cb9c16674eb9d67c49e8ff94d45101bbb4",
+      "size": 272608
+    },
+    {
+      "path": "crates/netwars-client/tests/fixtures/dos-mission-notices-v206.txt",
+      "sha256": "6268412c08144886e6d13c2d4e89e03990a461b1413fd4a88047af76b71885b5",
+      "size": 12676
+    },
+    {
+      "path": "crates/netwars-client/tests/fixtures/dos-mission-projectile-raster-v206.txt",
+      "sha256": "4c24459ebac6937e333f905646b486ac2b2e0d2dccf53ab82b28c6bacf42b1cf",
+      "size": 5910
+    },
+    {
+      "path": "crates/netwars-client/tests/fixtures/dos-mission-status-v206.txt",
+      "sha256": "1f171541fc583eb81f4858d4f243ed3cf3ea45e9f93feeb060895bcb94ea3e77",
+      "size": 20968
+    },
+    {
+      "path": "crates/netwars-client/tests/fixtures/dos-mission-trace-v206.txt",
+      "sha256": "288f8decfa3dd56f804fcfc056b0f08748db4a37b2294ac6e8a4460ff1fb6ecf",
+      "size": 226188
+    },
+    {
+      "path": "crates/netwars-client/tests/fixtures/dos-polygon-raster-v206.txt",
+      "sha256": "37db004ba08b3649267100d28ec3ac725554fc331d3dba7f6a4d69878d7a545e",
+      "size": 256070
+    },
+    {
+      "path": "crates/netwars-client/tests/fixtures/dos-projectile-raster-v206.txt",
+      "sha256": "97312cd15301d3bc06ee5d693cd3b3335f26f4176e7974d723ce2192bf97684c",
+      "size": 92297
+    },
+    {
+      "path": "crates/netwars-client/tests/fixtures/dos-raider-mission-trace-v206.txt",
+      "sha256": "dfc281d46d571c73c8ecaa468412fbb77937669c50b762d373414d5bea133c52",
+      "size": 134775
+    },
+    {
+      "path": "crates/netwars-client/tests/fixtures/dos-reticle-pixels-v206.txt",
+      "sha256": "710e2c7216322dc6be44b38a0520760b6fb8ec36ddbdf0d2e7ef64be340efd7c",
+      "size": 2930
+    },
+    {
+      "path": "crates/netwars-client/tests/fixtures/dos-reticle-v206.txt",
+      "sha256": "6972d9b6792e887ffa40bfbda082e07c2c9ecbf763c08c112d3cbce3700dba57",
+      "size": 417
+    },
+    {
+      "path": "crates/netwars-client/tests/fixtures/dos-stage-text-v206.txt",
+      "sha256": "5932b97bf031330565c1eb2a96265a595e849d10614f5605af31793b0d10c41d",
+      "size": 38949
+    },
+    {
+      "path": "crates/netwars-client/tests/fixtures/dos-synthetic-face-queue-v206.txt",
+      "sha256": "8cbef1f1277c306226bddecb2e2369d42efad8479cb243c4f770c24aca0fa2cc",
+      "size": 49209
+    },
+    {
+      "path": "crates/netwars-client/tests/fixtures/dos-synthetic-mixed-queue-v206.txt",
+      "sha256": "66efa4170e945ae2d67dc59055a1ca2e4094b7f4fe0e399574ec123129ad27b9",
+      "size": 59550
+    },
+    {
+      "path": "crates/netwars-client/tests/fixtures/dos-synthetic-wire-queue-v206.txt",
+      "sha256": "14e2eb9fa543be6eb1a278613c5ddac4cd75081a0cf56302b6693af1dc41e510",
+      "size": 89540
+    },
+    {
+      "path": "crates/netwars-client/tests/fixtures/dos-timer-entry-v206.txt",
+      "sha256": "11abbfe7fdf24543f751afd8485dae99bb35788d54f83de4337dcb25b588cb17",
+      "size": 44065
+    },
+    {
+      "path": "crates/netwars-client/tests/fixtures/dos-timer-wait-v206.txt",
+      "sha256": "ad1af2c4e785847d87fd6eed5fc3f7223e76b4435ef90fb8f1e8259cb828ed72",
+      "size": 40478
+    },
+    {
+      "path": "crates/netwars-client/tests/hud_tests.rs",
+      "sha256": "c934cd8ed5614ed046ed570646e019849451f4c55e59de7800fe4964ad213cd7",
+      "size": 2532
+    },
+    {
+      "path": "crates/netwars-client/tests/mesh_tests.rs",
+      "sha256": "014f07b8b0688918b81f2a6555f7e26b096b95b75856b4c6dc61e0a261c2bef0",
+      "size": 2288
+    },
+    {
+      "path": "crates/netwars-client/tests/mission_flow.rs",
+      "sha256": "5d046883451b0e87eb78543b42320bcd2f4e53e5fd6ab5e6edfbae58acab8111",
+      "size": 6457
+    },
+    {
+      "path": "crates/netwars-client/tests/playback.rs",
+      "sha256": "e97b4a92495fee8515e868775baa396ebcd47b7d372c873c8ca3fc8cce06f6f0",
+      "size": 4064
+    },
+    {
+      "path": "crates/netwars-client/tests/postgame_controls.rs",
+      "sha256": "3b219789773519a440f358a8f3af6af614679f3c9257ea017815d5f9d9f324a4",
+      "size": 7027
+    },
+    {
+      "path": "crates/netwars-client/tests/presentation.rs",
+      "sha256": "5e42234e9ac83654977358defc80ff0eb55483a84357f8b31616ebbd126f185a",
+      "size": 8541
+    },
+    {
+      "path": "crates/netwars-client/tests/recording.rs",
+      "sha256": "f59922b0446dd95505a5769281967275b0ee0c8368f5d9136c2f178ae06404e1",
+      "size": 3048
+    },
+    {
+      "path": "crates/netwars-client/tests/recording_cli.rs",
+      "sha256": "3530873a3554638d926f6b36a8c88443ed134a1f2b92a99823f887048edafa35",
+      "size": 2793
+    },
+    {
+      "path": "crates/netwars-client/tests/spatial.rs",
+      "sha256": "2bf27e2e63919a7f5b3f80fddd5bafee8b0e3c2aa731a708de4d481d49d74d7f",
+      "size": 48424
+    },
+    {
+      "path": "crates/netwars-client/tests/spatial_controls.rs",
+      "sha256": "3361af2d7046a97523f51ae36c255836918f08a38ff7641764c2c0ad69c8480c",
+      "size": 3551
+    },
+    {
+      "path": "crates/netwars-client/tests/support/mission_trace.rs",
+      "sha256": "3be98e1ec856b01de524df1f9d8be52f3fec60895eded07a51cceb9c46a815ca",
+      "size": 9658
+    },
+    {
+      "path": "crates/netwars-conformance/Cargo.toml",
+      "sha256": "fee4a2a861fad72625f28973aa2f96313a67aa93d50ff2ad9306e38312fda2be",
+      "size": 289
+    },
+    {
+      "path": "crates/netwars-conformance/src/lib.rs",
+      "sha256": "5796967e9f9a0e65a147cb610d43d3106191ca8c841033431425f906e7efab8c",
+      "size": 906
+    },
+    {
+      "path": "crates/netwars-conformance/tests/fixtures.rs",
+      "sha256": "d97df01061427672b3c43c154bad89953a0a72ce91410f3e5b7324e990a71a37",
+      "size": 11181
+    },
+    {
+      "path": "crates/netwars-conformance/tests/properties.rs",
+      "sha256": "ba16653d32ad8a793375d741d8eb32271cd11cab2e3621060e4a469132f1e7fb",
+      "size": 1777
+    },
+    {
+      "path": "crates/netwars-conformance/tests/replay.rs",
+      "sha256": "00d9d3947d77bedc4fda08526ee4ba4cdf02f04d84c9cde5b927cef5ea4df068",
+      "size": 3008
+    },
+    {
+      "path": "crates/netwars-core/Cargo.toml",
+      "sha256": "5fd7175aaa53da8452ae63aa6937e711d5fb966e392e0c703d56b409b46b9247",
+      "size": 220
+    },
+    {
+      "path": "crates/netwars-core/src/canonical.rs",
+      "sha256": "d3302bbe5d60950026ccb3d01dab8cb44d7f6cd082ad8d5f3cddade152da56d1",
+      "size": 3513
+    },
+    {
+      "path": "crates/netwars-core/src/lib.rs",
+      "sha256": "874c119990d321e420b7f0abe208e16215e2e3bbdfcf62b78ff8468bdc987549",
+      "size": 128
+    },
+    {
+      "path": "crates/netwars-core/src/profile.rs",
+      "sha256": "19aa5559f05be555f1892cb879ffd7e06a8bbc4d704a887889ac5646d283be78",
+      "size": 2471
+    },
+    {
+      "path": "crates/netwars-core/src/snapshot.rs",
+      "sha256": "5b9cd49a15082339803b72656e442e70657162f3fe4d25809979177abf20fb6b",
+      "size": 8516
+    },
+    {
+      "path": "crates/netwars-core/tests/ontology.rs",
+      "sha256": "bd07731239e44bed1ad638b27a2b526be9fef3c417d2e2bf56da86d1343d801e",
+      "size": 2317
+    },
+    {
+      "path": "crates/netwars-core/tests/profile.rs",
+      "sha256": "fe9df1da47ad955de5a5f984282a04ac32eee144f43d53174ef148f799681d29",
+      "size": 668
+    },
+    {
+      "path": "crates/netwars-ir/Cargo.toml",
+      "sha256": "46b9d4be42af2701893d5ae5e87623eb028955ffa795e056fff632080e8c4360",
+      "size": 157
+    },
+    {
+      "path": "crates/netwars-ir/src/combat.rs",
+      "sha256": "3d9fc6aab8893f944f57aa21773927197b396f1eba2358177adeff4319227148",
+      "size": 25043
+    },
+    {
+      "path": "crates/netwars-ir/src/lib.rs",
+      "sha256": "f21d9bb7b1f1273732314894e1b3c63cab09dc39f44fdd49d3e812ff816fec74",
+      "size": 13188
+    },
+    {
+      "path": "crates/netwars-ir/tests/arena.rs",
+      "sha256": "476f814e36b595ed76ddecfe278f7d23517d70d6444a157e086c35aa0a39b0b8",
+      "size": 4952
+    },
+    {
+      "path": "crates/netwars-ir/tests/combat.rs",
+      "sha256": "5bb60dd321f0538cfa2c25e332813341f5b6602622ef2bde9d2527fb7e35b5f2",
+      "size": 6606
+    },
+    {
+      "path": "crates/netwars-ir/tests/differential.rs",
+      "sha256": "b3955697e0a2d008fb9a1a4e3ccc6316335910cf928f8ec22aad26c8cb6f00f7",
+      "size": 7386
+    },
+    {
+      "path": "crates/netwars-ir/tests/slice.rs",
+      "sha256": "87a7652aac19a54bef0b2d117eaa8b6b92ffe9e9d2ab2e1480e5ad3cf680980a",
+      "size": 4914
+    },
+    {
+      "path": "crates/netwars-ir/tests/support/combat.rs",
+      "sha256": "21ddc973b0b366be64ec6cb91d44ebae08eddf2aeab5e688beed1bab9660a51f",
+      "size": 12049
+    },
+    {
+      "path": "crates/netwars-kernel/Cargo.toml",
+      "sha256": "4554900cab4440aa7f07f42d54713b4280f7d850a0692c0b3b6e3da82fce5a72",
+      "size": 92
+    },
+    {
+      "path": "crates/netwars-kernel/src/bam.rs",
+      "sha256": "0859441dfe386be6f1c1dda368ca4bd72c3f65dff4dc789e8bf55fe113ac748a",
+      "size": 705
+    },
+    {
+      "path": "crates/netwars-kernel/src/fx.rs",
+      "sha256": "9c594ffd5e91d0d74d2b2367c883e2379947e4f37bf22bdf7fc67c4fa405c9d8",
+      "size": 1314
+    },
+    {
+      "path": "crates/netwars-kernel/src/lib.rs",
+      "sha256": "73c7b077633fb0cc1f1a5707b4fda7983060e07a52591fc43e245d3dad217d95",
+      "size": 444
+    },
+    {
+      "path": "crates/netwars-kernel/src/sintable.rs",
+      "sha256": "af8b60508ef5a88147f3d813d0d9bc49a022d7050c146ca4057c1b607603c78f",
+      "size": 8067
+    },
+    {
+      "path": "crates/netwars-kernel/src/step.rs",
+      "sha256": "504765ad73dd140b0bbde2f367c5a65b1eb0c374a20d5c12a73c647db5d0aafe",
+      "size": 11516
+    },
+    {
+      "path": "crates/netwars-kernel/src/store.rs",
+      "sha256": "2c2759c19409239055623298858b8bd7fd3d4c22a3fb99cd608cd91111924e5d",
+      "size": 3865
+    },
+    {
+      "path": "crates/netwars-kernel/src/types.rs",
+      "sha256": "63661b75cd6122c0cda7414ad3d0c83c2c99cd7874ad701fefd07c2f37dc119d",
+      "size": 2044
+    },
+    {
+      "path": "crates/netwars-kernel/tests/bam.rs",
+      "sha256": "c06ef8f0f6a24589ba2ab2a7c5fc7241192a6b9d9e1161162f54db8ae0b2452b",
+      "size": 1035
+    },
+    {
+      "path": "crates/netwars-kernel/tests/fx.rs",
+      "sha256": "6be5c1c1f2d805bce3f9e5f51b207177100852b1c95abf701086b245973badd6",
+      "size": 1494
+    },
+    {
+      "path": "crates/netwars-kernel/tests/hits.rs",
+      "sha256": "e73b60f1a599dcdf706f03822200a8bbe91ceceee75844231526921c200c8fe5",
+      "size": 4314
+    },
+    {
+      "path": "crates/netwars-kernel/tests/motion.rs",
+      "sha256": "e4430fb514c73a6a7f4d8e1e69b4b58af671a5b4e0855dc6166317190ec2f906",
+      "size": 3063
+    },
+    {
+      "path": "crates/netwars-kernel/tests/store.rs",
+      "sha256": "e9f6229b69bbb11f8eb7eed4c9be805a5272a77ed9cc226b4d056ff9ad3ed7db",
+      "size": 3123
+    },
+    {
+      "path": "crates/netwars-kernel/tests/weapons.rs",
+      "sha256": "9f5aecf609b1dead960b8005c93bc653e30d72c538d68fd93dc26d283274e6e0",
+      "size": 3885
+    },
+    {
+      "path": "crates/netwars-recording/Cargo.toml",
+      "sha256": "edd38404d01fa35b98bbd5d7fd762ca553c1268186bb42abf9957ce10028879a",
+      "size": 203
+    },
+    {
+      "path": "crates/netwars-recording/src/codec.rs",
+      "sha256": "d87fa7d8d7dfa6f393c84d957c3c3379749705f57efe9f99bd6c621d90aedf7d",
+      "size": 5936
+    },
+    {
+      "path": "crates/netwars-recording/src/identity.rs",
+      "sha256": "f5a1e91415f571b345b1ff6fc390e6b8bf4acf046dc519ce68be287404c9fdca",
+      "size": 2731
+    },
+    {
+      "path": "crates/netwars-recording/src/lib.rs",
+      "sha256": "e6080d2ed1bed3efc49b532420db0a2a2655de4ab01274ad54ba5920c667cccc",
+      "size": 4380
+    },
+    {
+      "path": "crates/netwars-recording/src/replay.rs",
+      "sha256": "2031d3a61ecde802a6bdaeb70784abad26d87540c91ab8b1ce38761b1d169794",
+      "size": 16444
+    },
+    {
+      "path": "crates/netwars-recording/src/snapshot.rs",
+      "sha256": "f8d4efc04ee65c551043e7140e57b22dff2a7e500cdfa103b7b6bb83d1be319a",
+      "size": 1444
+    },
+    {
+      "path": "crates/netwars-recording/src/storage.rs",
+      "sha256": "1e26dbebe4110f6fb47392fc56ff49661ab2bbba8ed38abeeb9e2680ef5e07c5",
+      "size": 2783
+    },
+    {
+      "path": "crates/netwars-recording/tests/fixtures/modern_ir_v1.nwr",
+      "sha256": "e209195a0c02d3ad381c5f53f0d94e416cea6dda7d226a8c8546460913cde797",
+      "size": 77200
+    },
+    {
+      "path": "crates/netwars-recording/tests/fixtures/modern_ir_v1.nws",
+      "sha256": "72e26538b28ea141959b6a2478c52926554b33d8dc721942f2739d172ac923e7",
+      "size": 2002
+    },
+    {
+      "path": "crates/netwars-recording/tests/legacy.rs",
+      "sha256": "dec1a055e4c91df3c2493dfd21ce93886e65796bf12f7973b0ac0b8ff1c0fd2a",
+      "size": 2881
+    },
+    {
+      "path": "crates/netwars-recording/tests/persistence.rs",
+      "sha256": "2a7d7dae84519c977f51be3affff2cfed3bb5cdfafc4f24316cc4f568186b04c",
+      "size": 11717
+    },
+    {
+      "path": "crates/netwars-spatial/Cargo.toml",
+      "sha256": "ceaa552f78a1bfd176937ef1c666ed09906df870fee387344fc7b28bee5a9e04",
+      "size": 97
+    },
+    {
+      "path": "crates/netwars-spatial/examples/probe.rs",
+      "sha256": "5ae690057b471e888dcf25b502a9e09d53b3f95748f5353854a19410451e62bc",
+      "size": 801
+    },
+    {
+      "path": "crates/netwars-spatial/src/lib.rs",
+      "sha256": "39319bab1d3d59a56c8120912db294816ad60d015482de2d6ef933f817005e2d",
+      "size": 628884
+    },
+    {
+      "path": "crates/netwars-spatial/tests/collision_differential.rs",
+      "sha256": "2c27202a725c599300c7cbeaeac5816cc8f62d834291053efee5f77ddb911e32",
+      "size": 4675
+    },
+    {
+      "path": "crates/netwars-spatial/tests/collisions.rs",
+      "sha256": "fa60588ad089aa3bd82a024998df53d31d1a654271a1008e4c933171d4b71b05",
+      "size": 6305
+    },
+    {
+      "path": "crates/netwars-spatial/tests/differential.rs",
+      "sha256": "86ac25f31dcea75b4896bf36e17a6d0cf4471642f4488c26a82fb30158cdd0d3",
+      "size": 3195
+    },
+    {
+      "path": "crates/netwars-spatial/tests/dos_collision_observations.rs",
+      "sha256": "2bebefc43c9bb92af72f760ae2444a5ea0d175c5ca14af8f75a13183a1410869",
+      "size": 729
+    },
+    {
+      "path": "crates/netwars-spatial/tests/dos_enemy_observations.rs",
+      "sha256": "5fd3b40a296cc9f8416b7332a91f9445f51640ac2d9af92818dcb0033d50430a",
+      "size": 746
+    },
+    {
+      "path": "crates/netwars-spatial/tests/dos_guard_observations.rs",
+      "sha256": "113466f6f453f69afdd014fee2246812789b662f9a7874f8bd7ecf4599eaa8e6",
+      "size": 735
+    },
+    {
+      "path": "crates/netwars-spatial/tests/dos_hostile_missiles.rs",
+      "sha256": "bde4e882a37227cacc3392892cb8b7404ca9864b151c0800df8ad3a92a3773c9",
+      "size": 664
+    },
+    {
+      "path": "crates/netwars-spatial/tests/dos_linked_phases.rs",
+      "sha256": "2cd1728399f5bd20bacb3128705930e606f4f094312b1c66fce9658039c3e2ed",
+      "size": 652
+    },
+    {
+      "path": "crates/netwars-spatial/tests/dos_mission.rs",
+      "sha256": "b1be82c5a5b35b0d3022fd863258a756818d51bb9ce43a4f8d0ca924700b81dc",
+      "size": 5115
+    },
+    {
+      "path": "crates/netwars-spatial/tests/dos_mouse_pilot.rs",
+      "sha256": "73c60f7685641304767efebe6fd796a49fb36533f76cb4669b88fc138a27ae17",
+      "size": 2062
+    },
+    {
+      "path": "crates/netwars-spatial/tests/dos_observations.rs",
+      "sha256": "acede79a66b6cee4fd8a1710fd4d2f5b55cc7479cdedffc78bb14e80f924eb83",
+      "size": 1088
+    },
+    {
+      "path": "crates/netwars-spatial/tests/dos_raiders.rs",
+      "sha256": "1ce8bc029a061ed5e3c46fc4476558e078bee881e7f805d8024ccbd8564418dc",
+      "size": 642
+    },
+    {
+      "path": "crates/netwars-spatial/tests/dos_weapons_observations.rs",
+      "sha256": "fe0da3b0e1f452cdb20667af6982d3e086dada02d11a59dc5284d4d8fd4fdec6",
+      "size": 758
+    },
+    {
+      "path": "crates/netwars-spatial/tests/enemies.rs",
+      "sha256": "09d80e41d59b3ba2b705b6d78198563be9ad6e56ad09062aaeeed8501ba5c7b4",
+      "size": 3833
+    },
+    {
+      "path": "crates/netwars-spatial/tests/enemy_differential.rs",
+      "sha256": "360fd4dbe59338a41bf44fdc61f82523e4124a25262f37b9aeb710b25fc71fd1",
+      "size": 3473
+    },
+    {
+      "path": "crates/netwars-spatial/tests/fixtures/dos-circle-width-v206.txt",
+      "sha256": "b35b5eab90a01ffd94c1c4ce47c1c0ca5e59c2ff2c78d2de5b3f8bd4b7aa586a",
+      "size": 5871
+    },
+    {
+      "path": "crates/netwars-spatial/tests/fixtures/dos-death-resolution-v206.txt",
+      "sha256": "24b0f01912b1739148c3a8933f764e9be0174f2e08e9e9a349ae9e5647e54f7a",
+      "size": 33575
+    },
+    {
+      "path": "crates/netwars-spatial/tests/fixtures/dos-death-v206.txt",
+      "sha256": "aae4042c7f26c374c7ee9f2c58a4b5651c73646bb57a56ac8882056e649026a7",
+      "size": 29881
+    },
+    {
+      "path": "crates/netwars-spatial/tests/fixtures/dos-distant-marker-v206.txt",
+      "sha256": "5c168058a92a08414d5033c94c357276b636982db75d7a885f672de5da47ae09",
+      "size": 7185
+    },
+    {
+      "path": "crates/netwars-spatial/tests/fixtures/dos-enemies-v206.txt",
+      "sha256": "18df2af009cf7e4f4c8bf20816e0ec4e6a12b8c0a1e74c1093761e7fc56f4dfe",
+      "size": 9122
+    },
+    {
+      "path": "crates/netwars-spatial/tests/fixtures/dos-explosion-projection-v206.txt",
+      "sha256": "cdf4dbdf32918f57ec52eaca5ca01805f1629f08db413639af63a3e75b4dfd69",
+      "size": 44317
+    },
+    {
+      "path": "crates/netwars-spatial/tests/fixtures/dos-face-winding-v206.txt",
+      "sha256": "27bfc1a07cb6e0121abe1eb9fa792006d73d025c99d340ce6ecf78300d585f5b",
+      "size": 6324
+    },
+    {
+      "path": "crates/netwars-spatial/tests/fixtures/dos-flight-v206.txt",
+      "sha256": "e8797dbff4b9824d73d7c72b6904bf2ffbfbdeea8ec360375f5f88576a943bc3",
+      "size": 4587
+    },
+    {
+      "path": "crates/netwars-spatial/tests/fixtures/dos-guards-v206.txt",
+      "sha256": "292e70c0c0fe8cf62c919f7b22882c05e4962c5c6e67ae32ecd7163d3342ab9b",
+      "size": 15801
+    },
+    {
+      "path": "crates/netwars-spatial/tests/fixtures/dos-hostile-missiles-v206.txt",
+      "sha256": "15d2d82eb08252c71dd9fb8e842f4105f7b3652b5c81998c186d9d669e075b2a",
+      "size": 12861
+    },
+    {
+      "path": "crates/netwars-spatial/tests/fixtures/dos-hud-velocity-v206.txt",
+      "sha256": "158a4182fd79da939209c65e524cbe57071560b40e3445eb605d499b2cd8f310",
+      "size": 19299
+    },
+    {
+      "path": "crates/netwars-spatial/tests/fixtures/dos-initials-edit-v206.txt",
+      "sha256": "7427411f7ef031351184c5f589d973776b73e3c0107e03910aa32e3d075c6b36",
+      "size": 5491
+    },
+    {
+      "path": "crates/netwars-spatial/tests/fixtures/dos-interstage-model-v206.txt",
+      "sha256": "8029ce9b58227b7bf1d626586978837eb66010cf0ffbdad007dc57c26a3fc2c1",
+      "size": 25730
+    },
+    {
+      "path": "crates/netwars-spatial/tests/fixtures/dos-interstage-v206.txt",
+      "sha256": "b9892926657abaa25aff3b46f76a02b98c3c9882a15bca011d0563bab3f9e36e",
+      "size": 18418
+    },
+    {
+      "path": "crates/netwars-spatial/tests/fixtures/dos-level-select-v206.txt",
+      "sha256": "c045c2a8326ba4179e32252ebb827f7cf59e367348d333d4df7e5c837690d216",
+      "size": 15176
+    },
+    {
+      "path": "crates/netwars-spatial/tests/fixtures/dos-line-boundary-v206.txt",
+      "sha256": "81237dab1b78f20f07206548bb0519cb09e6aa06e26ae4bcc92631744380df62",
+      "size": 14897
+    },
+    {
+      "path": "crates/netwars-spatial/tests/fixtures/dos-linked-objects-v206.txt",
+      "sha256": "cbab2ae5f12d706725b8f92936a9d5fc599a63ede2af0872760c6260f99792ef",
+      "size": 1159
+    },
+    {
+      "path": "crates/netwars-spatial/tests/fixtures/dos-linked-phases-v206.txt",
+      "sha256": "853a49efa99153b23bff3fa797faf4695f02c4485c0e77f528281438865293b6",
+      "size": 19829
+    },
+    {
+      "path": "crates/netwars-spatial/tests/fixtures/dos-live-models-v206.txt",
+      "sha256": "47e2d149df0133779161371dff632c2c1467b4340dc2ca58b2da4a5adfdc0c29",
+      "size": 39608
+    },
+    {
+      "path": "crates/netwars-spatial/tests/fixtures/dos-mission-setup-v206.txt",
+      "sha256": "5b846fc7a1c1deda1679a4da02c884cf234fe8fdb3c29e33562e8c0cf63ca7ef",
+      "size": 10725
+    },
+    {
+      "path": "crates/netwars-spatial/tests/fixtures/dos-model-projection-v206.txt",
+      "sha256": "5b573163372beb23b6a25bfc998cf517d0f09c345f0013c49794d733e163012f",
+      "size": 36888
+    },
+    {
+      "path": "crates/netwars-spatial/tests/fixtures/dos-mouse-callback-v206.txt",
+      "sha256": "e52fce445a42144c4773c3f52033dfd51049426be0d449830aa9f3cd631db9eb",
+      "size": 1861
+    },
+    {
+      "path": "crates/netwars-spatial/tests/fixtures/dos-mouse-pilot-v206.txt",
+      "sha256": "4eb72a35fdb3c86ee0a559527747c396d7e8c7a4a6ccc83f8620c08d3d465f3f",
+      "size": 10822
+    },
+    {
+      "path": "crates/netwars-spatial/tests/fixtures/dos-npc-spawn-v206.txt",
+      "sha256": "0775c9fb5a4fb96ac45823493c5cbe696dc57a92dd4131d1d9d752cef74092cd",
+      "size": 30541
+    },
+    {
+      "path": "crates/netwars-spatial/tests/fixtures/dos-pickups-v206.txt",
+      "sha256": "011fa91dac58d0042b3843a1607fbc566ad39acc89bfd81eb663a110ace9afb3",
+      "size": 22610
+    },
+    {
+      "path": "crates/netwars-spatial/tests/fixtures/dos-polygon-slope-v206.txt",
+      "sha256": "83fdf4ba70ed7f62bf4a8f07dd754ee9455375f5fee32238268b8f00a4440557",
+      "size": 11220
+    },
+    {
+      "path": "crates/netwars-spatial/tests/fixtures/dos-powered-v206.txt",
+      "sha256": "eed3b90b8d2efe0f7493fb30e68c4b724082f9fbe5ba1bcafab7fe064bfbfa30",
+      "size": 44392
+    },
+    {
+      "path": "crates/netwars-spatial/tests/fixtures/dos-projectile-projection-v206.txt",
+      "sha256": "8288b26cf02bda7f0fcedc6c049c97ad5029efd667194f895fe56f1dd3644b49",
+      "size": 23901
+    },
+    {
+      "path": "crates/netwars-spatial/tests/fixtures/dos-radar-blip-v206.txt",
+      "sha256": "4380233739f945a508f073528762d38993347f73c31e58004e4a2286a2da4a04",
+      "size": 9894
+    },
+    {
+      "path": "crates/netwars-spatial/tests/fixtures/dos-raiders-v206.txt",
+      "sha256": "07010e5807b5fec09bd62d3e5d94aa9ab9acc38e3eb97963654b45ad780c32f8",
+      "size": 32995
+    },
+    {
+      "path": "crates/netwars-spatial/tests/fixtures/dos-ramming-v206.txt",
+      "sha256": "d855c8729b35e37dc789c3308c3b6ce855ab229c45f68d1614497253467842df",
+      "size": 17117
+    },
+    {
+      "path": "crates/netwars-spatial/tests/fixtures/dos-rng-seed-v206.txt",
+      "sha256": "9dec7a34b623ce38c06e9aa7d6f9d47d18cc5285ed34f84982805b0280dff00f",
+      "size": 6698
+    },
+    {
+      "path": "crates/netwars-spatial/tests/fixtures/dos-speaker-tick-v206.txt",
+      "sha256": "5d9959d8f1eeddf44d9d9093f1df7f56511e278da9aab76e7c458bfa5dcddf5d",
+      "size": 6762
+    },
+    {
+      "path": "crates/netwars-spatial/tests/fixtures/dos-stage-intro-v206.txt",
+      "sha256": "8a88074a77276c46116f7777da2ce123163410dd5a8e73acbfa3dc432d447a89",
+      "size": 22405
+    },
+    {
+      "path": "crates/netwars-spatial/tests/fixtures/dos-star-pixels-v206.txt",
+      "sha256": "cac95da55e77575951a594f1573e35de4a66c0399e6241df2ff8b1a8adb6d9ee",
+      "size": 8807
+    },
+    {
+      "path": "crates/netwars-spatial/tests/fixtures/dos-stars-v206.txt",
+      "sha256": "9f431e9e93fa363570bb2c0fc043f2bf3b9923ad6c66dcc18f1b01d007c74f20",
+      "size": 7743
+    },
+    {
+      "path": "crates/netwars-spatial/tests/fixtures/dos-title-cycle-v206.txt",
+      "sha256": "b483b25fa82b3c171a7d755188000069f790de5e355ce6144ee7c08fb9d1ed2d",
+      "size": 5172
+    },
+    {
+      "path": "crates/netwars-spatial/tests/fixtures/dos-weapons-v206.txt",
+      "sha256": "3dce9088be17f30272cbb9fe1010f3cab88f3eca6ed8c32326700c4278c669fb",
+      "size": 14177
+    },
+    {
+      "path": "crates/netwars-spatial/tests/flight.rs",
+      "sha256": "23173eed181429b9321dfff51f27d278cdf045546d42e1ce1b36739cb465035a",
+      "size": 3151
+    },
+    {
+      "path": "crates/netwars-spatial/tests/guard_differential.rs",
+      "sha256": "f660fcddc7b631605d98b2e0b29c4ceb26f7fc46c01a097fa7d6478848892421",
+      "size": 4282
+    },
+    {
+      "path": "crates/netwars-spatial/tests/guards.rs",
+      "sha256": "868a74d8b21c2fb1355efdfaed432e8db9cfab37eb1a59670a3597009fcbfd7f",
+      "size": 5104
+    },
+    {
+      "path": "crates/netwars-spatial/tests/hostile_missile_differential.rs",
+      "sha256": "211af457f71c14c5668fdc5342dd382a17067ecd614592717ea344728cb6cfa0",
+      "size": 3412
+    },
+    {
+      "path": "crates/netwars-spatial/tests/hostile_missiles.rs",
+      "sha256": "2d022968809bba827f91098e497279dbb0755d65298aa431147840089ce1a3cf",
+      "size": 3272
+    },
+    {
+      "path": "crates/netwars-spatial/tests/linked_differential.rs",
+      "sha256": "fb0e4c65037f38d293e4914e2ec1da54a35daa86f50e29ed4ea739988973b5c7",
+      "size": 2575
+    },
+    {
+      "path": "crates/netwars-spatial/tests/linked_objects.rs",
+      "sha256": "3ec167c4ebfddc65621f84088013ad0a6c5dc0001b72c3c3968f4f36a42d6c16",
+      "size": 1984
+    },
+    {
+      "path": "crates/netwars-spatial/tests/missile_differential.rs",
+      "sha256": "7675a479b5da1c3cf8479c5cb4ea44243f1afb32062444983fb51df11c491b32",
+      "size": 3636
+    },
+    {
+      "path": "crates/netwars-spatial/tests/missiles.rs",
+      "sha256": "9e018a016c337f71b1eb082e3ad7b80c36d3422ac5c5eeac0c21cdaaaea7b415",
+      "size": 3887
+    },
+    {
+      "path": "crates/netwars-spatial/tests/raider_differential.rs",
+      "sha256": "7968d0e33b74327dcbf586b6fa1330a842e03f73b635b114c8bafa3f71bff104",
+      "size": 2672
+    },
+    {
+      "path": "crates/netwars-spatial/tests/raiders.rs",
+      "sha256": "73b96ae49d8e316ec705c913621b7ca73ce66db09787b626a11c9d157e1a5ab7",
+      "size": 2806
+    },
+    {
+      "path": "crates/netwars-spatial/tests/support/missile_wire.rs",
+      "sha256": "9c98a83b312175bfa62327af5d51005adeb8f5577de721f41a0a207466f4ae74",
+      "size": 31237
+    },
+    {
+      "path": "crates/netwars-spatial/tests/support/wire.rs",
+      "sha256": "f084365d73661fa7c3f4a9b56a7fe6b63c221b81c6c3130c2b27acc84cd54ef5",
+      "size": 3025
+    },
+    {
+      "path": "docs/ir-slice.md",
+      "sha256": "b3d99ecbd298ae7f2ad81233ebedaeecee94234f4300f0779463dda530458460",
+      "size": 12693
+    },
+    {
+      "path": "docs/recording.md",
+      "sha256": "92b56aa0d52dc4f1508f2a781c9e1a0747bd04d21f3f3ccf84a96c84941f20f9",
+      "size": 10384
+    },
+    {
+      "path": "docs/superpowers/HANDOVER.md",
+      "sha256": "c6f57534fcbb8eddafb2bec9eb91279a9ee4d2c02be55e1424185f20a58133d3",
+      "size": 8566
+    },
+    {
+      "path": "docs/superpowers/plans/2026-10-05-netwars-p0-p1.md",
+      "sha256": "c9f5e244f23aeac2307026e72709f7478af52955f44bb1515087e23be7d685ce",
+      "size": 109272
+    },
+    {
+      "path": "docs/superpowers/plans/2026-10-05-netwars-p3-playable-slice.md",
+      "sha256": "eaeb64c23ec0559ab465cd5a1e9f2b49f1af6e0f5ac3964e859c2528c6983e32",
+      "size": 3429
+    },
+    {
+      "path": "docs/superpowers/specs/2026-10-05-netwars-p0-p1-design.md",
+      "sha256": "9a6dcaf791d7a229df402fe8eb39a0bd2076be22a85ef2b765027e14c4859b0b",
+      "size": 32687
+    },
+    {
+      "path": "docs/superpowers/specs/2026-10-05-netwars-p3-playable-slice-design.md",
+      "sha256": "1e47d1d3482f25e20099f30f82b9b29f7856c649b35d1f3dc079a3897e864fb5",
+      "size": 7181
+    },
+    {
+      "path": "evidence/manifests/oracle-0001.yaml",
+      "sha256": "58b2c2304da75987a98ce3fd2569c1cc27f22a62e74123c00b5b4f1ec529d611",
+      "size": 1941
+    },
+    {
+      "path": "evidence/manifests/static-0001.yaml",
+      "sha256": "11f5ed9953b2aeffe01d9072bb7366f25142f9722eae9b02ed12ea14dcc14ab5",
+      "size": 1980
+    },
+    {
+      "path": "lean/NetWars.lean",
+      "sha256": "0b8d08a6eb231edcd3f92fb416be2640af1653b8d51ff1d04c7b388af68786e1",
+      "size": 158
+    },
+    {
+      "path": "lean/NetWars/Arithmetic.lean",
+      "sha256": "f71b7dbfe66e84ddba4c9ffc39adddd3228acb2d70295a91901df7167e0be5d3",
+      "size": 2054
+    },
+    {
+      "path": "lean/NetWars/Proofs/Invariants.lean",
+      "sha256": "ab743da9900f7590b844371fc3f9269fd166c03365d275feeed0447af5739992",
+      "size": 23699
+    },
+    {
+      "path": "lean/NetWars/Proofs/Refinement.lean",
+      "sha256": "0c7df6ba31eead5bff431f677dfd3f57dd2194368213d627fb0858d05be1cce4",
+      "size": 4071
+    },
+    {
+      "path": "lean/NetWars/Step.lean",
+      "sha256": "27d1a6f7917056df8ded292f3b57d595c2ac774f62551e013c70ffed74efcffd",
+      "size": 10688
+    },
+    {
+      "path": "lean/NetWars/Types.lean",
+      "sha256": "476f539b7b9e7f35feeda634baa25ca6abb56ccd76d9930e5070a756f0a7107e",
+      "size": 2040
+    },
+    {
+      "path": "lean/NetWarsIR.lean",
+      "sha256": "51eb7998a9b0b204407b16b4bfcf8601181c831c132b94cc95f42dd9c30d7151",
+      "size": 152
+    },
+    {
+      "path": "lean/NetWarsIR/Collision.lean",
+      "sha256": "f347b500b6baecf8172542e525db88466d173ec7f790a6b167420f493dc62fd8",
+      "size": 7213
+    },
+    {
+      "path": "lean/NetWarsIR/CollisionWire.lean",
+      "sha256": "1a8c99cc490a0f2828c7f5b54639fec3e2113aa66695aa5e497cfa5d6d83704f",
+      "size": 6792
+    },
+    {
+      "path": "lean/NetWarsIR/Combat.lean",
+      "sha256": "38dcc37b6881d39cde0b5eb1fa7f7d9dec5e6856042491f661ec6304478652c6",
+      "size": 13067
+    },
+    {
+      "path": "lean/NetWarsIR/CombatRules.lean",
+      "sha256": "4585f1d5f4444d0759cf9aa48d9f34502d33513ec9c98e259c32c06ca39a7cc4",
+      "size": 5418
+    },
+    {
+      "path": "lean/NetWarsIR/CombatRulesV1.lean",
+      "sha256": "0d7f08886b5ce9a42fbd3ff6ca8191370ce013745a7eb6e4a2e951fa9b6fab83",
+      "size": 5416
+    },
+    {
+      "path": "lean/NetWarsIR/CombatRust.lean",
+      "sha256": "39b87b3ffca00e9523450f39d722c634e31d23b829d26faa7c15bd837315246e",
+      "size": 13725
+    },
+    {
+      "path": "lean/NetWarsIR/CombatWire.lean",
+      "sha256": "50e3ccc367062ce653be9cf3d4cf220ea280913b0feeb4f878aeb4538a12e4cb",
+      "size": 5036
+    },
+    {
+      "path": "lean/NetWarsIR/Enemy.lean",
+      "sha256": "6fd2a3c8857f7d5343b6a3f145b516f79785d9ec6433d11fd9b4b63bbdbca054",
+      "size": 18210
+    },
+    {
+      "path": "lean/NetWarsIR/EnemyWire.lean",
+      "sha256": "2e3564914bb5bc14954f0bdb33b9b1ae12277ce053ebd331f58a48d6148f6a01",
+      "size": 15786
+    },
+    {
+      "path": "lean/NetWarsIR/IR.lean",
+      "sha256": "e8e6623739806175c61816a44e354ccacfb1e9040596eb3bd79463f22d23d0c8",
+      "size": 7943
+    },
+    {
+      "path": "lean/NetWarsIR/Main.lean",
+      "sha256": "633991477b8a25c722c02484273fc38d6b09b960f2b3ca60401eabbb91053697",
+      "size": 7814
+    },
+    {
+      "path": "lean/NetWarsIR/Missile.lean",
+      "sha256": "8dede45d8b55236df535b8b64826cdcd39f6cb04557362bb02f915d6accd3bda",
+      "size": 8008
+    },
+    {
+      "path": "lean/NetWarsIR/MissileWire.lean",
+      "sha256": "69faaff6fa2ff4e62b0e5c21db059d5a2ced021e61fd5871de663bdce17079d7",
+      "size": 2332
+    },
+    {
+      "path": "lean/NetWarsIR/Mission.lean",
+      "sha256": "63e2d4895d048286e465e96570b6d58181ccd8055a7ad6c2db82edfa18f96b5a",
+      "size": 8126
+    },
+    {
+      "path": "lean/NetWarsIR/ModelProjection.lean",
+      "sha256": "e84f74f8da1ef326db61d586a5d5ada2c204765ddf30c321a12cd39d3c976c84",
+      "size": 8849
+    },
+    {
+      "path": "lean/NetWarsIR/Pickup.lean",
+      "sha256": "3d9b26c82b2e2566bbca28292e38acaa7624edf7a1709b4ec3a810aec2707086",
+      "size": 2768
+    },
+    {
+      "path": "lean/NetWarsIR/Rust.lean",
+      "sha256": "a50d60ed78693190c1d31808e2fa8e9c5a5dc2c9064f6f17fd1803b5cc83853f",
+      "size": 5825
+    },
+    {
+      "path": "lean/NetWarsIR/SineTable.lean",
+      "sha256": "278d1d234bec63051d0285ccc64321264288ea29767c20b0441dbcc8f2d6d78a",
+      "size": 8117
+    },
+    {
+      "path": "lean/NetWarsIR/Slice.lean",
+      "sha256": "05fd904f3278e274c315d40903329e5117abce5f0b9b891833173a00b476f0c3",
+      "size": 2024
+    },
+    {
+      "path": "lean/NetWarsIR/Spatial.lean",
+      "sha256": "d22d293a585cfff595914340218e134a21cbddbf0f825d8f6411913323fa7871",
+      "size": 13335
+    },
+    {
+      "path": "lean/NetWarsIR/SpatialRust.lean",
+      "sha256": "933b2d9abcb31114ccbec4071cb30bce66e681ce3eac91caf61ed49f2be1f76c",
+      "size": 40841
+    },
+    {
+      "path": "lean/NetWarsIR/SpatialTable.lean",
+      "sha256": "3e914773f93d020d809d4a6e5e1fb99e5818eb08eba297ce25c5e4c7abd3ffa8",
+      "size": 15350
+    },
+    {
+      "path": "lean/NetWarsIR/SpatialWire.lean",
+      "sha256": "915090d352d75ff37c218cba55d47e787cab157d5515997f65634c0d82574efa",
+      "size": 1119
+    },
+    {
+      "path": "lean/NetWarsIR/Star.lean",
+      "sha256": "9d7f39018ae0115e9796023c1265250ded30fb52b4eeb4dc19600f1f51948e06",
+      "size": 1375
+    },
+    {
+      "path": "lean/NetWarsIR/StarTable.lean",
+      "sha256": "95e647ffa93cf3d5141b707a1d6467722001df951c5466b7ea253388419a55c1",
+      "size": 6530
+    },
+    {
+      "path": "lean/RustExtraction.lean",
+      "sha256": "e1029b2c5c4d8c882894f6efd94e2c53d276fbcdbc5b6104106d31fd8b52207a",
+      "size": 169
+    },
+    {
+      "path": "lean/lake-manifest.json",
+      "sha256": "755e3c9a04a1b0059898d17923b7451c53b450b7979f2292d4ef39af210f88cc",
+      "size": 3472
+    },
+    {
+      "path": "lean/lakefile.toml",
+      "sha256": "5723c115c4780337b5f54d245faf1a6940716846934968ea299c48d33082d915",
+      "size": 665
+    },
+    {
+      "path": "lean/lean-toolchain",
+      "sha256": "efac0b94923b2d8b6840cd35be9177ad0fc5ab2332f4f4311c98712cee92fdee",
+      "size": 25
+    },
+    {
+      "path": "profiles/classic-dos.yaml",
+      "sha256": "619cbfbdb6b3faacef8a2133d29ccb99029ff1e48b3eb99277910d11ffcf016c",
+      "size": 761
+    },
+    {
+      "path": "profiles/modern-ir.yaml",
+      "sha256": "8df85b03fbc497bee0d6a94adeb3b4f2d8f38c23e3d3c30037c280691c35734c",
+      "size": 1080
+    },
+    {
+      "path": "profiles/modern.yaml",
+      "sha256": "83013c82e47bea9a027d8ecbc11b07837bfe42ce8ffe05387a6554fbf57b2a04",
+      "size": 846
+    },
+    {
+      "path": "profiles/netwarsgl-reference.yaml",
+      "sha256": "f9ffdde9b8df937373aa996d4efbc175fe5622ff3df955f15fd0fa179712eaff",
+      "size": 1143
+    },
+    {
+      "path": "profiles/spatial-flight-v0.yaml",
+      "sha256": "067425602ad6254e829ed30eecb8fa524d59dee10edb73dd495722634281cc5d",
+      "size": 3137
+    },
+    {
+      "path": "references/acquisition-notes.md",
+      "sha256": "baa6f7945932b6affe4e31e2e5ce113996787f8848c0de89be3fba90b7cd8595",
+      "size": 3556
+    },
+    {
+      "path": "references/manifest.yaml",
+      "sha256": "8aaac62c9847d6f4f0f95f856c53e0a15d682d8f3514230e68686aca06e3d3fa",
+      "size": 2930
+    },
+    {
+      "path": "references/rights.md",
+      "sha256": "f51026218082fda86b2a127a8695147d7f88053ee6dcd1a2d7b9beac7d7ef55b",
+      "size": 2176
+    },
+    {
+      "path": "rust-toolchain.toml",
+      "sha256": "6c04f2e2d44428d94d3b65cc72041c5ed03d97eac18d6cdc13e95d21355a6869",
+      "size": 66
+    },
+    {
+      "path": "spec/decisions/0001-bridge-feasibility.md",
+      "sha256": "1d3ab3ced3784a6d35395898f27719168048db1c75fbbe126fd2ffcd031e5049",
+      "size": 19873
+    },
+    {
+      "path": "spec/decisions/0002-nw-m-008-reachability-gap.md",
+      "sha256": "0bc176211cc89d4c018271b9598426b1fa57a2218519b64feb805ffedfb264e4",
+      "size": 3064
+    },
+    {
+      "path": "spec/decisions/0003-extraction-result.md",
+      "sha256": "74aaa2aab2e48779d475cc356fbf22ca276bd27bcee0a1ada0f8389db6f63598",
+      "size": 6860
+    },
+    {
+      "path": "spec/domain.md",
+      "sha256": "c56a600f836d3654bfbc16bc9d2f58028b0fc2eef4a14193d8bfa3f566c9f33d",
+      "size": 6868
+    },
+    {
+      "path": "spec/interactive-session.md",
+      "sha256": "27868ebbff20822773e74219ca74d979f510d65d67b738ce94b3f567f52a84d4",
+      "size": 2984
+    },
+    {
+      "path": "spec/mechanics.md",
+      "sha256": "7db9416ea1cc2b1c3e847b9ee56ca7fe71f7f3e7bda1139144a37719ba7a39a7",
+      "size": 3131
+    },
+    {
+      "path": "spec/mission-verification.md",
+      "sha256": "60e12a6daf08fad65433f0e5cf531b85aa4788380dbcf6b6be5d702fbdb1aa64",
+      "size": 3911
+    },
+    {
+      "path": "spec/ontology.yaml",
+      "sha256": "2313c08decddc30df537b3b5afffcd6b7def917193266900a35e3ee8554d5d2c",
+      "size": 3364
+    },
+    {
+      "path": "spec/rules/modern/capacity-adequacy.yaml",
+      "sha256": "03971bba34876931e5af66b1f24e3c3a1d4c8a8895425be54340f3f588cb1037",
+      "size": 631
+    },
+    {
+      "path": "spec/rules/modern/damage-application.yaml",
+      "sha256": "301d09edcace2800175ab55a8edbd74c5bd9ab6a42e5a3df188aa95cf1c72823",
+      "size": 590
+    },
+    {
+      "path": "spec/rules/modern/fire-cooldown.yaml",
+      "sha256": "ed9a906428d4d81aeeca753a3cf92250a8e77791e2fd3d94aa81891ad069d3a8",
+      "size": 640
+    },
+    {
+      "path": "spec/rules/modern/input-bounds.yaml",
+      "sha256": "f3cd5b843961a5362a3ac0946ab0321f040840a47c428b7109c17ec7b244a514",
+      "size": 647
+    },
+    {
+      "path": "spec/rules/modern/motion-order.yaml",
+      "sha256": "4423665a99fa9884f3b7ed5ff22e87a47ab689ff66cea330b735ce4859624976",
+      "size": 674
+    },
+    {
+      "path": "spec/rules/modern/projectile-lifetime.yaml",
+      "sha256": "3daa68b591f5b59800d583b99c2d5d322cd8155ca654ed28b98e86f4745fbc01",
+      "size": 608
+    },
+    {
+      "path": "spec/rules/modern/projectile-velocity.yaml",
+      "sha256": "1c5587a65f6d22eabd2c3a326756278e82e1e20573841e03ae479a90ad64f7f6",
+      "size": 652
+    },
+    {
+      "path": "spec/rules/modern/score-attribution.yaml",
+      "sha256": "ccec556db8aca80ea8f66d81a94f5979527dda4d3afcabdf0890ba340876dc94",
+      "size": 638
+    },
+    {
+      "path": "spec/rules/modern/single-hit.yaml",
+      "sha256": "8fc25919270823b7e67b8199a380765c6f5905b1156acbe48d120803007c5a30",
+      "size": 574
+    },
+    {
+      "path": "spec/rules/modern/target-ordering.yaml",
+      "sha256": "6a36b95092066c4ac73c8654931fa571f70847a9b5d5e0c063fc079d3801882d",
+      "size": 658
+    },
+    {
+      "path": "spec/rules/netwarsgl/bullet-lifetime.yaml",
+      "sha256": "335ebe6e9daed594da8fb8292c0ea4fa7d1922afcd7c030404d7328248b4fc96",
+      "size": 1031
+    },
+    {
+      "path": "spec/rules/netwarsgl/bullet-speed.yaml",
+      "sha256": "82f9f577c1218e809ac12a97f872478fcff5813fc60358959a25116dcc81f22d",
+      "size": 1039
+    },
+    {
+      "path": "spec/rules/netwarsgl/ship-radius.yaml",
+      "sha256": "baa0a7e65c1cc784cfc3e55d09c67043805cdd6a3a7d7f42afc9c7da0e8c831f",
+      "size": 1070
+    },
+    {
+      "path": "spec/rules/schema.yaml",
+      "sha256": "c1ff88460897064567e42057dcd10756896cfc96e5f9a981ed6812647c352d1c",
+      "size": 2423
+    },
+    {
+      "path": "spec/spatial-collisions.md",
+      "sha256": "ef58b8c655acc4af4d976f2c736fa58509ece5008e6cceb95617df5492fcd80b",
+      "size": 7333
+    },
+    {
+      "path": "spec/spatial-enemies.md",
+      "sha256": "0aeb26c5a0ebb644c4e049786c8a309823d28b64b65dffd173bc809019b10cfe",
+      "size": 8014
+    },
+    {
+      "path": "spec/spatial-flight.md",
+      "sha256": "4620770ee27e511d33cea1a2bd7355b8ce27fd48c068b9503df1756b9baaf4d4",
+      "size": 6988
+    },
+    {
+      "path": "spec/spatial-guards.md",
+      "sha256": "622d6693733a3451ca0badc05bc3ea00c89e043ecffcbab9ff85f207fbe1b613",
+      "size": 5676
+    },
+    {
+      "path": "spec/spatial-mission.md",
+      "sha256": "6f0750287cba7d6dd643c322f5755c05eba26e56968f838d2e5a5b7c6ba6a6bf",
+      "size": 29129
+    },
+    {
+      "path": "spec/spatial-raiders.md",
+      "sha256": "becba369057f06a86d9ac44f546136477ac7e687ae4e0b0de217af14ececc31e",
+      "size": 5017
+    },
+    {
+      "path": "spec/spatial-weapons.md",
+      "sha256": "db4c332a4f85ee7ab7b0e41f621d234ce1dad6dc4aa17ca6e86416429b78ecb5",
+      "size": 5815
+    },
+    {
+      "path": "spec/static/enemy-spawn-rea-2026-10-28.md",
+      "sha256": "cce73cde2e3b4857429c28d2a37dc9f977abc82da849bdb370e27a4af93effcc",
+      "size": 7234
+    },
+    {
+      "path": "spec/static/enemy-types-config-rea-2026-10-28.md",
+      "sha256": "6a0b8d6f9611c456db97d8db79a5362223e4aa6964ac202f854d5ef6f42a5c9d",
+      "size": 4623
+    },
+    {
+      "path": "spec/static/function-map.yaml",
+      "sha256": "54356161872dcc0e4fb6126e3cadfd2352bd43584b5221265a218bd6a8d2588a",
+      "size": 50095
+    },
+    {
+      "path": "spec/static/hostile-missiles-rea-2026-10-28.md",
+      "sha256": "2244544d7311fb6f7d646498acd5b9f6b7fd6ff66c4afd91d70d628d4222ac95",
+      "size": 2425
+    },
+    {
+      "path": "spec/static/linked-objects-rea-2026-10-28.md",
+      "sha256": "a8d4cfe6e97ad9b17687116909b02c98c756af83d28c2491d8b924d33a13f950",
+      "size": 3116
+    },
+    {
+      "path": "spec/static/missile-rea-2026-10-28.md",
+      "sha256": "c50f984edb4e780f8c3baf35d8d93c8ff2f3f066a44a5851431788f97b2b7194",
+      "size": 3857
+    },
+    {
+      "path": "spec/static/mouse-pilot-rea-2026-10-29.md",
+      "sha256": "0d6468b09d2d76dbaa631386b2c6a4fdfd087ffbd5ac5085d20292365919a520",
+      "size": 3902
+    },
+    {
+      "path": "spec/static/pickups-rea-2026-10-28.md",
+      "sha256": "514e9beb1700d025ac672bcddf0aa2bfa1a4bbc0c642261b93695f5d5ed15a37",
+      "size": 4935
+    },
+    {
+      "path": "spec/static/rea-2026-10-28.md",
+      "sha256": "3d8833ef18cb6cf2135468dadf980b7fce39e86cea4987e754537a265a228b8d",
+      "size": 14767
+    },
+    {
+      "path": "spec/static/segment-map.md",
+      "sha256": "6ab199ff63d65aea62ca803c2b67e77e13aa419434181af29145699d9655a93b",
+      "size": 5426
+    },
+    {
+      "path": "spec/static/spatial-table-reconstruction.md",
+      "sha256": "112122d185b5b936f9f05e8302f1f368a51cc462de1de99950128e9cb5880a7f",
+      "size": 1173
+    },
+    {
+      "path": "spec/static/starfield-rea-2026-10-28.md",
+      "sha256": "ed78bc0da97effab1f8844a7ba563c3093c156b14f29fa6606f96ebd97c580ea",
+      "size": 3078
+    },
+    {
+      "path": "spec/static/timer-rea-2026-10-28.md",
+      "sha256": "44e077571c6c326636bb5f1503edd95098a838e82f7230b117d0bb0eccfdabd7",
+      "size": 6726
+    },
+    {
+      "path": "spec/static/tumble-controller-rea-2026-10-28.md",
+      "sha256": "0078e8898f58522df18b0decdbcde7cee577ba4ff8034b083faab26128f4f5b0",
+      "size": 5424
+    },
+    {
+      "path": "spec/static/wireframe-rea-2026-10-29.md",
+      "sha256": "9606690834cde2b519266e3319ac805962c04ec46460e8322266dc479954ad6c",
+      "size": 2657
+    },
+    {
+      "path": "spec/static/world-scene-rea-2026-10-28.md",
+      "sha256": "1e301bc3d2ad1654f5f47de365a4827ce0e18d0165be81d6ed9257408847cadb",
+      "size": 25296
+    },
+    {
+      "path": "spec/unknowns.md",
+      "sha256": "3e115aa5fa3594a8544023558126b36820224966aa5a9d841c8f492ee1cd6908",
+      "size": 7228
+    },
+    {
+      "path": "tests/fixtures/accelerate.json",
+      "sha256": "3b767588a27d9530a8687af81c78698d591c50950fbe0f9de6d300ed8d21431d",
+      "size": 15519
+    },
+    {
+      "path": "tests/fixtures/decelerate.json",
+      "sha256": "2f5d2e5b17a5ff913d959399a4a11071bab7be4a518f4e31d0757c603e87de43",
+      "size": 15546
+    },
+    {
+      "path": "tests/fixtures/empty_scene.json",
+      "sha256": "8dd59c5c2eebee196da503ca102ecf956aae347fb9e6d8c1fa23bde23b0f38e7",
+      "size": 15519
+    },
+    {
+      "path": "tests/fixtures/fire_at_cooldown_boundary.json",
+      "sha256": "7219258574c555cee216c19a16dfa391a4552fac313f71ae7c738f6caa4560fe",
+      "size": 15580
+    },
+    {
+      "path": "tests/fixtures/full_scene.json",
+      "sha256": "2db3f378f0681b728ca9c1d54bced5e091a3a3da02693074875a3f068af1e0ca",
+      "size": 15615
+    },
+    {
+      "path": "tests/fixtures/grazing_hit.json",
+      "sha256": "fdbb35c0de4bea533ca9439cb3ccef56eaefef79d1ed1201017010f9b263330e",
+      "size": 15565
+    },
+    {
+      "path": "tests/fixtures/hold_fire.json",
+      "sha256": "3db9ea48e2bfe41ba4d3f571128de86f26210a86280f9ceba9be66dd8f971782",
+      "size": 15554
+    },
+    {
+      "path": "tests/fixtures/idle.json",
+      "sha256": "d761a08ce9438a67916bb51b854001c38d38c78f0300cf21a3fb322bc1575e29",
+      "size": 15510
+    },
+    {
+      "path": "tests/fixtures/invalid_input.json",
+      "sha256": "c9b7c4bdd83bb8ed0a986c723c9541e3bc67db97629b8fd77beaa9d6925c301b",
+      "size": 15546
+    },
+    {
+      "path": "tests/fixtures/lifetime_expiry.json",
+      "sha256": "84c02d55ac34dff983e809f7a3d7827bf3706acaf0e2a8c87ae74992e8c485fa",
+      "size": 15545
+    },
+    {
+      "path": "tests/fixtures/miss.json",
+      "sha256": "f6a749e0f312fb5cafee4adead2e8a8ebb39a40bfb9d22e4c1f28247138bbe43",
+      "size": 15538
+    },
+    {
+      "path": "tests/fixtures/multiple_hit_candidates.json",
+      "sha256": "5e5fa467e29b7151ff00155e36ac7ccac6b50558ef9eb21b811acdaf942c3e2b",
+      "size": 15582
+    },
+    {
+      "path": "tests/fixtures/owner_dies_midflight.json",
+      "sha256": "ae8fb5271f84d0b3601d502709c4d94b89b9ce4c661be380aadfa3c1e0ee57f4",
+      "size": 15581
+    },
+    {
+      "path": "tests/fixtures/repeated_input.json",
+      "sha256": "3cd77402eea18afd055dea0a11ffab80e29e625d5a96f016ab38b6a5169add39",
+      "size": 15593
+    },
+    {
+      "path": "tests/fixtures/save_load_midcombat.json",
+      "sha256": "27370cc0f16b775092b1b97482bf2855038fea8f6e946f63587179d6a465c5b0",
+      "size": 15565
+    },
+    {
+      "path": "tests/fixtures/simultaneous_shots.json",
+      "sha256": "019da7d9c570e82b7fc380f28e6a0ea3f9e58ad5357fd0a0cd195d950ccb8bf4",
+      "size": 15571
+    },
+    {
+      "path": "tests/fixtures/single_shot.json",
+      "sha256": "c90680a7c4ea6b6674acb79779ed136d52bb033a9c91d6c53c751235cb873118",
+      "size": 15539
+    },
+    {
+      "path": "tests/fixtures/slot_reuse.json",
+      "sha256": "7c5663be17bd0a22b526e348247b370e9655863b930d66e61f7760010a6fb83f",
+      "size": 15553
+    },
+    {
+      "path": "tests/fixtures/turn_left.json",
+      "sha256": "ab722063f12f0a994f33a5a7e42edd2edb065968de6d6460670fd19833c9b95b",
+      "size": 15501
+    },
+    {
+      "path": "tests/fixtures/turn_right.json",
+      "sha256": "2b8a0c40fe568ddd040d6c2fff0708e3bbfae4fef8b0cccf0875ce432e754ca4",
+      "size": 15502
+    },
+    {
+      "path": "tools/assurance/check_no_manual_status.sh",
+      "sha256": "27cc0bf2dbd1fdc4d42988553e9f4ae467eb7283040ce8aacc0922c07c2ac01a",
+      "size": 2183
+    },
+    {
+      "path": "tools/assurance/generate_claims.py",
+      "sha256": "267a6b6a0c14f14faaa7540b0f70d6515b98045848892165366f584e742ad1ce",
+      "size": 5483
+    },
+    {
+      "path": "tools/assurance/lint_kernel.sh",
+      "sha256": "73cbf84cc6db654e4d62c706470317fe0a0fc10a02d9a026829bba028ffd4c68",
+      "size": 1451
+    },
+    {
+      "path": "tools/assurance/tests/test_validate_rules.py",
+      "sha256": "b45adb1f9248af0590df09f6b6403a6cfb8b619ab0be2bd26aa1078b7f4df036",
+      "size": 3108
+    },
+    {
+      "path": "tools/assurance/validate_rules.py",
+      "sha256": "a96f70599ac8f32ba6456e8b696b317ac7f8ba0627419a223420b37f12974972",
+      "size": 8484
+    },
+    {
+      "path": "tools/extraction/extract.sh",
+      "sha256": "658aa64a4f3fde9125e720803ffcd7bd33e371313ef6f7ed0cdb9cd207152391",
+      "size": 6496
+    },
+    {
+      "path": "tools/ir/check.sh",
+      "sha256": "a6ffbc2779ccd5b7499393923665fdafc7751ef22d92c5f768c0a766a610dee4",
+      "size": 2269
+    },
+    {
+      "path": "tools/ir/generate.sh",
+      "sha256": "ffabd2322df91fc40600185a73703f047b069c17a45f11136882943d316128ec",
+      "size": 1424
+    },
+    {
+      "path": "tools/ir/spatial_table.py",
+      "sha256": "d764d1280939d0243d1b06526e1013fc79812223870e0dda117bd148158bffa9",
+      "size": 5629
+    },
+    {
+      "path": "tools/oracle-adapter/README.md",
+      "sha256": "79b53e296efeb9f12febc4afcc1c8d24f28bef618bf3fd3be88c507b0f712016",
+      "size": 16117
+    },
+    {
+      "path": "tools/oracle-adapter/check_circle_width.py",
+      "sha256": "da80ee8a6a6823cc65e1fc2da2fd4fcfefde01f75057c0b9bdd657caeac7f880",
+      "size": 2762
+    },
+    {
+      "path": "tools/oracle-adapter/check_classic_font.py",
+      "sha256": "e43a9cd98b2c1ae49e9f5447412f6f39a4257d609e65f5cbc664b503e1b48879",
+      "size": 3478
+    },
+    {
+      "path": "tools/oracle-adapter/check_classic_menu.py",
+      "sha256": "94bd1a771b372c1b0cf6a53c4d2c454ff034bd969003744a880e0308400f2ab8",
+      "size": 4771
+    },
+    {
+      "path": "tools/oracle-adapter/check_classic_menu_frame.py",
+      "sha256": "6f1ab7893ed74131029a45376e2af3e49e88ace8255af3126329ef897331fe2d",
+      "size": 3508
+    },
+    {
+      "path": "tools/oracle-adapter/check_classic_models.py",
+      "sha256": "7e19e0c8fa3fe27fd90c0874f3bcbecc9c1a5f31f56d4f55b7ec537994607094",
+      "size": 3139
+    },
+    {
+      "path": "tools/oracle-adapter/check_classic_vector_font.py",
+      "sha256": "2ca26035562d41e30fb290b4b9360e0956509702215ff8be92735e3d280d7fe5",
+      "size": 3152
+    },
+    {
+      "path": "tools/oracle-adapter/check_death.py",
+      "sha256": "78019c1b47c4a0755b741a4b10a2687fe970db5f84ce21846418a1563bee3da7",
+      "size": 3491
+    },
+    {
+      "path": "tools/oracle-adapter/check_death_resolution.py",
+      "sha256": "ea0b07d5eb35fd31a4c39210918117b992f0d032ba93cf655092c55653f882a7",
+      "size": 5002
+    },
+    {
+      "path": "tools/oracle-adapter/check_depth_queue.py",
+      "sha256": "5dd8da4fcfbd59108e15df9d1a4dd375916e3dc73bd11fefeace8d5d0687249d",
+      "size": 2730
+    },
+    {
+      "path": "tools/oracle-adapter/check_distant_marker.py",
+      "sha256": "a57e2be490a6a76d2d631f9a9b29f3ec242f20c639f5463def18cbf71fc418fa",
+      "size": 4383
+    },
+    {
+      "path": "tools/oracle-adapter/check_explosion_projection.py",
+      "sha256": "e047126e3acb80c138bac4d30d0020b2d25672e17cb744d1c1b178644c456eba",
+      "size": 4904
+    },
+    {
+      "path": "tools/oracle-adapter/check_explosion_queue.py",
+      "sha256": "25732fd6797ffb405b3f39595beb8c5268e1d702696baa9de8974e8abeedfde6",
+      "size": 4506
+    },
+    {
+      "path": "tools/oracle-adapter/check_explosion_startup_count.py",
+      "sha256": "f17baadc4742bf23eb6da9616c8dc91f4a81dc3e49f4c967c04b813b4c272234",
+      "size": 2413
+    },
+    {
+      "path": "tools/oracle-adapter/check_face_winding.py",
+      "sha256": "035abc779919d8b7b18a6b2676da7b5f311e9e3283d22bf37b0bf85160155f89",
+      "size": 3472
+    },
+    {
+      "path": "tools/oracle-adapter/check_flight.py",
+      "sha256": "9222cff789aeda18f7e00f1dec7098ed1d341d2073e78fece4345cb10026dcbc",
+      "size": 3584
+    },
+    {
+      "path": "tools/oracle-adapter/check_highscore_names.py",
+      "sha256": "d7fb01de65d4d344f14b1eb120be8fe89cb089a11a4be48bcc956bb4770836ce",
+      "size": 2635
+    },
+    {
+      "path": "tools/oracle-adapter/check_hostile_missiles.py",
+      "sha256": "28770b0a91b7f08bdb2648ed58de8bff3df9d5d7b6c1852033796d072c5dab3c",
+      "size": 5165
+    },
+    {
+      "path": "tools/oracle-adapter/check_hud_velocity.py",
+      "sha256": "10de435890e4202b942a06875f4e69571172ca685c57601e2008fa4516ea4a31",
+      "size": 2919
+    },
+    {
+      "path": "tools/oracle-adapter/check_initials_edit.py",
+      "sha256": "890aa0b73323650434ebeb42c5c6a42e51a36072f4d6c447e473c288fb52b423",
+      "size": 3380
+    },
+    {
+      "path": "tools/oracle-adapter/check_instrument_glyphs.py",
+      "sha256": "999882e2dd041e5db81fb11e051778a10f26596891423dc933d96ca56d49fa9e",
+      "size": 2858
+    },
+    {
+      "path": "tools/oracle-adapter/check_instrument_raster_fixture.py",
+      "sha256": "b6b6d17591f5c45992e48782fb8866e178d6731d97f0b227f6ce25d38234158d",
+      "size": 1511
+    },
+    {
+      "path": "tools/oracle-adapter/check_instruments.py",
+      "sha256": "3c25230d12745cdc027880d711ad7185e1db773eacc59c0275beb6e258b00d16",
+      "size": 3859
+    },
+    {
+      "path": "tools/oracle-adapter/check_interstage.py",
+      "sha256": "4a2ddb2686d60f08e238c09cccd16fe6525c474f0c41b3d5d22bed83cdf31e45",
+      "size": 6073
+    },
+    {
+      "path": "tools/oracle-adapter/check_interstage_frame.py",
+      "sha256": "1349ecc93a7f76ecbd7176054a6bbdc1edc515a86aab4f3c5ec9b80db3de838a",
+      "size": 5630
+    },
+    {
+      "path": "tools/oracle-adapter/check_interstage_model.py",
+      "sha256": "c6037f1976ad553ca0ce8f2326bd64762a39ef4707258335378b32b3376f6576",
+      "size": 3383
+    },
+    {
+      "path": "tools/oracle-adapter/check_interstage_queue.py",
+      "sha256": "695c328394c53691da1f1f7ce3d172f4ddc55dd3623c2c98bb181c8fbabf461a",
+      "size": 4659
+    },
+    {
+      "path": "tools/oracle-adapter/check_intro_queue.py",
+      "sha256": "bffacc81202fef01cccea7084ba32370b2343aa986251d587f81bf286580170b",
+      "size": 4918
+    },
+    {
+      "path": "tools/oracle-adapter/check_intro_vector_text.py",
+      "sha256": "5ef1564491ea8c771a6bfc0b8f11f90b7d24309a7522830d2039c046fb71aa42",
+      "size": 2618
+    },
+    {
+      "path": "tools/oracle-adapter/check_level_select.py",
+      "sha256": "ac2d300b1b7be68420bfb8e36163fb52b8fc554c9e44a660feed67244baf0128",
+      "size": 2940
+    },
+    {
+      "path": "tools/oracle-adapter/check_level_selector_queue.py",
+      "sha256": "55dcac64e15b73d89c1ed659f84f8c45a5716cad47eb7cc68f7f8e830d227ba2",
+      "size": 4540
+    },
+    {
+      "path": "tools/oracle-adapter/check_line_boundary.py",
+      "sha256": "db58e8dcc30a637ea3abc755c8b67d93f75706b97339c07231e69cc3e4c39b5e",
+      "size": 2719
+    },
+    {
+      "path": "tools/oracle-adapter/check_line_raster.py",
+      "sha256": "f6999ccafb6c060d69c38f7ee9e3197ebef1423b1d829ecab88be879770fac64",
+      "size": 7913
+    },
+    {
+      "path": "tools/oracle-adapter/check_linked_objects.py",
+      "sha256": "2f717ea352638d9c778b9b523160774be715105a9ab9437354e4f83bf443ef04",
+      "size": 4180
+    },
+    {
+      "path": "tools/oracle-adapter/check_live_models.py",
+      "sha256": "880096cae93901c9ca1b45bb6db2adbad3a7384fd3aa4f68765d64e42862547e",
+      "size": 5659
+    },
+    {
+      "path": "tools/oracle-adapter/check_mission_bitmap_text_trace.py",
+      "sha256": "a2fae06850b5d3839455c3501cf76ae7f3cce4422305af836634296a87d90062",
+      "size": 2757
+    },
+    {
+      "path": "tools/oracle-adapter/check_mission_entry_trace.py",
+      "sha256": "6ebe818bbf2746365cc138eac5dab67aa327b92226bfc86aab74668dda07bda2",
+      "size": 2793
+    },
+    {
+      "path": "tools/oracle-adapter/check_mission_hud_raster.py",
+      "sha256": "2be2caa1318051616fa927b0114f2212601f6294ca9b8f00dfb5cd1a1bb3d393",
+      "size": 7968
+    },
+    {
+      "path": "tools/oracle-adapter/check_mission_instruments.py",
+      "sha256": "ac82dd51db4d8a4186ea77f85593290cfda1155e7f8a5eafd28a5838402a98ea",
+      "size": 3365
+    },
+    {
+      "path": "tools/oracle-adapter/check_mission_line_raster.py",
+      "sha256": "87129c94ded605ba90623fa250f40ab43473757db58ab12361974abbb6b9630d",
+      "size": 4301
+    },
+    {
+      "path": "tools/oracle-adapter/check_mission_notice_inject.py",
+      "sha256": "e6d73e16ad474041dfa9663a9270ca8667a70fd9fc0f0f932b5af73f5c8ecd91",
+      "size": 3612
+    },
+    {
+      "path": "tools/oracle-adapter/check_mission_notice_trace.py",
+      "sha256": "8acfcf98e0edd0e8ba65020b4527caf9512b77a79273b0bc823cb2c72da232fd",
+      "size": 2721
+    },
+    {
+      "path": "tools/oracle-adapter/check_mission_polygon_raster.py",
+      "sha256": "ea5c009ce439059f03e86c2ccefa0a1e9e86bb75088df3dd42e3f436e062b057",
+      "size": 4394
+    },
+    {
+      "path": "tools/oracle-adapter/check_mission_projectile_raster.py",
+      "sha256": "acc96d21abe527f13f962098506f071042d3b9a1feab2aaa9e25d91a87f94134",
+      "size": 6254
+    },
+    {
+      "path": "tools/oracle-adapter/check_mission_queue.py",
+      "sha256": "5df634edb69b607f9028d7e01af3c39a773eb68022a702581d46686b5bf558eb",
+      "size": 4043
+    },
+    {
+      "path": "tools/oracle-adapter/check_mission_radar.py",
+      "sha256": "82cb0df53d34a85cf9f7af1bd699f87dd0fd7566bb91e8875f5981dc7975363f",
+      "size": 3595
+    },
+    {
+      "path": "tools/oracle-adapter/check_mission_raider_queue.py",
+      "sha256": "1181d218eed7fa060ab3bf190d7f07b8c2423be0c944175f1e17f509b47b0360",
+      "size": 2808
+    },
+    {
+      "path": "tools/oracle-adapter/check_mission_raider_traces.py",
+      "sha256": "5a672c0747f5544f52794b7909ca60dce0b50047a1e29172697388236ae02b2e",
+      "size": 6233
+    },
+    {
+      "path": "tools/oracle-adapter/check_mission_seeded_trace.py",
+      "sha256": "c0bddd9a5c691bf1be1ac59f7eaa537c63a4ce741d10f9eb150c5ab0a9977867",
+      "size": 1208
+    },
+    {
+      "path": "tools/oracle-adapter/check_mission_setup.py",
+      "sha256": "acea6d2f037c0d9780b0ef5a1c2c7c91822546aacef6739f8f078d485fa703d5",
+      "size": 2643
+    },
+    {
+      "path": "tools/oracle-adapter/check_mission_speaker.py",
+      "sha256": "b9fa984d4f0ff0272a5411d3048864a5a02e757e43979fff40eb3eb9b7e8afdb",
+      "size": 4285
+    },
+    {
+      "path": "tools/oracle-adapter/check_mission_speaker_sequence.py",
+      "sha256": "2cfbf8cfddc960c5e5c4f9083b482edd69c7d23765155f5975a4a2bb5a8bb969",
+      "size": 3439
+    },
+    {
+      "path": "tools/oracle-adapter/check_mission_status_text.py",
+      "sha256": "b7510d2ba8a91f35fd221923eb160e679bf0c75ebfc597e53afff1cd1ca12446",
+      "size": 4760
+    },
+    {
+      "path": "tools/oracle-adapter/check_mission_status_trace.py",
+      "sha256": "254aa2fc054c731d6bdda47a42661e8b428a62bcbbd5e21eaf2a503aa2cb594c",
+      "size": 2834
+    },
+    {
+      "path": "tools/oracle-adapter/check_mission_timed_loss.py",
+      "sha256": "5a214f156af21f4b749ee1dbc9bf99f63e25aea837ba6cb97c153aaa5ae2e0d8",
+      "size": 1690
+    },
+    {
+      "path": "tools/oracle-adapter/check_mission_timed_trace.py",
+      "sha256": "0f7b36df4d35f5b709c8da1bda517ab5024effd549d1704c4cc353716d2a92ba",
+      "size": 1467
+    },
+    {
+      "path": "tools/oracle-adapter/check_mission_trace.py",
+      "sha256": "7460b593aedeee0b848c81fd584ed85374326f5c2502b37610894eac06707b8b",
+      "size": 16216
+    },
+    {
+      "path": "tools/oracle-adapter/check_mission_trace_polygon_enabled.py",
+      "sha256": "643a50dd6765e377a484c76d18fa9c5663fc7970018781dfbfa30de2778aad7e",
+      "size": 3556
+    },
+    {
+      "path": "tools/oracle-adapter/check_mission_trace_queue_enabled.py",
+      "sha256": "1164b5559054261480a1e984673a3145ada5394c5e59f06d797c53e9e2bc9d0f",
+      "size": 1541
+    },
+    {
+      "path": "tools/oracle-adapter/check_mission_world_frame.py",
+      "sha256": "9945a496d2161cfc442598b7a5bc941bff0a18cf11232ac19b39af58f97738a0",
+      "size": 12671
+    },
+    {
+      "path": "tools/oracle-adapter/check_mixed_queue.py",
+      "sha256": "590d7cd6e7cb8c38ead2141bac8e96fb2154adedfb4444372b1e5b81d2cd8265",
+      "size": 1763
+    },
+    {
+      "path": "tools/oracle-adapter/check_model_projection.py",
+      "sha256": "fce11af14b0b4434c1528dcf201162c1449e2418f4f568cf2de17453e51d5a7d",
+      "size": 6285
+    },
+    {
+      "path": "tools/oracle-adapter/check_model_queue.py",
+      "sha256": "92652e7865b588c2faebbc9251c0cbddea0c95d0fb8035b04e85832a1339d350",
+      "size": 8132
+    },
+    {
+      "path": "tools/oracle-adapter/check_mouse_callback.py",
+      "sha256": "b0ab2ef78903d7c631f6009f152035fb733e46d659a0f6bb2197921ef3aa9abd",
+      "size": 3747
+    },
+    {
+      "path": "tools/oracle-adapter/check_mouse_mission.py",
+      "sha256": "dfc2062c6c4cd403d5ad91c6109327fa42ab29c1be12894e2bdff52bfa6651b3",
+      "size": 3675
+    },
+    {
+      "path": "tools/oracle-adapter/check_mouse_pilot.py",
+      "sha256": "2ec3aad600dacba694d95f26adad8e7eae68ecd881dcdf3e6185c112b5128d0c",
+      "size": 4835
+    },
+    {
+      "path": "tools/oracle-adapter/check_npc_spawn.py",
+      "sha256": "d132d1416d201883067acc02b0cad85b632adb648d8b31a07632191a1eb8420e",
+      "size": 4547
+    },
+    {
+      "path": "tools/oracle-adapter/check_pickups.py",
+      "sha256": "dc46c5f6515dee745659ff94d4669e9288145eb3f6d30ef01ffd629587c333b9",
+      "size": 3709
+    },
+    {
+      "path": "tools/oracle-adapter/check_polygon_raster.py",
+      "sha256": "c0a051805512f6f93745c705cb0ff795dee1411cf896a6a0ac9f644b70de4d7b",
+      "size": 5205
+    },
+    {
+      "path": "tools/oracle-adapter/check_polygon_raster_diagnostic.py",
+      "sha256": "e5030f52de8f0b87499b1b27ceb47a3ecaf58a510dc2a46565bb337b67724439",
+      "size": 1469
+    },
+    {
+      "path": "tools/oracle-adapter/check_polygon_slope.py",
+      "sha256": "c4745190afb598e0908a5fbb08b7288a86bef99cbe3d33ef319eecfec16c19b0",
+      "size": 2797
+    },
+    {
+      "path": "tools/oracle-adapter/check_postgame_frame.py",
+      "sha256": "d420c920903b02adce325a747802b71733650623e539d0dc4e91f02f78472d65",
+      "size": 6684
+    },
+    {
+      "path": "tools/oracle-adapter/check_postgame_text.py",
+      "sha256": "eb894ba92b7372fa2c9209d4ffb426629c026adf1b66c3b2a6c5e0a044540c56",
+      "size": 4262
+    },
+    {
+      "path": "tools/oracle-adapter/check_powered.py",
+      "sha256": "6cfaef81e039d6e0cd8529c7b1cde5165e01ed0b6377a5cfd8246579e9e8fa02",
+      "size": 3793
+    },
+    {
+      "path": "tools/oracle-adapter/check_projectile_projection.py",
+      "sha256": "5877be5b264ba864c117fd2b07b8cd3469f6ac03371c0d02c66cd11fbbe4ca56",
+      "size": 4567
+    },
+    {
+      "path": "tools/oracle-adapter/check_projectile_raster.py",
+      "sha256": "41dc21f1138bc543dd941fed19c68639d123f1456963ac7bf28cb0c7f02a2888",
+      "size": 5359
+    },
+    {
+      "path": "tools/oracle-adapter/check_radar_blip.py",
+      "sha256": "e09153d0992821d8a20c5085ca3295dc6884462bd840fce2f5332540d7f0ef8f",
+      "size": 3603
+    },
+    {
+      "path": "tools/oracle-adapter/check_raiders.py",
+      "sha256": "e258c43b099092e5e8b4c30656faff234f95f6fa793f2915acca5d89d4343d04",
+      "size": 6334
+    },
+    {
+      "path": "tools/oracle-adapter/check_reticle.py",
+      "sha256": "dcedcfb9cde8e72d7b7a1281ff635e14cfa76b2dc660244f6198ecfc623b4e79",
+      "size": 2430
+    },
+    {
+      "path": "tools/oracle-adapter/check_rng_seed.py",
+      "sha256": "0f3d8a2e2eb40f0ddf1efe78bd363e9979b47c51fd6ba4d973efd33681225b42",
+      "size": 4362
+    },
+    {
+      "path": "tools/oracle-adapter/check_score_file.py",
+      "sha256": "98321632a71d167aa02a5a13fad9805b4ddaa513809472f2133c8f707a8265cd",
+      "size": 2602
+    },
+    {
+      "path": "tools/oracle-adapter/check_spatial_enemies.md",
+      "sha256": "1b1175d27907c1bc6f77f0118da81aef7e55c3626f87d2c158c0864d8e836008",
+      "size": 1658
+    },
+    {
+      "path": "tools/oracle-adapter/check_spatial_enemies.py",
+      "sha256": "c840ae129151f297e370dd8fe97b04273542997f1021fd1787417397b3bc8ce3",
+      "size": 9174
+    },
+    {
+      "path": "tools/oracle-adapter/check_spatial_npcs.md",
+      "sha256": "03ec5e9894ccd0a1dc42ed64ef1f326f535d6467736b0d9ea548a6c2915e4f8a",
+      "size": 881
+    },
+    {
+      "path": "tools/oracle-adapter/check_spatial_npcs.py",
+      "sha256": "ef91646f53bbbbeab9937cbfb1beeeb242d2a2591e2975418c4d532e33d79b66",
+      "size": 6639
+    },
+    {
+      "path": "tools/oracle-adapter/check_spatial_ramming.md",
+      "sha256": "d23f4417bb79f0aafacdb135af00492f1052396b4cbc3ee6eff37d2b465efaff",
+      "size": 3007
+    },
+    {
+      "path": "tools/oracle-adapter/check_spatial_ramming.py",
+      "sha256": "07af6cb77ef2cd53a7b5e68ceff688c4425b1d04cab9e16afc5907965862884b",
+      "size": 13935
+    },
+    {
+      "path": "tools/oracle-adapter/check_spatial_weapons.py",
+      "sha256": "dbff34cd83dba807c3c468fe61956c43a6ffc88ad2f6a7f19613df46d9eeae55",
+      "size": 6021
+    },
+    {
+      "path": "tools/oracle-adapter/check_speaker_sequence.py",
+      "sha256": "cb7c5d8e62ae535856778ba3ac8bdf57ef209d3aef1ce5afbb1eaf954b0b558c",
+      "size": 3741
+    },
+    {
+      "path": "tools/oracle-adapter/check_speaker_tables.py",
+      "sha256": "50ae5c27468cfcd80f308c9d06632671215d5444a1f1e74b0119f8fdd77ab449",
+      "size": 2547
+    },
+    {
+      "path": "tools/oracle-adapter/check_speaker_tick.py",
+      "sha256": "b0458b12c17affac4503225a9163e2c6b1075ef05a01d91cbb94dd8c2aac1ee6",
+      "size": 3369
+    },
+    {
+      "path": "tools/oracle-adapter/check_stage_intro.py",
+      "sha256": "35aae5f3c5dcf8909b986486fa89a6cb20c316df67ad0b32215851e6050946cf",
+      "size": 3937
+    },
+    {
+      "path": "tools/oracle-adapter/check_stage_text.py",
+      "sha256": "a61e890eee1a61bf2d6fe72b2aca8e72f7e2b757232064636bb9f238efbce580",
+      "size": 4902
+    },
+    {
+      "path": "tools/oracle-adapter/check_star_pixels.py",
+      "sha256": "9691f68909467ab4e9d05c34a81e13622552691b1bc9a721ae657ab1c4e4a992",
+      "size": 5744
+    },
+    {
+      "path": "tools/oracle-adapter/check_starfield.py",
+      "sha256": "8ff6e9967b07a1fb445f683bd5b4d204fc4f7b9689738e6b5d0f31dc6ac241ed",
+      "size": 3597
+    },
+    {
+      "path": "tools/oracle-adapter/check_timer.py",
+      "sha256": "eb648e2649cdd21df52bb1ae0deaa7d710d7770213340e4b18ac6abae493f349",
+      "size": 2786
+    },
+    {
+      "path": "tools/oracle-adapter/check_timer_entry.py",
+      "sha256": "88fdf98e23b7badf0beee8c754233c379c875cc2165ae6409f3c6fca8dd92077",
+      "size": 4118
+    },
+    {
+      "path": "tools/oracle-adapter/check_timer_wait.py",
+      "sha256": "cca09b42218770692651299e4141fe5b53b047c7c3be976ae751c6b492b470ce",
+      "size": 4931
+    },
+    {
+      "path": "tools/oracle-adapter/check_title_cycle.py",
+      "sha256": "d4d03c94ca3b1420a59bf459e3e2498dffa705107b7f6d9eec9b1a77163de37a",
+      "size": 2812
+    },
+    {
+      "path": "tools/oracle-adapter/check_title_queue.py",
+      "sha256": "c7ac26aad42e8c1d8028665e9818251b3f2ac059975b6ea8c5ed4e9ae4c011cb",
+      "size": 4993
+    },
+    {
+      "path": "tools/oracle-adapter/check_vector_text_raster.py",
+      "sha256": "cdd62fb7dc1151b3e131dd5c99ba395a456c5d541735f9e47cc2073b76339a5c",
+      "size": 3160
+    },
+    {
+      "path": "tools/oracle-adapter/check_wire_model_queue.py",
+      "sha256": "14e353ca16f13c9853ff70d4551486f3eb53bf5b700f0596c51eb68614385ada",
+      "size": 3563
+    },
+    {
+      "path": "tools/oracle-adapter/depklite.c",
+      "sha256": "2c7e170c82451365b6ede0d96f096d86d484d7c7bc7ad53e2c8b5caac99f8caa",
+      "size": 13489
+    },
+    {
+      "path": "tools/oracle-adapter/depklite.h",
+      "sha256": "e4ca47ccc0fad087ff7f92cbc8e0f5ebbd4828e4b6e6dbeeb3916582466641b9",
+      "size": 691
+    },
+    {
+      "path": "tools/oracle-adapter/dosbox-x.conf",
+      "sha256": "512194f6f0959aadc0821411e5a6a070080d802b933e8302de8c471f63ea071d",
+      "size": 1039
+    },
+    {
+      "path": "tools/oracle-adapter/dump_unpacked.sh",
+      "sha256": "e87f51cc206d7b4ce8d4dc09910ad0ad2fb578af35a662e6139a1d8a3ea27925",
+      "size": 3011
+    },
+    {
+      "path": "tools/oracle-adapter/flight_probe.md",
+      "sha256": "3dabdb785dd8589021b4a732e68e078c9a73c8b9a69a805edb4eb12daf161f24",
+      "size": 2974
+    },
+    {
+      "path": "tools/oracle-adapter/flight_probe.py",
+      "sha256": "26c4dab9678b80ae7e1315463cace2f674b37ccc90d9095e8c6f505a23a3cf54",
+      "size": 12940
+    },
+    {
+      "path": "tools/oracle-adapter/missile_probe.md",
+      "sha256": "fd024581b816c856a94ff31d20274f2ca42c7f36dbac26efe963adc7973e7671",
+      "size": 2697
+    },
+    {
+      "path": "tools/oracle-adapter/missile_probe.py",
+      "sha256": "10624bbece26c126ab434ceacb73ae54d883255a1331dd9ea9323f662e6352fe",
+      "size": 5081
+    },
+    {
+      "path": "tools/oracle-adapter/probe_linked_objects.py",
+      "sha256": "4a8b52fbf94ee347572b68f1368611da29d1c5a577d56f35b2d243d7bb9dc94c",
+      "size": 2432
+    },
+    {
+      "path": "tools/oracle-adapter/run_scenario.sh",
+      "sha256": "66baef6ffea4d78dc47cde7ba1c0982aeb51d45326c132aa88c7bef08e19f92f",
+      "size": 6011
+    },
+    {
+      "path": "tools/oracle-adapter/scenarios/idle_10s.txt",
+      "sha256": "bb00acc5a42a0fcd8f33f191bcaab67799dfef73cf2fa1a68c53155a4136998e",
+      "size": 344
+    },
+    {
+      "path": "tools/oracle-adapter/tests/run_scenario_fail_closed_test.sh",
+      "sha256": "6c3c9fc8f09219704c17ef52e98956a9437e562a3e2fb4484fcc5deca9f8fe42",
+      "size": 3514
+    },
+    {
+      "path": "tools/sintable/generate.py",
+      "sha256": "24f51e095ebc4b01b26c5a8d8f0d237f91f6aa6f8764c17220979cae8c04924f",
+      "size": 1241
+    },
+    {
+      "path": "tools/static-analysis/build_classic_analysis_image.py",
+      "sha256": "de3db3573ae6785585178e25abdda6b04174ac733992aa01ac05e5c5a1ec8af3",
+      "size": 4586
+    },
+    {
+      "path": "tools/static-analysis/import.sh",
+      "sha256": "393d1794df5f08c1ab57556cf633ca02e7ba88430c7c5b636d1a179ff7d5bd9c",
+      "size": 1836
+    },
+    {
+      "path": "tools/static-analysis/postscript.java",
+      "sha256": "680912f57a590274f78e7d16e278a8f10cbfcb7c40d67359360d697287ab6986",
+      "size": 6271
+    },
+    {
+      "path": "tools/static-analysis/postscript.py",
+      "sha256": "99c2a26abe8ae9ccf50add7285c345957a80f559ccf30ddbd04fdc1f7ea421e9",
+      "size": 3241
+    }
+  ]
+}
