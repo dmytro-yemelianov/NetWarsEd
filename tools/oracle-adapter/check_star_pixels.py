@@ -4,6 +4,7 @@ import hashlib
 import importlib.util
 import json
 import random
+import re
 import struct
 import subprocess
 from pathlib import Path
@@ -37,6 +38,11 @@ def hook(uc, address, _size, _data):
         p.pixels.append((col*8+bit-320, row-175))
 p.uc.hook_add(UC_HOOK_CODE, hook)
 
+# The original routine draws the project's generated stars, not its own table.
+STARS = [tuple(map(int, row)) for row in re.findall(
+    r'\[(-?\d+), (-?\d+), (-?\d+)\]', (ROOT/'lean/NetWarsIR/StarTable.lean').read_text())]
+assert len(STARS) == 256
+
 def init():
     en.init(p)
     p.put_i16(0xb1f2, 0x7000)
@@ -57,6 +63,7 @@ def native_field(mode, basis):
     p.put_v16(0x22ba, basis[:3])
     p.put_v16(0x22c0, basis[3:6])
     p.put_v16(0x22c6, basis[6:9])
+    p.write(0x2302, b''.join(struct.pack('<hhh', *star) for star in STARS))
     p.call(0x46a3)
     return p.pixels
 

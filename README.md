@@ -88,7 +88,8 @@ with the DOS machine code, and the remaining differences.
 the reconstructed cycle to its implementation, native checks and limitations.
 [Interactive session checks](spec/interactive-session.md) document the shared
 GUI input and screen transitions and what their controlled tests cover.
-The first-stage backdrop uses the recovered [DOS star table](spec/static/starfield-rea-2026-10-28.md);
+The first-stage backdrop uses the recovered [DOS star projection](spec/static/starfield-rea-2026-10-28.md)
+with generated star directions, so its star positions differ from the original;
 [pickups and powered weapons](spec/static/pickups-rea-2026-10-28.md) use the recovered rules.
 [Body collisions and recovery](spec/spatial-collisions.md) record the contact
 rule, original RNG and precise timer/controller order. Guns and missiles remain
@@ -155,3 +156,11 @@ The earlier hand-written prototype kernel remains a regression implementation.
 Its Charon/Aeneas extraction tools are optional, and its old replay/snapshot
 format is separate from the new combat state. Networking is not yet implemented. The [original plan](NetWars_Lean4_Rust_Plan_v0.1_UA.md) and historical
 handover describe earlier milestones; the IR documentation describes this path.
+
+## License
+
+The code in this repository is available under the [MIT License](LICENSE). The
+license does not cover NetWars itself: the original game, its name and its data
+belong to their owners and are not distributed here. The reconstruction is based
+on disassembly and decompilation of the DOS executable; see
+[reference rights](references/rights.md) for what was taken from it.

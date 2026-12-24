@@ -68,7 +68,7 @@ original PIT sequences with an approximate square-wave renderer; without the
 original image it uses synthesized fallback effects. The mission radar uses the recovered
 grid and contact projection and original logical marker pixels; object meshes are loaded from a verified local
 image when available, as described below.
-The mission backdrop now uses the original [star-direction table and projection](static/starfield-rea-2026-10-28.md);
+The mission backdrop uses the original [star projection](static/starfield-rea-2026-10-28.md) with generated star directions;
 the separate [world-scene analysis](static/world-scene-rea-2026-10-28.md)
 documents which 3D geometry the normal game-loop path submits for drawing.
 The first mission now includes [pickup spawning, collection and weapon/boost effects](static/pickups-rea-2026-10-28.md),

@@ -11,6 +11,7 @@ import hashlib
 import importlib.util
 import json
 import os
+import re
 import struct
 import subprocess
 from pathlib import Path
@@ -65,6 +66,12 @@ def make_probe(scenario, instruments=False, text=False):
         p.uc.ctl_remove_cache(fp.BASE + 0x250f, fp.BASE + 0x302a)
         for off, value in ((0x2aa6, 4), (0x2aaa, 10), (0x2aa8, 12), (0x22aa, 0)):
             p.put_i16(off, value)
+    # The original routine draws the project's generated stars, not its own table.
+    stars = [tuple(map(int, row)) for row in re.findall(
+        r'\[(-?\d+), (-?\d+), (-?\d+)\]', (ROOT / 'lean/NetWarsIR/StarTable.lean').read_text())]
+    if len(stars) != 256:
+        raise RuntimeError('unexpected star table size')
+    p.write(0x2302, b''.join(struct.pack('<hhh', *star) for star in stars))
     p.capture = False
     p.framebuffer = bytearray(640 * 350)
     p.marker_color = p.line_color = 0

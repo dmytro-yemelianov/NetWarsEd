@@ -12,12 +12,12 @@ as `ev_0133be8acb7dae2fa4d15e95d3638e3d22da26b9b123a5c4b0e56fe23f91bc7b`,
 and the projection helper analysis as
 `ev_64af845458f514410e8fd5426641d43ce53ac368708975dea8162119960f31e5`.
 
-The exact initialized table was read from the unpacked DOS MZ SHA-256
-`eca3ef16f425e901534b8b0ace0e2a07631b267d859bb48ddbf436b08e7faea4`.
-REA byte evidence `ev_675ca50249fef7682c03cce7886760b8ea0cf3b689638385cd97b90972ecb121`
-covers all 1,536 bytes; their SHA-256 is
-`88497ab18d4dfc2403a9530acf7f3f1c84764d9df172a111100f96d136361073`.
-The signed values are retained in `lean/NetWarsIR/StarTable.lean`; projection
+The project does not include the original table. `tools/ir/star_table.py`
+generates 256 pseudo-random directions of the same length and format into
+`lean/NetWarsIR/StarTable.lean`, so star positions on screen differ from DOS
+while the projection, star count and pixel rules follow it. Commits before this
+change contained the original 1,536 bytes; see
+[reference rights](../../references/rights.md). Projection
 is typed IR in `Star.lean` and is emitted to Rust. The mission client uses
 that table in place of its invented lattice. Practice and combat preview modes
 retain their lattice. The host scales DOS's 640×350 coordinates into the modern
@@ -32,16 +32,17 @@ and the original field routine in
 `ev_47f9335ca4473272dea6ef854929af251200b10b1fcd9f3ae4370f72df5499db`.
 
 `check_starfield.py` executes original `0x146a3`, dot products and division in
-Unicorn, intercepting only the final pixel routine before clipping. Across
+Unicorn on the generated stars, intercepting only the final pixel routine before
+clipping. Across
 **768** isolated stars and orientations DOS, Lean and Rust agree with zero
-mismatches; the script checks all table words against the original MZ and also
+mismatches; the script also
 verifies that the tested code was not changed by relocation. The retained 128
 numeric observations run without the binary. This does not establish all VGA
 clipping, palette behavior, timing, map geometry or full-game rendering.
 
 `check_star_pixels.py` additionally compares the original `86f4` clipping and
 VGA masks on **2,442** individual cases with Lean and Rust, plus **48** full
-original `46a3` fields (408 visible pixels) in both star-count modes and with
+original `46a3` fields (438 visible pixels) in both star-count modes and with
 multiple observer bases. It intercepts port operations and does not model VGA
 hardware. The 640×350 GPU smoke test confirms the exact pixels for interior and
 edge examples; whole-screen pixels, palette and wall-clock timing remain
