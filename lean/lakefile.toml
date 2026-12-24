@@ -1,5 +1,5 @@
 name = "NetWars"
-defaultTargets = ["NetWars", "GeneratedRust"]
+defaultTargets = ["NetWars", "NetWarsIR"]
 
 # Generated Lean imports the Aeneas Lean library. Pinned to the same commit as
 # the Aeneas binary recorded in assurance/toolchains.lock.json.
@@ -11,7 +11,17 @@ rev = "557eff83ecef5083b98a52a94ca7fae63d6c1dab"
 [[lean_lib]]
 name = "NetWars"
 
+[[lean_lib]]
+name = "NetWarsIR"
+
+[[lean_exe]]
+name = "netwars_ir"
+root = "NetWarsIR.Main"
+
 # Everything Aeneas emits under GeneratedRust/. Generated, never hand-edited.
 [[lean_lib]]
 name = "GeneratedRust"
 globs = ["GeneratedRust.+"]
+
+[[lean_lib]]
+name = "RustExtraction"

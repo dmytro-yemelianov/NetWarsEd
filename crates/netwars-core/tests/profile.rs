@@ -3,6 +3,10 @@ use netwars_core::profile::*;
 #[test]
 fn modern_profile_loads() {
     assert!(load("modern").is_ok());
+    assert_eq!(
+        load("modern-ir").unwrap().target.as_deref(),
+        Some("netwars-ir::combat")
+    );
 }
 
 #[test]
