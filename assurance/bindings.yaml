@@ -45,7 +45,9 @@ bindings:
       axioms: ["propext", "Quot.sound"]
     implementation:
       rust_entry: "netwars_kernel::step::collision_phase"
-      rust_test: "crates/netwars-kernel/tests/hits.rs::projectile_is_destroyed_on_hit_and_applies_damage_once"
+      rust_tests:
+        - "crates/netwars-kernel/tests/hits.rs::single_projectile_hits_exactly_one_target"
+        - "crates/netwars-kernel/tests/hits.rs::a_hit_consumes_the_projectile"
 
   - id: NW-M-008
     statement: "Capacity is sufficient; spawning never fails while the capacity inequality holds."
@@ -54,7 +56,7 @@ bindings:
       gap_decision: "spec/decisions/0002-nw-m-008-reachability-gap.md"
     implementation:
       rust_entry: "netwars_kernel::step::weapon_phase"
-      rust_test: "crates/netwars-kernel/tests/weapons.rs::capacity_is_adequate"
+      rust_test: "crates/netwars-kernel/tests/weapons.rs::capacity_inequality_holds_for_the_configured_profile"
 
   - id: NW-I-001
     statement: "The extracted Rust step agrees with the Lean specification step."
@@ -75,4 +77,5 @@ bindings:
       evidence_manifest: "evidence/manifests/oracle-0001.yaml"
       scenario: "tools/oracle-adapter/scenarios/idle_10s.txt"
       runner: "tools/oracle-adapter/run_scenario.sh"
-      status: pass
+      status: not_run
+      reason: The manifest records only that two idle DOS runs were identical, and its scenario has since changed. It compares no reconstructed behaviour.

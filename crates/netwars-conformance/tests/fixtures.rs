@@ -21,7 +21,7 @@ fn check_or_save_fixture(name: &str, description: &str, final_state: &GameState)
         .join(format!("{name}.json"));
     let actual_canonical = canonical::record(final_state);
 
-    if !fixture_path.exists() || std::env::var("UPDATE_FIXTURES").is_ok() {
+    if std::env::var("UPDATE_FIXTURES").is_ok() {
         if let Some(parent) = fixture_path.parent() {
             let _ = fs::create_dir_all(parent);
         }

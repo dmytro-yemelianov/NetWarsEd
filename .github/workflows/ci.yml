@@ -91,9 +91,14 @@ jobs:
           ! grep -rn "sorry" lean/NetWars/ lean/NetWarsIR/
 
       - name: Verify claims ledger status integrity
+        run: ./tools/assurance/check_no_manual_status.sh
+
+      - name: Validate rules and test the assurance and oracle tooling
         run: |
-          python3 tools/assurance/generate_claims.py > /tmp/regenerated_claims.yaml
-          ./tools/assurance/check_no_manual_status.sh
+          python3 tools/assurance/validate_rules.py
+          python3 tools/assurance/tests/test_validate_rules.py
+          python3 tools/assurance/tests/test_generate_claims.py
+          bash tools/oracle-adapter/tests/run_scenario_fail_closed_test.sh
 
   cross-platform-determinism:
     name: Cross-Platform Determinism Gate
