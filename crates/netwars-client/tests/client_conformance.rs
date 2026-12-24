@@ -1,7 +1,6 @@
 use netwars_client::draw::{RenderBuffer, Viewport};
 use netwars_client::engine::{GameEngine, TICK_DURATION_SECS};
-use netwars_kernel::step::{step, JointInput, ShipInput};
-use netwars_kernel::types::MAX_SHIPS;
+use netwars_ir::combat::{step, JointInput, ShipInput, MAX_SHIPS};
 
 #[test]
 fn client_engine_preserves_100_percent_determinism_with_kernel() {
@@ -20,15 +19,36 @@ fn client_engine_preserves_100_percent_determinism_with_kernel() {
             turn: if tick_idx % 60 < 30 { 512 } else { -512 },
             thrust: 800,
             fire: tick_idx % 25 == 0,
+            brake: tick_idx % 100 >= 90,
         };
 
         // Capture joint input that the engine will apply
         let mut joint = JointInput {
             ships: [
-                ShipInput { turn: 0, thrust: 0, fire: false },
-                ShipInput { turn: 0, thrust: 0, fire: false },
-                ShipInput { turn: 0, thrust: 0, fire: false },
-                ShipInput { turn: 0, thrust: 0, fire: false },
+                ShipInput {
+                    turn: 0,
+                    thrust: 0,
+                    fire: false,
+                    brake: false,
+                },
+                ShipInput {
+                    turn: 0,
+                    thrust: 0,
+                    fire: false,
+                    brake: false,
+                },
+                ShipInput {
+                    turn: 0,
+                    thrust: 0,
+                    fire: false,
+                    brake: false,
+                },
+                ShipInput {
+                    turn: 0,
+                    thrust: 0,
+                    fire: false,
+                    brake: false,
+                },
             ],
         };
         joint.ships[0] = player_input;
@@ -51,25 +71,8 @@ fn client_engine_preserves_100_percent_determinism_with_kernel() {
         step(&mut canonical_state, &joint).unwrap();
     }
 
-    // Assert absolute bit-level equivalence
-    assert_eq!(engine.state.tick, canonical_state.tick);
-    assert_eq!(engine.state.rng, canonical_state.rng);
-
-    for i in 0..MAX_SHIPS {
-        let e_ship = &engine.state.ships[i];
-        let c_ship = &canonical_state.ships[i];
-
-        assert_eq!(e_ship.alive, c_ship.alive, "Ship {} alive mismatch", i);
-        assert_eq!(e_ship.generation, c_ship.generation);
-        assert_eq!(e_ship.pos.x, c_ship.pos.x, "Ship {} pos.x mismatch", i);
-        assert_eq!(e_ship.pos.y, c_ship.pos.y, "Ship {} pos.y mismatch", i);
-        assert_eq!(e_ship.vel.x, c_ship.vel.x, "Ship {} vel.x mismatch", i);
-        assert_eq!(e_ship.vel.y, c_ship.vel.y, "Ship {} vel.y mismatch", i);
-        assert_eq!(e_ship.heading, c_ship.heading, "Ship {} heading mismatch", i);
-        assert_eq!(e_ship.cooldown, c_ship.cooldown, "Ship {} cooldown mismatch", i);
-        assert_eq!(e_ship.hp, c_ship.hp, "Ship {} hp mismatch", i);
-        assert_eq!(e_ship.score, c_ship.score, "Ship {} score mismatch", i);
-    }
+    // Compare projectiles, persistent scores and identities as well as ships.
+    assert_eq!(engine.state, canonical_state);
 }
 
 #[test]
@@ -80,13 +83,24 @@ fn client_render_scene_produces_valid_vector_geometry() {
 
     // Advance 10 ticks so ships are moving and active
     for _ in 0..10 {
-        let input = ShipInput { turn: 200, thrust: 600, fire: true };
+        let input = ShipInput {
+            turn: 200,
+            thrust: 600,
+            fire: true,
+            brake: false,
+        };
         engine.update(TICK_DURATION_SECS, input).unwrap();
     }
 
     engine.render_scene(&vp, &mut buf);
 
     // Verify commands were generated for ships, radar and HUD
-    assert!(buf.total_commands() >= 20, "RenderBuffer should contain projected wireframes and HUD");
-    assert!(buf.line_count() >= 10, "RenderBuffer should contain projected 3D lines");
+    assert!(
+        buf.total_commands() >= 20,
+        "RenderBuffer should contain projected wireframes and HUD"
+    );
+    assert!(
+        buf.line_count() >= 10,
+        "RenderBuffer should contain projected 3D lines"
+    );
 }

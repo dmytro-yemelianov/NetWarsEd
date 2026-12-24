@@ -1,10 +1,10 @@
 use netwars_client::bot::BotController;
-use netwars_kernel::step::{MAX_THRUST, MAX_TURN};
-use netwars_kernel::types::{GameState, ShipSlot, Vec2};
+use netwars_ir::combat::{Ship as ShipSlot, State as GameState, Vec2};
+use netwars_ir::combat::{MAX_THRUST, MAX_TURN};
 
 #[test]
 fn dead_bot_produces_zero_input() {
-    let mut state = GameState::empty();
+    let mut state = GameState::default();
     state.ships[1] = ShipSlot {
         alive: false,
         generation: 1,
@@ -13,7 +13,6 @@ fn dead_bot_produces_zero_input() {
         heading: 0,
         cooldown: 0,
         hp: 0,
-        score: 0,
     };
 
     let bot = BotController::new(1);
@@ -26,7 +25,7 @@ fn dead_bot_produces_zero_input() {
 
 #[test]
 fn bot_steers_toward_detected_target() {
-    let mut state = GameState::empty();
+    let mut state = GameState::default();
 
     // Bot 1 at (0, 0) facing East (heading = 0)
     state.ships[1] = ShipSlot {
@@ -37,7 +36,6 @@ fn bot_steers_toward_detected_target() {
         heading: 0,
         cooldown: 0,
         hp: 4,
-        score: 0,
     };
 
     // Target Player 0 is North at (0, 1000 * 65536)
@@ -53,7 +51,6 @@ fn bot_steers_toward_detected_target() {
         heading: 0,
         cooldown: 0,
         hp: 4,
-        score: 0,
     };
 
     let bot = BotController::new(1);
@@ -62,12 +59,14 @@ fn bot_steers_toward_detected_target() {
     // Bot should steer counter-clockwise (positive turn)
     assert!(input.turn > 0, "Bot should turn left towards North target");
     assert!(input.turn <= MAX_TURN);
-    assert!(input.thrust > 0);
+    assert_eq!(input.thrust, 0, "turn before accelerating sideways");
+    state.ships[1].heading = 16384;
+    assert!(bot.update(&state).thrust > 0);
 }
 
 #[test]
 fn bot_fires_when_aligned_and_within_range() {
-    let mut state = GameState::empty();
+    let mut state = GameState::default();
 
     // Bot 1 at origin facing East (heading = 0)
     state.ships[1] = ShipSlot {
@@ -78,7 +77,6 @@ fn bot_fires_when_aligned_and_within_range() {
         heading: 0,
         cooldown: 0,
         hp: 4,
-        score: 0,
     };
 
     // Target 0 directly ahead at (800 * 65536, 0)
@@ -93,7 +91,6 @@ fn bot_fires_when_aligned_and_within_range() {
         heading: 0,
         cooldown: 0,
         hp: 4,
-        score: 0,
     };
 
     let bot = BotController::new(1);
@@ -110,7 +107,7 @@ fn bot_fires_when_aligned_and_within_range() {
 
 #[test]
 fn bot_inputs_always_satisfy_kernel_bounds() {
-    let mut state = GameState::empty();
+    let mut state = GameState::default();
     state.ships[0] = ShipSlot {
         alive: true,
         generation: 1,
@@ -122,7 +119,6 @@ fn bot_inputs_always_satisfy_kernel_bounds() {
         heading: 32000,
         cooldown: 0,
         hp: 4,
-        score: 0,
     };
     state.ships[1] = ShipSlot {
         alive: true,
@@ -135,7 +131,6 @@ fn bot_inputs_always_satisfy_kernel_bounds() {
         heading: 1000,
         cooldown: 0,
         hp: 4,
-        score: 0,
     };
 
     let bot = BotController::new(1);
@@ -143,4 +138,27 @@ fn bot_inputs_always_satisfy_kernel_bounds() {
 
     assert!(input.turn >= -MAX_TURN && input.turn <= MAX_TURN);
     assert!(input.thrust >= 0 && input.thrust <= MAX_THRUST);
+}
+
+#[test]
+fn exactly_opposite_target_does_not_overflow_signed_angle_error() {
+    let mut state = GameState::default();
+    state.ships[1] = ShipSlot {
+        alive: true,
+        hp: 4,
+        heading: 32768,
+        ..ShipSlot::default()
+    };
+    state.ships[0] = ShipSlot {
+        alive: true,
+        hp: 4,
+        pos: Vec2 {
+            x: 1000 * 65536,
+            y: 0,
+        },
+        ..ShipSlot::default()
+    };
+    let input = BotController::new(1).update(&state);
+    assert_eq!(input.turn, -MAX_TURN);
+    assert!(!input.fire);
 }

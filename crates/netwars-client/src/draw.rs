@@ -61,8 +61,46 @@ pub struct Line2D {
 }
 
 #[derive(Clone, Debug, PartialEq)]
+pub enum TextStyle {
+    Host,
+    ClassicBitmap { pixel_width: f32, pixel_height: f32 },
+}
+
+/// DOS 8bce emits one mask per glyph row. Underscore overlays the previous cell.
+pub fn classic_bitmap_rows(font: &[u8; 2048], text: &[u8]) -> Vec<(i32, i32, u8)> {
+    let mut rows = Vec::new();
+    let mut x = 0;
+    for &character in text {
+        if character == 0 {
+            break;
+        }
+        if character == b'_' {
+            x -= 8;
+        }
+        for row in 0..8 {
+            rows.push((x, row as i32, font[usize::from(character) * 8 + row]));
+        }
+        x += 8;
+    }
+    rows
+}
+
+/// Expand VGA bit masks left-to-right into logical 640×350 pixels.
+pub fn classic_bitmap_pixels(font: &[u8; 2048], text: &[u8]) -> impl Iterator<Item = (i32, i32)> {
+    classic_bitmap_rows(font, text)
+        .into_iter()
+        .flat_map(|(x, y, mask)| {
+            (0..8).filter_map(move |bit| (mask & (0x80 >> bit) != 0).then_some((x + bit, y)))
+        })
+}
+
+#[derive(Clone, Debug, PartialEq)]
 pub enum DrawCommand {
     Line(Line2D),
+    Polygon {
+        points: Vec<Point2D>,
+        color: Color,
+    },
     Circle {
         center: Point2D,
         radius: f32,
@@ -74,6 +112,7 @@ pub enum DrawCommand {
         pos: Point2D,
         size: f32,
         color: Color,
+        style: TextStyle,
     },
 }
 
@@ -134,6 +173,10 @@ impl RenderBuffer {
         }));
     }
 
+    pub fn add_polygon(&mut self, points: Vec<Point2D>, color: Color) {
+        self.commands.push(DrawCommand::Polygon { points, color });
+    }
+
     pub fn add_circle(&mut self, center: Point2D, radius: f32, color: Color, filled: bool) {
         self.commands.push(DrawCommand::Circle {
             center,
@@ -149,6 +192,27 @@ impl RenderBuffer {
             pos,
             size,
             color,
+            style: TextStyle::Host,
+        });
+    }
+
+    pub fn add_classic_bitmap_text(
+        &mut self,
+        text: impl Into<String>,
+        pos: Point2D,
+        pixel_width: f32,
+        pixel_height: f32,
+        color: Color,
+    ) {
+        self.commands.push(DrawCommand::Text {
+            text: text.into(),
+            pos,
+            size: 10.0 * pixel_height,
+            color,
+            style: TextStyle::ClassicBitmap {
+                pixel_width,
+                pixel_height,
+            },
         });
     }
 
@@ -169,19 +233,40 @@ mod tests {
     use super::*;
 
     #[test]
+    fn bitmap_masks_use_leftmost_high_bit_and_underscore_overlays_previous_cell() {
+        let mut font = [0u8; 2048];
+        font[usize::from(b'A') * 8] = 0b1000_0001;
+        font[usize::from(b'_') * 8 + 7] = 0b1111_0000;
+        font[usize::from(b'B') * 8 + 1] = 0b0100_0000;
+        assert_eq!(
+            classic_bitmap_pixels(&font, b"A_B\0A").collect::<Vec<_>>(),
+            [(0, 0), (7, 0), (0, 7), (1, 7), (2, 7), (3, 7), (9, 1)]
+        );
+    }
+
+    #[test]
     fn viewport_transforms_ndc_to_screen_accurately() {
         let vp = Viewport::new(800.0, 600.0);
         assert_eq!(vp.aspect_ratio(), 800.0 / 600.0);
         assert_eq!(vp.center(), Point2D::new(400.0, 300.0));
 
         // Center (0, 0) -> (400, 300)
-        assert_eq!(vp.ndc_to_screen(Point2D::new(0.0, 0.0)), Point2D::new(400.0, 300.0));
+        assert_eq!(
+            vp.ndc_to_screen(Point2D::new(0.0, 0.0)),
+            Point2D::new(400.0, 300.0)
+        );
 
         // Top-left (-1, 1) -> (0, 0)
-        assert_eq!(vp.ndc_to_screen(Point2D::new(-1.0, 1.0)), Point2D::new(0.0, 0.0));
+        assert_eq!(
+            vp.ndc_to_screen(Point2D::new(-1.0, 1.0)),
+            Point2D::new(0.0, 0.0)
+        );
 
         // Bottom-right (1, -1) -> (800, 600)
-        assert_eq!(vp.ndc_to_screen(Point2D::new(1.0, -1.0)), Point2D::new(800.0, 600.0));
+        assert_eq!(
+            vp.ndc_to_screen(Point2D::new(1.0, -1.0)),
+            Point2D::new(800.0, 600.0)
+        );
     }
 
     #[test]
@@ -189,7 +274,12 @@ mod tests {
         let mut buf = RenderBuffer::new();
         assert_eq!(buf.total_commands(), 0);
 
-        buf.add_line(Point2D::new(0.0, 0.0), Point2D::new(10.0, 10.0), Color::GREEN, 1.0);
+        buf.add_line(
+            Point2D::new(0.0, 0.0),
+            Point2D::new(10.0, 10.0),
+            Color::GREEN,
+            1.0,
+        );
         buf.add_circle(Point2D::new(50.0, 50.0), 25.0, Color::RED, false);
         buf.add_text("NETWARS", Point2D::new(10.0, 20.0), 16.0, Color::CYAN);
 

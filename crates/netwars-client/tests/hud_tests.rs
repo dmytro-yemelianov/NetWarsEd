@@ -1,6 +1,6 @@
 use netwars_client::draw::{DrawCommand, RenderBuffer, Viewport};
 use netwars_client::hud::{Hud, RadarZoom};
-use netwars_kernel::types::{GameState, ShipSlot, Vec2};
+use netwars_ir::combat::{Ship as ShipSlot, State as GameState, Vec2};
 
 #[test]
 fn zoom_toggle_cycles_correctly() {
@@ -22,7 +22,7 @@ fn zoom_toggle_cycles_correctly() {
 
 #[test]
 fn enemy_directly_ahead_appears_at_top_of_radar() {
-    let mut state = GameState::empty();
+    let mut state = GameState::default();
     let vp = Viewport::new(800.0, 600.0);
     let hud = Hud::new();
 
@@ -35,7 +35,6 @@ fn enemy_directly_ahead_appears_at_top_of_radar() {
         heading: 0,
         cooldown: 0,
         hp: 4,
-        score: 100,
     };
 
     // Enemy Ship 1 directly ahead at (1000 * 65536, 0)
@@ -50,7 +49,6 @@ fn enemy_directly_ahead_appears_at_top_of_radar() {
         heading: 0,
         cooldown: 0,
         hp: 4,
-        score: 0,
     };
 
     let mut buf = RenderBuffer::new();
@@ -62,9 +60,12 @@ fn enemy_directly_ahead_appears_at_top_of_radar() {
         .commands
         .iter()
         .filter_map(|cmd| match cmd {
-            DrawCommand::Circle { center, radius, color, .. } if *radius == 3.0 => {
-                Some((*center, *color))
-            }
+            DrawCommand::Circle {
+                center,
+                radius,
+                color,
+                ..
+            } if *radius == 3.0 => Some((*center, *color)),
             _ => None,
         })
         .collect();
@@ -72,12 +73,15 @@ fn enemy_directly_ahead_appears_at_top_of_radar() {
     assert_eq!(enemy_blips.len(), 1);
     let (center, _) = enemy_blips[0];
     assert!((center.x - 710.0).abs() < 1.0);
-    assert!(center.y < 510.0, "Enemy ahead must appear above radar center");
+    assert!(
+        center.y < 510.0,
+        "Enemy ahead must appear above radar center"
+    );
 }
 
 #[test]
 fn hud_renders_full_interface_commands() {
-    let state = GameState::empty();
+    let state = GameState::default();
     let vp = Viewport::new(1024.0, 768.0);
     let hud = Hud::new();
     let mut buf = RenderBuffer::new();
