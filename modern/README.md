@@ -51,7 +51,8 @@ arrow keys or A/D and F3 mouse modes, accelerate with Shift or W, decelerate wit
 Ctrl or S, hold LMB/Space to fire, and press RMB/Enter to launch a missile at a target lock.
 In practice mode, Alt or Comma requests salvo spread fire. F11 or Alt+Enter toggles
 borderless fullscreen. `[` and `]` step master volume down and up (10% increments), M mutes/unmutes.
-Escape or F2 pauses, R restarts/resets, F1 toggles help, and Q quits. On Linux, the cpal backend needs
+Escape or F2 pauses, R restarts/resets, F1 toggles help, F4 opens the ship viewer,
+and Cmd/Super+Q quits during flight (plain Q rolls the ship; on the title screen it quits). On Linux, the cpal backend needs
 the ALSA development headers; a compatible wgpu backend and window system are needed on each platform.
 
 The original assets are not distributed. When the verified DOS image exists at

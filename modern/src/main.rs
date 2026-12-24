@@ -420,7 +420,7 @@ Controls:\n  \
   Escape / F2       Pause / unpause simulation (or dismiss modal)\n  \
   R                 Restart / reset current stage\n  \
   F1                Toggle tactical manual modal\n  \
-  Ctrl+Q            Emergency quit game"
+  Cmd/Super+Q       Emergency quit game"
         );
         return Ok(());
     }

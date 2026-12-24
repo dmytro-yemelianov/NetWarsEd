@@ -729,4 +729,51 @@ mod tests {
         game.update_banner(1.0);
         assert_eq!(game.banner(), None);
     }
+
+    fn flying_games() -> [(Game, Input); 2] {
+        let mut mission = (Game::new_mission60(false), Input::default());
+        mission.1.cursor = (320.0, 175.0);
+        start_mission60(&mut mission.0, &mut mission.1);
+        mission.1.end_frame();
+        [mission, (Game::new_practice60(), Input::default())]
+    }
+
+    fn tap(game: &mut Game, input: &mut Input, code: KeyCode) {
+        key(input, code, true);
+        draw(game, input);
+        key(input, code, false);
+    }
+
+    #[test]
+    fn f4_toggles_the_ship_viewer() {
+        for (mut game, mut input) in flying_games() {
+            tap(&mut game, &mut input, KeyCode::F4);
+            assert!(game.showcase);
+            tap(&mut game, &mut input, KeyCode::F4);
+            assert!(!game.showcase);
+        }
+    }
+
+    #[test]
+    fn escape_closes_the_ship_viewer_without_pausing() {
+        for (mut game, mut input) in flying_games() {
+            tap(&mut game, &mut input, KeyCode::F4);
+            tap(&mut game, &mut input, KeyCode::Escape);
+            assert!(!game.showcase);
+            assert!(!game.paused);
+        }
+    }
+
+    #[test]
+    fn braking_while_rolling_does_not_quit() {
+        for (mut game, mut input) in flying_games() {
+            key(&mut input, KeyCode::ControlLeft, true);
+            tap(&mut game, &mut input, KeyCode::KeyQ);
+            assert!(!game.quit);
+            key(&mut input, KeyCode::ControlLeft, false);
+            key(&mut input, KeyCode::SuperLeft, true);
+            tap(&mut game, &mut input, KeyCode::KeyQ);
+            assert!(game.quit);
+        }
+    }
 }
