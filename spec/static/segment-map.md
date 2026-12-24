@@ -1,5 +1,12 @@
 # NetWars v2.06 Static Segment Map
 
+> Historical 2026-10-05 analysis, superseded for code/data addressing.
+> The prior decompressor was started at file offset 0 and did not produce a
+> faithful module. This document is retained as history, not current evidence.
+> Use [the REA correction and findings](rea-2026-10-28.md) and the validated
+> derived DOS MZ image described there. No runtime memory dump was produced by
+> the old `dump_unpacked.sh`.
+
 This document records the memory layout and segment boundaries of the unpacked NetWars v2.06 binary (`netwars.exe`), derived from the reproducible memory dump produced after the PKLITE self-decompression stub transfers control.
 
 ## 1. Provenance & Execution Context

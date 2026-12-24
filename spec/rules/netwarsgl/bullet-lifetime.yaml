@@ -1,13 +1,13 @@
 rule_id: NW-R-0102
 profile_id: netwarsgl-reference
-revision: 1
-statement: "Projectile lifetime in NetWarsGL is defined as 1500 milliseconds (float)."
-source_locator: "archive: netwarsgl-src.zip sha256:4e1f9631a1136e382fab8bc9248ce1023fa42bcaec109454f8fa8b6201fdbac2 file: constants.h symbol: BULLET_LIFE"
+revision: 2
+statement: "NetWarsGL defines BULLET_MAX_AGE as 1500 ms; Bullet::move expires only after age > BULLET_MAX_AGE."
+source_locator: "archive: netwarsgl-src.zip sha256:4e1f9631a1136e382fab8bc9248ce1023fa42bcaec109454f8fa8b6201fdbac2 file: constants.h sha256:5ef674d52e892d35a74989e00e7bbae7e73f384ebb3cd0dd371c6943d7ca85e8 lines:33-38 symbol:BULLET_MAX_AGE; file:bullet.cpp sha256:b028e56c6782575ef098df16ea9b9cc336928842c12b621b9f3e3cfaff26a695 lines:15-23 symbol:Bullet::move"
 confidence: inferred
-input_domain: "Advanced NetWars reconstruction profile; units: float/milliseconds"
-observation_contract: "Bullet expires after 1500 ms"
-lean_definition: NetWars.NetWarsGL.bulletLife
-rust_entry_point: netwars_core::profile::load_raw
-fixtures: [lifetime_expiry]
-claims: [NW-M-003]
-known_deviations: []
+input_domain: "Static NetWarsGL source reference; elapsed milliseconds; no fixed timestep"
+observation_contract: "Reference-only: age increments by timediff and expires when age exceeds 1500"
+lean_definition: "unmodelled/reference-only; no NetWars.NetWarsGL Lean definition exists"
+rust_entry_point: "unmodelled/reference-only; no Rust kernel binding"
+fixtures: []
+claims: []
+known_deviations: ["Exact boundary is > 1500 in NetWarsGL source; not a DOS v2.06 measurement."]
