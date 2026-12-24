@@ -93,6 +93,7 @@ async fn run() -> Result<(), Box<dyn std::error::Error>> {
     let mut stopped = false;
     let mut quit_pending = false;
     let mut saved_round = false;
+    let mut saved_full = false;
     let mut fire_suppressed = true;
     let mut previous_mouse = mouse_position();
     prevent_quit();
@@ -305,6 +306,13 @@ async fn run() -> Result<(), Box<dyn std::error::Error>> {
         if complete && menu.is_playing() {
             menu.show(Screen::Finished);
         }
+        if engine.recording_full() && !saved_full {
+            message = Some(match save_recording(&engine, &options) {
+                Ok(()) => "Recording limit reached: replay saved, match continues".into(),
+                Err(error) => format!("Recording limit reached; save failed: {error}. F9 retries"),
+            });
+            saved_full = true;
+        }
         if playback.is_none() && options.record.is_some() && engine.round_finished() {
             if !saved_round {
                 message = Some(match save_recording(&engine, &options) {
@@ -339,7 +347,11 @@ async fn run() -> Result<(), Box<dyn std::error::Error>> {
             );
         } else if options.record.is_some() {
             draw_text(
-                "RECORDING / F9 SAVE",
+                if engine.recording_full() {
+                    "RECORDING FULL / F9 SAVE"
+                } else {
+                    "RECORDING / F9 SAVE"
+                },
                 screen_width() - 245.0,
                 22.0,
                 16.0,

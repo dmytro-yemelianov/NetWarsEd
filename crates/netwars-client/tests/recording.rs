@@ -1,4 +1,4 @@
-use netwars_client::engine::{EngineError, GameEngine, TICK_DURATION_SECS};
+use netwars_client::engine::{EngineError, GameEngine, MAX_CATCH_UP_TICKS, TICK_DURATION_SECS};
 use netwars_ir::combat::ShipInput;
 use netwars_recording::{
     replay::{Action, Outcome},
@@ -86,4 +86,36 @@ fn capture_rejects_out_of_band_state_edits_and_nonfinite_frame_time() {
     ));
     assert!(live.recording().unwrap().records().is_empty());
     assert_eq!(live.recording().unwrap().final_state(), &initial);
+}
+
+#[test]
+fn a_full_recording_is_kept_and_the_match_continues() {
+    let mut engine = GameEngine::new(0, &[1, 2, 3]);
+    engine.start_recording().unwrap();
+    // Resets are the largest actions, so they reach the size limit fastest.
+    let start = engine.state;
+    while !engine.recording_full() {
+        engine.restore(start).unwrap();
+    }
+    let recorded = engine.recording().unwrap().records().len();
+
+    let tick = ShipInput::default();
+    assert_eq!(engine.update(TICK_DURATION_SECS, tick).unwrap(), 1);
+    assert_ne!(engine.state, start);
+    engine.restart().unwrap();
+    assert_eq!(engine.update(TICK_DURATION_SECS, tick).unwrap(), 1);
+    assert!(engine.start_recording().is_err());
+    let replay = engine.stop_recording().unwrap();
+    assert_eq!(replay.records().len(), recorded);
+    assert_eq!(replay.verify().unwrap(), start);
+}
+
+#[test]
+fn a_long_stall_is_not_simulated_in_full() {
+    let mut engine = GameEngine::new(0, &[1, 2, 3]);
+    let tick = ShipInput::default();
+    assert_eq!(engine.update(60.0, tick).unwrap(), MAX_CATCH_UP_TICKS);
+    assert!(engine.accumulator < TICK_DURATION_SECS * 2.0);
+    assert!(engine.update(0.0, tick).unwrap() <= 1);
+    assert_eq!(engine.state.ships.iter().filter(|s| s.alive).count(), 4);
 }

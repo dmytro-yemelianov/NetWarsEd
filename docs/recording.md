@@ -145,7 +145,9 @@ not newer than the current ship generation. This validation does not claim to
 prove reachability. Replay decoding establishes format/integrity; `verify()` or
 playback establishes simulation agreement.
 
-Replays are capped at 64 MiB and 250,000 actions. Counts are checked against limits
+Replays are capped at 64 MiB and 250,000 actions (about 41 minutes of play). When a
+live recording reaches a cap, the client saves it and the match continues
+unrecorded. Counts are checked against limits
 and remaining input before bulk allocation. Saves encode/verify first, write and
 sync a sibling temporary file, then rename it over the destination. Normal
 failures clean up the temporary file and preserve the previous destination.
