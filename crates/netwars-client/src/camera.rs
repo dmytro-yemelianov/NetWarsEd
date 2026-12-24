@@ -11,6 +11,7 @@ pub struct Camera {
     pub fov_y: f32,
     pub near_z: f32,
     pub far_z: f32,
+    classic_projection: bool,
 }
 
 impl Camera {
@@ -29,7 +30,22 @@ impl Camera {
             fov_y: fov_y.clamp(0.1, PI - 0.1),
             near_z: near_z.max(0.1),
             far_z: far_z.max(near_z + 1.0),
+            classic_projection: false,
         }
+    }
+
+    /// DOS mission view: the caller supplies the player's forward and up axes.
+    pub fn classic(forward: Point3D, up: Point3D) -> Self {
+        let mut camera = Self::new(
+            Point3D::new(0.0, 0.0, 0.0),
+            forward,
+            up,
+            60.0 * PI / 180.0,
+            5.0,
+            50000.0,
+        );
+        camera.classic_projection = true;
+        camera
     }
 
     /// Creates a third-person chase camera tracking a ship at (ship_x, ship_y, 0.0) facing heading_rad.
@@ -51,11 +67,7 @@ impl Camera {
         );
 
         // Look toward a point ahead of the ship
-        let target = Point3D::new(
-            ship_x + 150.0 * cos_h,
-            ship_y + 150.0 * sin_h,
-            0.0,
-        );
+        let target = Point3D::new(ship_x + 150.0 * cos_h, ship_y + 150.0 * sin_h, 0.0);
 
         Self::new(
             eye,
@@ -106,6 +118,12 @@ impl Camera {
 
     /// Projects a camera-space point (x, y, z) into screen coordinates.
     pub fn camera_to_screen(&self, c: Point3D, vp: &Viewport) -> Point2D {
+        if self.classic_projection {
+            return Point2D::new(
+                vp.width * (0.5 + c.x / c.z * (512.0 / 640.0)),
+                vp.height * (0.5 + c.y / c.z * (384.0 / 350.0)),
+            );
+        }
         let tan_half_fov = (self.fov_y * 0.5).tan();
         let aspect = vp.aspect_ratio();
 

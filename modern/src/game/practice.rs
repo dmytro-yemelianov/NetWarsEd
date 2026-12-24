@@ -8,11 +8,8 @@ impl Game {
         input: &Input,
         window: (f32, f32),
     ) -> &RenderBuffer {
-        // Emergency abort only (Ctrl+Q / Cmd+Q) so Q is free for Roll CCW.
-        if (input.is_held(KeyCode::ControlLeft)
-            || input.is_held(KeyCode::ControlRight)
-            || input.is_held(KeyCode::SuperLeft)
-            || input.is_held(KeyCode::SuperRight))
+        // Q alone is Roll CCW and Ctrl is the brake, so only Cmd/Super+Q quits.
+        if (input.is_held(KeyCode::SuperLeft) || input.is_held(KeyCode::SuperRight))
             && input.is_pressed(KeyCode::KeyQ)
         {
             self.quit = true;
@@ -47,9 +44,7 @@ impl Game {
             self.showcase = !self.showcase;
         }
         if self.showcase {
-            if input.is_pressed(KeyCode::Escape) || input.is_pressed(KeyCode::F4) {
-                self.showcase = false;
-            } else if input.is_pressed(KeyCode::ArrowRight) {
+            if input.is_pressed(KeyCode::ArrowRight) {
                 self.showcase_kind = self.showcase_kind.next();
             } else if input.is_pressed(KeyCode::ArrowLeft) {
                 self.showcase_kind = self.showcase_kind.prev();

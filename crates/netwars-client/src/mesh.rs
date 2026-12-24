@@ -21,8 +21,7 @@ impl WireframeMesh {
         for &(i, j) in &edges {
             assert!(
                 i < vertices.len() && j < vertices.len(),
-                "Edge index out of bounds in mesh {}",
-                name
+                "Edge index out of bounds in mesh {name}"
             );
         }
         Self {
@@ -93,16 +92,13 @@ pub fn interceptor() -> WireframeMesh {
 /// Hostile Scout: angular needle-ship.
 pub fn scout() -> WireframeMesh {
     let vertices = vec![
-        Point3D::new(80.0, 0.0, 0.0),    // 0: Forward beak
-        Point3D::new(-40.0, 40.0, 15.0), // 1: Upper-left pylon
-        Point3D::new(-40.0, -40.0, 15.0),// 2: Upper-right pylon
-        Point3D::new(-50.0, 0.0, -20.0), // 3: Ventral tail
+        Point3D::new(80.0, 0.0, 0.0),     // 0: Forward beak
+        Point3D::new(-40.0, 40.0, 15.0),  // 1: Upper-left pylon
+        Point3D::new(-40.0, -40.0, 15.0), // 2: Upper-right pylon
+        Point3D::new(-50.0, 0.0, -20.0),  // 3: Ventral tail
     ];
 
-    let edges = vec![
-        (0, 1), (1, 2), (2, 0),
-        (0, 3), (1, 3), (2, 3),
-    ];
+    let edges = vec![(0, 1), (1, 2), (2, 0), (0, 3), (1, 3), (2, 3)];
 
     WireframeMesh::new("Scout", vertices, edges, Color::RED)
 }
@@ -111,18 +107,27 @@ pub fn scout() -> WireframeMesh {
 pub fn satellite() -> WireframeMesh {
     let r = 40.0;
     let vertices = vec![
-        Point3D::new(0.0, 0.0, r),   // 0: Top
-        Point3D::new(r, 0.0, 0.0),   // 1: East
-        Point3D::new(0.0, r, 0.0),   // 2: North
-        Point3D::new(-r, 0.0, 0.0),  // 3: West
-        Point3D::new(0.0, -r, 0.0),  // 4: South
-        Point3D::new(0.0, 0.0, -r),  // 5: Bottom
+        Point3D::new(0.0, 0.0, r),  // 0: Top
+        Point3D::new(r, 0.0, 0.0),  // 1: East
+        Point3D::new(0.0, r, 0.0),  // 2: North
+        Point3D::new(-r, 0.0, 0.0), // 3: West
+        Point3D::new(0.0, -r, 0.0), // 4: South
+        Point3D::new(0.0, 0.0, -r), // 5: Bottom
     ];
 
     let edges = vec![
-        (0, 1), (0, 2), (0, 3), (0, 4),
-        (1, 2), (2, 3), (3, 4), (4, 1),
-        (5, 1), (5, 2), (5, 3), (5, 4),
+        (0, 1),
+        (0, 2),
+        (0, 3),
+        (0, 4),
+        (1, 2),
+        (2, 3),
+        (3, 4),
+        (4, 1),
+        (5, 1),
+        (5, 2),
+        (5, 3),
+        (5, 4),
     ];
 
     WireframeMesh::new("Satellite", vertices, edges, Color::YELLOW)

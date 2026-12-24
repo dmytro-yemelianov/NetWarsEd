@@ -26,7 +26,10 @@ jobs:
           components: rustfmt, clippy
 
       - name: Install Lean 4 & Elan
-        uses: leanprover/elan@master
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/a39a93da45933cf1244b1cda1a300b5804366a15/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --no-modify-path --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
 
       - name: Install Linux audio development library
         if: runner.os == 'Linux'

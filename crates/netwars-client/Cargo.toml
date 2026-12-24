@@ -2,11 +2,14 @@
 name = "netwars-client"
 version = "0.0.0"
 edition = "2021"
+default-run = "netwars-client"
 
 [dependencies]
-netwars-kernel = { path = "../netwars-kernel" }
-netwars-core = { path = "../netwars-core" }
-macroquad = { version = "0.4.16", optional = true }
+netwars-ir = { path = "../netwars-ir" }
+netwars-recording = { path = "../netwars-recording" }
+netwars-spatial = { path = "../netwars-spatial" }
+sha2 = "0.10"
+macroquad = { version = "0.4.16", optional = true, features = ["audio"] }
 
 [features]
 default = []
@@ -16,3 +19,47 @@ gui = ["dep:macroquad"]
 name = "netwars-client"
 path = "src/main.rs"
 required-features = ["gui"]
+
+[[bin]]
+name = "netwars-match"
+path = "src/bin/netwars-match.rs"
+
+[[example]]
+name = "mission_gpu_smoke"
+required-features = ["gui"]
+
+[[example]]
+name = "distant_marker_gpu_smoke"
+required-features = ["gui"]
+
+[[example]]
+name = "star_pixels_gpu_smoke"
+required-features = ["gui"]
+
+[[example]]
+name = "projectile_raster_gpu_smoke"
+required-features = ["gui"]
+
+[[example]]
+name = "polygon_raster_gpu_diagnostic"
+required-features = ["gui"]
+
+[[example]]
+name = "line_raster_gpu_smoke"
+required-features = ["gui"]
+
+[[example]]
+name = "mission_world_frame_trace"
+required-features = ["gui"]
+
+[[example]]
+name = "interstage_frame_trace"
+required-features = ["gui"]
+
+[[example]]
+name = "postgame_frame_trace"
+required-features = ["gui"]
+
+[dev-dependencies]
+tempfile = "3"
+hound = "3.5.1"

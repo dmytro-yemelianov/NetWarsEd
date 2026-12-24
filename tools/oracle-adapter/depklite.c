@@ -22,7 +22,7 @@
 bool vflag=false;
 
 // Just like fprintf to stderr, but conditional on vflag.
-void verbose(char *fmt, ...)
+void verbose(const char *fmt, ...)
 {
 	if (vflag)
 	{
@@ -493,7 +493,7 @@ int main(int argc, char **argv) {
 			 {0,         0,                 0,  0 }
 			};
 		
-		char c = getopt_long(argc, argv, "o:dhv::",
+		int c = getopt_long(argc, argv, "o:dhv::",
 												 long_options, &option_index);
 		if (c == -1)
 			break;

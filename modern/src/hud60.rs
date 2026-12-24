@@ -376,7 +376,7 @@ pub fn render_help_modal(buffer: &mut RenderBuffer) {
         ("F11", "Toggle Fullscreen Mode"),
         ("ESC / F2", "Pause Tactical Simulation"),
         ("R", "Restart Mission / Training Range"),
-        ("CTRL+Q", "Emergency Abort / Quit"),
+        ("CMD/SUPER+Q", "Emergency Abort / Quit"),
     ] {
         buffer.add_text(
             format!("{k:<12} {d}"),

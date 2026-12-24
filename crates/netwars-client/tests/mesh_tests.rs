@@ -6,12 +6,26 @@ fn all_predefined_meshes_have_valid_edge_references() {
     let meshes = vec![interceptor(), scout(), satellite(), projectile()];
 
     for mesh in meshes {
-        assert!(!mesh.vertices.is_empty(), "Mesh {} has no vertices", mesh.name);
+        assert!(
+            !mesh.vertices.is_empty(),
+            "Mesh {} has no vertices",
+            mesh.name
+        );
         assert!(!mesh.edges.is_empty(), "Mesh {} has no edges", mesh.name);
 
         for &(i, j) in &mesh.edges {
-            assert!(i < mesh.vertices.len(), "Vertex index {} out of range in {}", i, mesh.name);
-            assert!(j < mesh.vertices.len(), "Vertex index {} out of range in {}", j, mesh.name);
+            assert!(
+                i < mesh.vertices.len(),
+                "Vertex index {} out of range in {}",
+                i,
+                mesh.name
+            );
+            assert!(
+                j < mesh.vertices.len(),
+                "Vertex index {} out of range in {}",
+                j,
+                mesh.name
+            );
             assert_ne!(i, j, "Degenerate edge in {}", mesh.name);
         }
     }
@@ -36,10 +50,7 @@ fn mesh_transform_preserves_edge_lengths_under_rotation() {
         let rel_diff = (len1_sq - len2_sq).abs() / len1_sq;
         assert!(
             rel_diff < 1e-4,
-            "Edge length altered by rigid body transformation: {} vs {}, rel_diff: {}",
-            len1_sq,
-            len2_sq,
-            rel_diff
+            "Edge length altered by rigid body transformation: {len1_sq} vs {len2_sq}, rel_diff: {rel_diff}"
         );
     }
 }
