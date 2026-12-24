@@ -9,7 +9,7 @@ exclude = ["reference", "reference/crates/*"]
 
 [workspace.package]
 edition = "2021"
-license = "NONE"
+license = "MIT"
 publish = false
 
 [dependencies]
