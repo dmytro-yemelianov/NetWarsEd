@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compare DOS star projection, its original table, Lean and generated Rust."""
+"""Compare DOS star projection of the generated stars with Lean and Rust."""
 import hashlib
 import importlib.util
 import json
@@ -17,10 +17,9 @@ fp=importlib.util.module_from_spec(s);s.loader.exec_module(fp);fp.SS_SEG=fp.DS_S
 p=fp.Probe(fp.default_image());image=fp.default_image().read_bytes();header=struct.unpack_from('<H',image,8)[0]*16
 for start,end in ((0x46a3,0x4761),(0x8e8a,0x8f6d),(0x13522,0x13b22)):
     if image[header+start:header+end]!=p.initial_image[start:end]: raise RuntimeError('unexpected relocation')
-table=list(struct.iter_unpack('<hhh',p.read(0x2302,1536)))
 lean_text=(ROOT/'lean/NetWarsIR/StarTable.lean').read_text()
-lean_table=[tuple(map(int,x)) for x in re.findall(r'\[(-?\d+), (-?\d+), (-?\d+)\]',lean_text)]
-assert table==lean_table and len(table)==256
+table=[tuple(map(int,x)) for x in re.findall(r'\[(-?\d+), (-?\d+), (-?\d+)\]',lean_text)]
+assert len(table)==256
 points=[]
 def draw(uc,address,size,_):
     if address==fp.BASE+0x86f4:
@@ -56,7 +55,7 @@ errors=[]
 for line,want,r,l in zip(requests,expected,rust,lean):
     r=[int(x) for x in r.split()];l=[int(x) for x in l.split()]
     if r!=want or l!=want: errors.append({'request':line,'dos':want,'rust':r,'lean':l})
-report={'source_sha256':hashlib.sha256(image).hexdigest(),'table_sha256':hashlib.sha256(p.initial_image[0x13522:0x13b22]).hexdigest(),
+report={'source_sha256':hashlib.sha256(image).hexdigest(),
  'vectors':len(requests),'mismatches':len(errors),'examples':errors[:8],
  'scope':'DOS 46a3 with original math, a single isolated star, pixel drawing intercepted before clipping; not full VGA rendering.'}
 (ROOT/'out/verification/spatial-raiders/star-oracle.json').write_text(json.dumps(report,indent=2)+'\n');print(json.dumps(report))

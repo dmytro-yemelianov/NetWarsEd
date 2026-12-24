@@ -11,7 +11,7 @@ objects, hostile shots and pickup. It draws the fixed-direction star backdrop
 through `0x146a3` and consumes a depth-sorted drawing queue through `0x10f8a`
 (REA `ev_013f2d1fce9bd7220d597759f84859b1a62d7d8e84a2b0853c53ea51eb599fc0`).
 The stars are directional rather than fixed world-position geometry; their
-projection and local-table comparison are documented in
+projection comparison is documented in
 [starfield](starfield-rea-2026-10-28.md).
 
 The resolved direct callers of the queue insertion routine `0x10edc` are:

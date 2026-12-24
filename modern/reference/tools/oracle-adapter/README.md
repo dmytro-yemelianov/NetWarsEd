@@ -79,8 +79,8 @@ unpacked analysis MZ. They do not launch DOSBox or establish full-game timing:
   scheduling with original reset, ISR and wait instructions under controlled
   simulated interrupt times; neither check measures actual wall-clock behavior.
 - [Star backdrop](../../spec/static/starfield-rea-2026-10-28.md):
-  `check_starfield.py` compares the original table and projection with Lean and
-  Rust while intercepting DOS pixel drawing before clipping.
+  `check_starfield.py` runs the original projection on the generated stars and
+  compares it with Lean and Rust, intercepting DOS pixel drawing before clipping.
 - [Mission reticle](../../spec/static/world-scene-rea-2026-10-28.md):
   `check_reticle.py` records original HUD line calls for both lock states;
   Rust tests compare the retained coordinates and colors without VGA emulation.
@@ -133,7 +133,7 @@ unpacked analysis MZ. They do not launch DOSBox or establish full-game timing:
   checks the five actual GPU pixels at 640×350.
 - [Star pixels](../../spec/static/starfield-rea-2026-10-28.md):
   `check_star_pixels.py` compares original `86f4` clipping and complete `46a3`
-  starfields with Lean and Rust; build `probe` and `star_pixels_probe` first.
+  starfields, drawn from the generated stars, with Lean and Rust; build `probe` and `star_pixels_probe` first.
   `cargo run -p netwars-client --features gui --example star_pixels_gpu_smoke`
   checks actual 640×350 GPU pixels including both screen edges.
 - [Projectile rasterization](../../spec/static/world-scene-rea-2026-10-28.md):
