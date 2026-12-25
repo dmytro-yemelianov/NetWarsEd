@@ -41,6 +41,8 @@ impl From<netwars_recording::Error> for EngineError {
 }
 
 pub const TICK_DURATION_SECS: f32 = 0.010; // 100 Hz (10 ms per tick)
+/// Longest stall simulated in one frame; older whole ticks are dropped.
+pub const MAX_CATCH_UP_TICKS: usize = 25;
 
 pub struct GameEngine {
     pub state: GameState,
@@ -56,6 +58,8 @@ pub struct GameEngine {
     pub recent_events: Vec<Event>,
     pub recent_cues: Vec<crate::effects::Cue>,
     recording: Option<Recorder>,
+    /// A recording that reached its format limit; the match continues without it.
+    full_recording: Option<Replay>,
 }
 
 impl GameEngine {
@@ -104,6 +108,29 @@ impl GameEngine {
             recent_events: Vec::new(),
             recent_cues: Vec::new(),
             recording: None,
+            full_recording: None,
+        }
+    }
+
+    /// Records an action, or returns `None` when there is no recording to extend.
+    /// Reaching the format limit ends the recording but not the match.
+    fn record(&mut self, action: Action) -> Result<Option<Outcome>, EngineError> {
+        let Some(recorder) = self.recording.as_mut() else {
+            return Ok(None);
+        };
+        if recorder.state() != &self.state {
+            return Err(netwars_recording::Error::RecordingStateMismatch.into());
+        }
+        match recorder.apply(action) {
+            Ok(outcome) => {
+                self.state = *recorder.state();
+                Ok(Some(outcome))
+            }
+            Err(netwars_recording::Error::Limit(_)) => {
+                self.full_recording = self.stop_recording();
+                Ok(None)
+            }
+            Err(error) => Err(error.into()),
         }
     }
 
@@ -113,11 +140,15 @@ impl GameEngine {
             return Err(EngineError::InvalidDeltaTime);
         }
         self.accumulator += dt;
+        let longest = MAX_CATCH_UP_TICKS as f32 * TICK_DURATION_SECS;
+        if self.accumulator > longest {
+            self.accumulator = longest + self.accumulator % TICK_DURATION_SECS;
+        }
         let mut steps_run = 0;
         self.recent_events.clear();
         self.recent_cues.clear();
 
-        while self.accumulator >= TICK_DURATION_SECS {
+        while self.accumulator >= TICK_DURATION_SECS && steps_run < MAX_CATCH_UP_TICKS {
             let mut joint = JointInput::default();
 
             // Player input
@@ -132,12 +163,7 @@ impl GameEngine {
                 }
             }
 
-            if let Some(recorder) = self.recording.as_mut() {
-                if recorder.state() != &self.state {
-                    return Err(netwars_recording::Error::RecordingStateMismatch.into());
-                }
-                let outcome = recorder.apply(Action::Step(joint))?;
-                self.state = *recorder.state();
+            if let Some(outcome) = self.record(Action::Step(joint))? {
                 match outcome {
                     Outcome::Step(events) => {
                         crate::effects::capture(&self.state, &events, &mut self.recent_cues);
@@ -199,19 +225,15 @@ impl GameEngine {
         let zoom = self.hud.zoom;
         let mut fresh = Self::new_with_rules(self.ruleset, self.player_slot, &slots);
         fresh.hud.zoom = zoom;
-        if let Some(recorder) = self.recording.as_mut() {
-            if recorder.state() != &self.state {
-                return Err(netwars_recording::Error::RecordingStateMismatch.into());
-            }
-            recorder.apply(Action::Reset(Box::new(fresh.state)))?;
-            fresh.recording = self.recording.take();
-        }
+        self.record(Action::Reset(Box::new(fresh.state)))?;
+        fresh.recording = self.recording.take();
+        fresh.full_recording = self.full_recording.take();
         *self = fresh;
         Ok(())
     }
 
     pub fn start_recording(&mut self) -> Result<(), EngineError> {
-        if self.recording.is_some() {
+        if self.recording().is_some() {
             return Err(netwars_recording::Error::Format("already recording").into());
         }
         self.recording = Some(Recorder::with_rules(self.ruleset, self.state)?);
@@ -219,10 +241,20 @@ impl GameEngine {
     }
 
     pub fn recording(&self) -> Option<&Replay> {
-        self.recording.as_ref().map(Recorder::replay)
+        self.recording
+            .as_ref()
+            .map(Recorder::replay)
+            .or(self.full_recording.as_ref())
+    }
+    /// Whether the recording ended at its format limit while the match went on.
+    pub fn recording_full(&self) -> bool {
+        self.full_recording.is_some()
     }
     pub fn stop_recording(&mut self) -> Option<Replay> {
-        self.recording.take().map(Recorder::finish)
+        self.recording
+            .take()
+            .map(Recorder::finish)
+            .or_else(|| self.full_recording.take())
     }
 
     pub fn restore(&mut self, state: GameState) -> Result<(), EngineError> {
@@ -248,18 +280,12 @@ impl GameEngine {
     ) -> Result<(), EngineError> {
         let netwars_recording::Checkpoint { ruleset, state } = checkpoint;
         netwars_recording::validate_state_for(ruleset, &state)?;
-        if let Some(recorder) = self.recording.as_mut() {
-            if ruleset != self.ruleset {
-                return Err(netwars_recording::Error::Format(
-                    "cannot change rules during a recording",
-                )
-                .into());
-            }
-            if recorder.state() != &self.state {
-                return Err(netwars_recording::Error::RecordingStateMismatch.into());
-            }
-            recorder.apply(Action::Reset(Box::new(state)))?;
+        if self.recording.is_some() && ruleset != self.ruleset {
+            return Err(
+                netwars_recording::Error::Format("cannot change rules during a recording").into(),
+            );
         }
+        self.record(Action::Reset(Box::new(state)))?;
         self.state = state;
         self.ruleset = ruleset;
         self.accumulator = 0.0;
