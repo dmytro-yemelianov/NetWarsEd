@@ -281,7 +281,7 @@ impl ApplicationHandler for App {
                 self.input.end_frame();
                 let submit_start = self.profile.as_ref().map(|_| Instant::now());
                 if let Some(gpu) = &mut self.gpu {
-                    match gpu.render(&self.batch.vertices) {
+                    match gpu.render(&self.batch.vertices, self.game.sky) {
                         Ok(()) => {}
                         Err(wgpu::SurfaceError::Lost) => {
                             if let Err(error) = gpu.recover_surface() {

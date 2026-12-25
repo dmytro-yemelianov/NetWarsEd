@@ -136,10 +136,8 @@ impl Game {
 
         self.buffer.clear();
 
-        // 1. Celestial Skybox with 3-axis rotation (pitch, yaw, and roll)
-        let basis = session.world.flight.state.basis;
-        self.skybox
-            .render(&mut self.buffer, basis, self.elapsed_time as f32);
+        // 1. Sky behind the scene, using the same view
+        self.sky = Some(self.scene.view_rays(None));
 
         // 2. Practice environment geometry & targets
         let viewport = Viewport::new(

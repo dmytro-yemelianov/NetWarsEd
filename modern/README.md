@@ -18,6 +18,8 @@ The default visual mode draws model faces, projectiles, explosion fragments and
 stars as smooth geometry, with 4× MSAA when the adapter supports it. Models use
 fractional visual projection; the reticle and instrument lines use smooth GPU
 geometry. Bitmap text and some other HUD elements still use the original raster.
+The nebulae and galaxy behind them are a modern addition: a shader draws them along
+the same view rays as the stars, so the whole sky turns together.
 Visibility and ordering continue to follow the classic rules. For the
 original pixel rasterization with the same 60 Hz simulation, run:
 

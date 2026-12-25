@@ -66,9 +66,24 @@ pub fn draw_classic_star(x: i16, y: i16, index: i16, vp: &Viewport, buffer: &mut
     }
 }
 
+/// `project_star` without rounding to whole pixels, for stars it accepts.
+pub(super) fn smooth_star_offset(basis: Basis, star: Axis3) -> (f32, f32) {
+    let dot = |a: Axis3| {
+        f32::from(a.x) * f32::from(star.x)
+            + f32::from(a.y) * f32::from(star.y)
+            + f32::from(a.z) * f32::from(star.z)
+    };
+    let depth = dot(basis.forward);
+    (
+        dot(basis.right) * 512.0 / depth,
+        dot(basis.up) * 384.0 / depth,
+    )
+}
+
+/// The original pixel decides visibility and size; `offset` places the star.
 pub(super) fn draw_smooth_star(
-    x: i16,
-    y: i16,
+    (x, y): (i16, i16),
+    offset: (f32, f32),
     index: i16,
     vp: &Viewport,
     buffer: &mut RenderBuffer,
@@ -78,8 +93,8 @@ pub(super) fn draw_smooth_star(
         return;
     }
     let center = Point2D::new(
-        (320.5 + f32::from(x)) * vp.width / 640.0,
-        (175.5 + f32::from(y)) * vp.height / 350.0,
+        (320.0 + offset.0) * vp.width / 640.0,
+        (175.0 + offset.1) * vp.height / 350.0,
     );
     let radius = if mask & 2 != 0 { 0.85 } else { 0.55 };
     draw_ellipse(
