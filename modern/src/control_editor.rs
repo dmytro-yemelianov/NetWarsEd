@@ -3,7 +3,7 @@ use crate::{
     controls::{
         Control, Controls, Preset, Profile, Screen, Spots, MAX_RADIUS, MIN_RADIUS, PROFILES,
     },
-    hud60::{add_centered, add_frame, add_rect},
+    hud60::{add_centered, add_frame, add_rect, BUTTON, FRAME, PANEL, TITLE},
     properties::LOGICAL_WIDTH,
 };
 use netwars_client::draw::{Color, RenderBuffer};
@@ -37,8 +37,8 @@ pub struct Editor {
 
 type Area = (f32, f32, f32, f32);
 /// Low enough for two places that do not overlap, so every control can be reached.
-const PANEL: (f32, f32) = (440.0, 163.0);
-const TITLE: f32 = 16.0;
+const SIZE: (f32, f32) = (440.0, 163.0);
+const HEADER: f32 = 16.0;
 const ROW: f32 = 33.0;
 const GAP: f32 = 3.0;
 
@@ -47,8 +47,8 @@ fn contains(area: Area, point: (f32, f32)) -> bool {
 }
 
 fn panel(low: bool) -> Area {
-    let x = (LOGICAL_WIDTH - PANEL.0) / 2.0;
-    (x, if low { 167.0 } else { 2.0 }, PANEL.0, PANEL.1)
+    let x = (LOGICAL_WIDTH - SIZE.0) / 2.0;
+    (x, if low { 167.0 } else { 2.0 }, SIZE.0, SIZE.1)
 }
 
 impl Editor {
@@ -80,7 +80,7 @@ impl Editor {
         const NAMES: [&str; PROFILES] = ["PROFILE 1", "PROFILE 2", "PROFILE 3", "PROFILE 4"];
         let (x, y, w, _) = panel(self.low);
         let (x, w) = (x + GAP, w - GAP);
-        let row = |index: usize| y + TITLE + index as f32 * (ROW + GAP);
+        let row = |index: usize| y + HEADER + index as f32 * (ROW + GAP);
         let cell = |count: usize, index: usize, line: usize| {
             let step = w / count as f32;
             (x + index as f32 * step, row(line), step - GAP, ROW)
@@ -193,15 +193,15 @@ impl Editor {
         }
         let area = panel(self.low);
         let (x, y, w, h) = area;
-        add_rect(buffer, x, y, w, h, Color::rgba(0.02, 0.05, 0.10, 0.92));
-        add_frame(buffer, x, y, w, h, Color::CYAN);
+        add_rect(buffer, x, y, w, h, PANEL);
+        add_frame(buffer, x, y, w, h, FRAME);
         add_centered(
             buffer,
             "DRAG A CONTROL TO MOVE IT",
             x + w / 2.0,
             y + 13.0,
             8.0,
-            Color::CYAN,
+            TITLE,
         );
         let profile = self.controls.profiles[self.controls.active];
         for (action, (x, y, w, h), label) in self.buttons() {
@@ -210,13 +210,9 @@ impl Editor {
                 Action::Preset(preset) => profile == Profile::new(preset),
                 _ => false,
             };
-            let fill = if on {
-                Color::rgba(0.10, 0.42, 0.55, 1.0)
-            } else {
-                Color::rgba(0.06, 0.18, 0.32, 1.0)
-            };
+            let fill = if on { FRAME } else { BUTTON };
             add_rect(buffer, x, y, w, h, fill);
-            add_frame(buffer, x, y, w, h, Color::CYAN);
+            add_frame(buffer, x, y, w, h, FRAME);
             let color = match action {
                 Action::Save => Color::GREEN,
                 _ => Color::WHITE,
@@ -225,7 +221,7 @@ impl Editor {
         }
         let spot = profile.spots(screen)[self.selected];
         let normal = profile.preset.spots(screen)[self.selected].radius;
-        let middle = y + TITLE + 2.0 * (ROW + GAP) + ROW / 2.0;
+        let middle = y + HEADER + 2.0 * (ROW + GAP) + ROW / 2.0;
         let name = Control::ALL[self.selected].name();
         let size = format!("SIZE {:.0}%", spot.radius / normal * 100.0);
         add_centered(buffer, name, x + w / 2.0, middle - 2.0, 10.0, Color::YELLOW);
@@ -279,7 +275,7 @@ pub(crate) mod tests {
             let after = editor.controls.place(&screen);
             assert!((after[1].center.0 - (fire.0 - 30.0)).abs() < 0.01);
             assert!((after[1].center.1 - (fire.1 - 10.0)).abs() < 0.01);
-            for i in [0, 2, 3, 4, 5] {
+            for i in [0, 2, 3, 4] {
                 assert_eq!(after[i], before[i]);
             }
             editor.moved(&screen, 1, (-5_000.0, 5_000.0));

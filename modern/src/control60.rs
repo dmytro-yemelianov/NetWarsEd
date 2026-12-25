@@ -11,6 +11,9 @@ pub struct ControlRates60 {
 }
 
 impl ControlRates60 {
+    /// More than the throttle changes in one 60 Hz step, 8 units per DOS interval.
+    pub const THROTTLE_STEP: i32 = 3;
+
     pub fn from_flight(state: &Flight) -> Option<Self> {
         Some(Self {
             pitch: AxisRate60::from_dos_rate(state.pitch_rate),
@@ -39,6 +42,19 @@ impl ControlRates60 {
     /// Throttle in Q16 original units.
     pub fn throttle(&self) -> i64 {
         self.throttle.value()
+    }
+
+    /// Take exactly this throttle, if it is less than one step away.
+    pub fn settle_throttle(&mut self, throttle: i32) -> bool {
+        let near = (self.throttle.value() / 65536 - i64::from(throttle)).abs()
+            < i64::from(Self::THROTTLE_STEP);
+        match Throttle60::from_dos_throttle(throttle) {
+            Some(exact) if near => {
+                self.throttle = exact;
+                true
+            }
+            _ => false,
+        }
     }
 
     /// Roll in Q16 original units.

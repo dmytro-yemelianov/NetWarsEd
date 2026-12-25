@@ -1362,6 +1362,7 @@ use presentation_world::WorldRender;
 
 mod geometry;
 mod geometry_hud;
+mod geometry_instruments;
 mod geometry_models;
 mod geometry_primitives;
 mod geometry_text;
@@ -1371,6 +1372,7 @@ use geometry_hud::*;
 pub use geometry_hud::{
     mission_instrument_glyph_lines, mission_instrument_lines, mission_reticle_lines,
 };
+use geometry_instruments::*;
 use geometry_models::*;
 pub use geometry_models::{
     trace_classic_model_queue, trace_classic_model_queue_mode, trace_explosion_queue,

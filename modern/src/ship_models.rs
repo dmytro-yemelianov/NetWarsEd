@@ -4,6 +4,7 @@
 //! Generates deterministic 3D wireframe models for Fighters, Interceptors,
 //! Carriers, Raiders, and Asteroids with full 3-axis rotation and projection.
 
+use crate::hud60::{BUTTON, FRAME, PANEL, TITLE};
 use crate::properties::{LOGICAL_HEIGHT, LOGICAL_WIDTH};
 use netwars_client::draw::{Color, Point2D, RenderBuffer};
 
@@ -456,12 +457,8 @@ pub fn render_target_scanner(
     let h = 80.0;
 
     // Translucent dark scanner backing
-    crate::hud60::add_rect(buffer, x, y, w, h, Color::rgba(0.02, 0.06, 0.12, 0.85));
-    let border_color = if locked {
-        Color::YELLOW
-    } else {
-        Color::rgba(0.2, 0.6, 0.8, 0.6)
-    };
+    crate::hud60::add_rect(buffer, x, y, w, h, PANEL);
+    let border_color = if locked { Color::YELLOW } else { FRAME };
     crate::hud60::add_frame(buffer, x, y, w, h, border_color);
 
     // Scanner header
@@ -469,7 +466,7 @@ pub fn render_target_scanner(
         "TARGET SCANNER",
         Point2D::new(x + 6.0, y + 12.0),
         8.0,
-        Color::CYAN,
+        TITLE,
     );
 
     // Target info lines
@@ -494,7 +491,7 @@ pub fn render_target_scanner(
         format!("DIST: {distance:.0}"),
         Point2D::new(x + 6.0, y + 42.0),
         8.0,
-        Color::CYAN,
+        TITLE,
     );
 
     // Render 3D rotating preview inside scanner box
@@ -513,8 +510,8 @@ pub fn render_ship_showcase(buffer: &mut RenderBuffer, kind: ShipKind, seed: u32
     let h = 275.0;
 
     // Translucent dark background
-    crate::hud60::add_rect(buffer, x, y, w, h, Color::rgba(0.02, 0.05, 0.10, 0.95));
-    crate::hud60::add_frame(buffer, x, y, w, h, Color::CYAN);
+    crate::hud60::add_rect(buffer, x, y, w, h, PANEL);
+    crate::hud60::add_frame(buffer, x, y, w, h, FRAME);
     crate::hud60::add_frame(
         buffer,
         x + 3.0,
@@ -525,16 +522,9 @@ pub fn render_ship_showcase(buffer: &mut RenderBuffer, kind: ShipKind, seed: u32
     );
 
     // Header banner
-    crate::hud60::add_rect(
-        buffer,
-        x + 4.0,
-        y + 4.0,
-        w - 8.0,
-        24.0,
-        Color::rgba(0.08, 0.2, 0.35, 0.95),
-    );
+    crate::hud60::add_rect(buffer, x + 4.0, y + 4.0, w - 8.0, 24.0, BUTTON);
     let middle = x + w / 2.0;
-    crate::hud60::add_centered(buffer, "SHIP VIEWER", middle, y + 16.0, 10.0, Color::CYAN);
+    crate::hud60::add_centered(buffer, "SHIP VIEWER", middle, y + 16.0, 10.0, TITLE);
     crate::hud60::add_centered(
         buffer,
         "GENERATED WIREFRAME HULLS",
@@ -579,7 +569,7 @@ pub fn render_ship_showcase(buffer: &mut RenderBuffer, kind: ShipKind, seed: u32
         ),
         Point2D::new(left_x, iy),
         7.0,
-        Color::CYAN,
+        TITLE,
     );
 
     // Center large rotating 3D preview
@@ -590,14 +580,7 @@ pub fn render_ship_showcase(buffer: &mut RenderBuffer, kind: ShipKind, seed: u32
     render_hull(buffer, &hull, center, pitch, yaw, roll, 1.25, 0.0);
 
     // Bottom interactive navigation prompts
-    crate::hud60::add_rect(
-        buffer,
-        x + 4.0,
-        y + h - 22.0,
-        w - 8.0,
-        18.0,
-        Color::rgba(0.04, 0.14, 0.24, 0.9),
-    );
+    crate::hud60::add_rect(buffer, x + 4.0, y + h - 22.0, w - 8.0, 18.0, BUTTON);
     crate::hud60::add_centered(
         buffer,
         "LEFT/RIGHT CLASS   UP/DOWN SEED   R RANDOM   F4/ESC EXIT",

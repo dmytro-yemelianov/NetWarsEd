@@ -21,7 +21,9 @@ of the camera; on an iPad they are in the gaps between them.
 
 - **Stick:** put a thumb anywhere on its half of the screen and drag to steer.
 - **FIRE, MISSILE:** the missile button turns yellow when a target is locked.
-- **FAST, SLOW:** hold to change speed. The speed stays when you let go.
+- **Throttle lever:** drag it, or tap a position: S full speed, D half, N stop, R reverse. It
+  stays where you leave it, and the ship speeds up or slows down as fast as with the keys.
+  The bar in the slot is the real speed.
 - **II:** pause, with sound, the control editor and restart. Leaving the app also pauses the mission.
 - **Menus:** tap what you want. Initials have an on-screen letter pad.
 
@@ -34,7 +36,7 @@ Open **LAYOUT** in the title menu or **EDIT CONTROLS** in the pause menu.
 - Drag a control to move it. **SMALLER** and **LARGER** resize the yellow one. A red edge
   means that two controls overlap.
 - There are four profiles. Each starts as one of the presets: **STANDARD**, **LEFTY**
-  (stick on the right), **BIG**, and **4 FINGERS** (index fingers on speed and missiles).
+  (stick on the right), **BIG**, and **4 FINGERS** (index fingers on the lever and missiles).
   A preset button puts that preset into the current profile.
 - **SAVE** keeps all profiles and uses the current one; **CANCEL** drops the changes.
 

@@ -4,7 +4,7 @@ use crate::{
     input::Input,
     mission60::Mission60,
     practice60::Practice60,
-    touch::{MissileState, TouchScreen},
+    touch::{ShipStatus, TouchScreen},
     view::ViewRect,
 };
 use netwars_client::{
@@ -62,7 +62,7 @@ pub struct Game {
     wide: bool,
     /// How far the instruments move outwards in a wide view.
     spread: f32,
-    missile: MissileState,
+    status: ShipStatus,
 }
 
 /// The practice scene without its full-size status text; `hud60` draws that here.
@@ -149,7 +149,7 @@ impl Game {
             touch: false,
             wide: false,
             spread: 0.0,
-            missile: MissileState::default(),
+            status: ShipStatus::default(),
         }
     }
 
@@ -282,7 +282,7 @@ impl Game {
         if self.touch {
             let screen = input.touch.screen(self.touch_screen());
             crate::touch::reword_hints(&mut self.buffer);
-            crate::touch::render(&mut self.overlay, &input.touch, screen, self.missile);
+            crate::touch::render(&mut self.overlay, &input.touch, screen, self.status);
             if screen == TouchScreen::Title {
                 crate::touch::render_menu(&mut self.overlay, &input.touch, &self.menu);
             }

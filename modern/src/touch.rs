@@ -6,7 +6,7 @@
 use crate::{
     control_editor::{Editor, Outcome},
     controls::{Control, Controls, Insets, Placed, Screen},
-    hud60::{add_centered, add_frame, add_rect},
+    hud60::{add_centered, add_frame, add_rect, BUTTON, FRAME, PANEL, TITLE},
     input::Input,
     properties::{LOGICAL_HEIGHT, LOGICAL_PIXEL_WIDTH, LOGICAL_WIDTH},
 };
@@ -168,6 +168,36 @@ const PAD_DONE: Rect = Rect {
     h: 32.0,
 };
 
+/// Index of the throttle lever in `Control::ALL`.
+const LEVER: usize = 3;
+/// Lever positions like in an automatic car, in the original throttle units.
+const GATES: [(f32, &str); 4] = [(144.0, "S"), (72.0, "D"), (0.0, "N"), (-112.0, "R")];
+/// The lever snaps to a gate this close to it.
+const GATE_REACH: f32 = 12.0;
+
+/// The slot in which the lever moves: horizontal position, top and bottom.
+fn slot(lever: &Placed) -> (f32, f32, f32) {
+    let (w, h) = lever.half();
+    let (x, y) = lever.center;
+    (x + w * 0.3, y - h + 12.0, y + h - 12.0)
+}
+
+fn lever_y(lever: &Placed, throttle: f32) -> f32 {
+    let (_, top, bottom) = slot(lever);
+    let (high, low) = (GATES[0].0, GATES[3].0);
+    bottom - (throttle - low) / (high - low) * (bottom - top)
+}
+
+fn lever_throttle(lever: &Placed, y: f32) -> i32 {
+    let (_, top, bottom) = slot(lever);
+    let (high, low) = (GATES[0].0, GATES[3].0);
+    let value = (low + (bottom - y) / (bottom - top) * (high - low)).clamp(low, high);
+    let gate = GATES
+        .iter()
+        .find(|(gate, _)| (gate - value).abs() <= GATE_REACH);
+    gate.map_or(value, |(gate, _)| *gate).round() as i32
+}
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Grip {
     Stick {
@@ -176,6 +206,8 @@ enum Grip {
         /// Travel for full deflection, in rows.
         radius: f32,
     },
+    /// Holds the throttle lever, this far from its middle.
+    Throttle(f32),
     Key(KeyCode),
     /// Touched something without a held action, or started on another screen.
     Idle,
@@ -190,6 +222,8 @@ pub struct Touch {
     controls: Controls,
     editor: Option<Editor>,
     saved: bool,
+    /// Where the player left the throttle lever, until the mission ends.
+    throttle: Option<i32>,
 }
 
 impl Touch {
@@ -254,6 +288,18 @@ impl Touch {
         })
     }
 
+    /// The throttle that the lever asks for.
+    pub fn throttle(&self) -> Option<i32> {
+        self.throttle.filter(|_| self.active)
+    }
+
+    /// Whether to speed up or slow down towards the lever, as with the two keys. The
+    /// difference has to be at least `step`, one simulation step of the throttle.
+    pub fn speed_keys(&self, throttle: i32, step: i32) -> Option<(bool, bool)> {
+        let difference = self.throttle()? - throttle;
+        Some((difference >= step, difference <= -step))
+    }
+
     fn holds(&self, key: KeyCode) -> bool {
         self.fingers.iter().any(|(_, grip)| *grip == Grip::Key(key))
     }
@@ -316,6 +362,10 @@ pub fn set_screen(input: &mut Input, screen: TouchScreen) {
         return;
     }
     input.touch.screen = screen;
+    if matches!(screen, TouchScreen::Tap | TouchScreen::Title) {
+        // The next mission starts without speed.
+        input.touch.throttle = None;
+    }
     release_all(input);
 }
 
@@ -354,18 +404,24 @@ pub fn began(input: &mut Input, id: u64, point: (f32, f32), cursor: (f32, f32)) 
         }
         TouchScreen::Playing => {
             let placed = input.touch.placed();
-            // Fingers are wider than the drawn circles; the nearest button wins.
-            let button = placed
+            // Fingers are wider than the drawn controls; the nearest one wins.
+            let touched = placed[1..]
                 .iter()
-                .filter(|button| button.reach(point) <= 1.35)
-                .filter_map(|button| Some((button.control.key()?, button.reach(point))))
-                .min_by(|a, b| a.1.total_cmp(&b.1));
+                .filter(|control| control.reach(point) <= 1.35)
+                .min_by(|a, b| a.reach(point).total_cmp(&b.reach(point)));
             // Anywhere else in the stick's half of the screen steers.
             let middle = LOGICAL_WIDTH / 2.0;
             let steers = (point.0 < middle) == (placed[0].center.0 < middle);
-            if let Some((code, _)) = button {
+            if let Some(code) = touched.and_then(|control| control.control.key()) {
                 key(input, code, ElementState::Pressed);
                 Grip::Key(code)
+            } else if let Some(lever) = touched {
+                // Take the lever where it is, or move it to the finger.
+                let y = lever_y(lever, input.touch.throttle.unwrap_or(0) as f32);
+                let offset = Some(y - point.1).filter(|offset| offset.abs() <= 14.0);
+                let offset = offset.unwrap_or(0.0);
+                input.touch.throttle = Some(lever_throttle(lever, point.1 + offset));
+                Grip::Throttle(offset)
             } else if steers && input.touch.deflection().is_none() {
                 Grip::Stick {
                     origin: point,
@@ -434,9 +490,15 @@ pub fn moved(input: &mut Input, id: u64, point: (f32, f32)) {
         editor.moved(&input.touch.window, id, point);
         return;
     }
-    for (finger, grip) in &mut input.touch.fingers {
-        if let (true, Grip::Stick { now, .. }) = (*finger == id, grip) {
-            *now = point;
+    let lever = input.touch.placed()[LEVER];
+    let touch = &mut input.touch;
+    for (_, grip) in touch.fingers.iter_mut().filter(|(finger, _)| *finger == id) {
+        match grip {
+            Grip::Stick { now, .. } => *now = point,
+            Grip::Throttle(offset) => {
+                touch.throttle = Some(lever_throttle(&lever, point.1 + *offset));
+            }
+            Grip::Key(_) | Grip::Idle => {}
         }
     }
     sync_arrows(input);
@@ -456,30 +518,54 @@ pub fn ended(input: &mut Input, id: u64) {
     }
 }
 
-/// Weapon state shown on the missile button.
+/// Ship state shown on the missile button and the throttle lever.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct MissileState {
+pub struct ShipStatus {
     pub ammo: i16,
     pub locked: bool,
+    pub throttle: i32,
 }
 
-/// Circle that looks round on the display.
-fn add_round(buffer: &mut RenderBuffer, center: (f32, f32), radius: f32, fill: Color, edge: Color) {
-    const SIDES: usize = 40;
-    let points: Vec<_> = (0..SIDES)
-        .map(|side| {
-            let (sin, cos) = (side as f32 * std::f32::consts::TAU / SIDES as f32).sin_cos();
-            Point2D::new(
-                center.0 + cos * radius / LOGICAL_PIXEL_WIDTH,
-                center.1 + sin * radius,
-            )
-        })
-        .collect();
-    buffer.add_polygon(points.clone(), fill);
-    for side in 0..SIDES {
-        buffer.add_line(points[side], points[(side + 1) % SIDES], edge, 1.0);
+/// The outline of a control: a rectangle with cut corners.
+fn outline(center: (f32, f32), half: (f32, f32), inset: f32) -> [Point2D; 8] {
+    let (w, h) = (half.0 - inset / LOGICAL_PIXEL_WIDTH, half.1 - inset);
+    let cut = (half.1.min(half.0 * LOGICAL_PIXEL_WIDTH) * 0.3 - inset * 0.4).max(1.0);
+    let (cx, cy) = (w - cut / LOGICAL_PIXEL_WIDTH, h - cut);
+    [
+        (-cx, -h),
+        (cx, -h),
+        (w, -cy),
+        (w, cy),
+        (cx, h),
+        (-cx, h),
+        (-w, cy),
+        (-w, -cy),
+    ]
+    .map(|(x, y)| Point2D::new(center.0 + x, center.1 + y))
+}
+
+fn add_outline(buffer: &mut RenderBuffer, points: &[Point2D], color: Color) {
+    for index in 0..points.len() {
+        let next = points[(index + 1) % points.len()];
+        buffer.add_line(points[index], next, color, 1.0);
     }
 }
+
+/// Backing and double frame in the style of the cockpit instruments.
+fn add_plate(buffer: &mut RenderBuffer, control: &Placed, fill: Color, edge: Color) {
+    let (center, half) = (control.center, control.half());
+    buffer.add_polygon(outline(center, half, 0.0).to_vec(), fill);
+    add_outline(buffer, &outline(center, half, 0.0), edge);
+    add_outline(buffer, &outline(center, half, 3.0), with_alpha(edge, 0.4));
+}
+
+/// Dark enough to read a control over a bright object.
+const PLATE: Color = Color {
+    r: 0.08,
+    g: 0.0,
+    b: 0.0,
+    a: 0.55,
+};
 
 fn with_alpha(color: Color, alpha: f32) -> Color {
     Color::rgba(color.r, color.g, color.b, alpha)
@@ -499,15 +585,10 @@ pub fn reword_hints(buffer: &mut RenderBuffer) {
 }
 
 /// Draw the controls for the current screen on top of the frame.
-pub fn render(
-    buffer: &mut RenderBuffer,
-    touch: &Touch,
-    screen: TouchScreen,
-    missile: MissileState,
-) {
+pub fn render(buffer: &mut RenderBuffer, touch: &Touch, screen: TouchScreen, status: ShipStatus) {
     match screen {
         TouchScreen::Tap | TouchScreen::Title => {}
-        TouchScreen::Playing => render_controls(buffer, touch, missile),
+        TouchScreen::Playing => render_controls(buffer, touch, status),
         TouchScreen::Editor => {
             let (left, right) = touch.window.edges;
             // Enough of the game stays visible to see what the controls would cover.
@@ -520,29 +601,15 @@ pub fn render(
                 3.0 * LOGICAL_HEIGHT,
                 shade,
             );
-            render_controls(buffer, touch, missile);
+            render_controls(buffer, touch, status);
             if let Some(editor) = &touch.editor {
                 editor.render(buffer, &touch.window);
             }
         }
         TouchScreen::Paused => {
-            add_rect(
-                buffer,
-                164.0,
-                70.0,
-                312.0,
-                208.0,
-                Color::rgba(0.02, 0.05, 0.10, 0.9),
-            );
-            add_frame(buffer, 164.0, 70.0, 312.0, 208.0, Color::CYAN);
-            add_centered(
-                buffer,
-                "PAUSED",
-                LOGICAL_WIDTH / 2.0,
-                95.0,
-                12.0,
-                Color::CYAN,
-            );
+            add_rect(buffer, 164.0, 70.0, 312.0, 208.0, PANEL);
+            add_frame(buffer, 164.0, 70.0, 312.0, 208.0, FRAME);
+            add_centered(buffer, "PAUSED", LOGICAL_WIDTH / 2.0, 95.0, 12.0, TITLE);
             for button in &PAUSE {
                 add_button(buffer, button, Color::WHITE);
             }
@@ -555,7 +622,7 @@ pub fn render(
                 PAD.1,
                 PAD.2 * 9.0,
                 PAD.3 * 3.0,
-                Color::rgba(0.02, 0.05, 0.10, 1.0),
+                with_alpha(PANEL, 1.0),
             );
             for (index, letter) in PAD_KEYS.iter().enumerate() {
                 let x = PAD.0 + (index % 9) as f32 * PAD.2;
@@ -564,14 +631,7 @@ pub fn render(
                     b'<' => "DEL",
                     _ => std::str::from_utf8(std::slice::from_ref(letter)).unwrap_or(""),
                 };
-                add_frame(
-                    buffer,
-                    x + 2.0,
-                    y + 2.0,
-                    PAD.2 - 4.0,
-                    PAD.3 - 4.0,
-                    with_alpha(Color::CYAN, 0.6),
-                );
+                add_frame(buffer, x + 2.0, y + 2.0, PAD.2 - 4.0, PAD.3 - 4.0, FRAME);
                 add_centered(
                     buffer,
                     label,
@@ -586,79 +646,168 @@ pub fn render(
     }
 }
 
-/// Draw the stick and the buttons where the active profile has them.
-fn render_controls(buffer: &mut RenderBuffer, touch: &Touch, missile: MissileState) {
-    for (index, button) in touch.placed().into_iter().enumerate() {
-        let mark = touch
-            .editor
-            .as_ref()
-            .and_then(|editor| editor.mark(&touch.window, index));
-        let Some(key) = button.control.key() else {
-            let origin = touch
-                .fingers
-                .iter()
-                .find_map(|(_, grip)| match grip {
-                    Grip::Stick { origin, .. } => Some(*origin),
-                    _ => None,
-                })
-                .unwrap_or(button.center);
-            let (x, y) = touch.deflection().unwrap_or_default();
-            let knob = (
-                origin.0 + x * button.radius / LOGICAL_PIXEL_WIDTH,
-                origin.1 + y * button.radius,
-            );
-            let edge = mark.unwrap_or(with_alpha(Color::CYAN, 0.45));
-            let fill = with_alpha(Color::CYAN, 0.06);
-            add_round(buffer, origin, button.radius, fill, edge);
-            add_round(
-                buffer,
-                knob,
-                button.radius * 0.36,
-                with_alpha(Color::CYAN, 0.3),
-                with_alpha(Color::CYAN, 0.7),
-            );
-            continue;
-        };
-        let color = match button.control {
-            Control::Fire => Color::RED,
-            Control::Missile if touch.editor.is_some() => Color::WHITE,
-            Control::Missile if missile.ammo <= 0 => Color::DIM_GRAY,
-            Control::Missile if missile.locked => Color::YELLOW,
-            Control::Missile => Color::WHITE,
-            _ => Color::CYAN,
-        };
-        let fill = with_alpha(color, if touch.holds(key) { 0.45 } else { 0.12 });
-        let edge = mark.unwrap_or(with_alpha(color, 0.7));
-        add_round(buffer, button.center, button.radius, fill, edge);
-        let (x, y) = button.center;
-        // Text of at least four letters' width fits inside the circle.
-        let text = |label: &str| (1.9 * button.radius / label.len().max(4) as f32).min(10.0);
-        if button.control == Control::Missile {
-            let status = if missile.ammo <= 0 {
-                "EMPTY"
-            } else if missile.locked {
-                "LOCKED"
-            } else {
-                "NO LOCK"
-            };
-            let size = text("MISSILE");
-            add_centered(buffer, "MISSILE", x, y - 1.0, size, color);
-            add_centered(buffer, status, x, y + size + 3.0, size, color);
-        } else {
-            let label = match button.control {
-                Control::Pause => "II",
-                control => control.name(),
-            };
-            let size = text(label);
-            add_centered(buffer, label, x, y + size / 2.0, size, color);
+/// Draw the controls where the active profile has them.
+fn render_controls(buffer: &mut RenderBuffer, touch: &Touch, status: ShipStatus) {
+    for (index, control) in touch.placed().into_iter().enumerate() {
+        let editor = touch.editor.as_ref();
+        let mark = editor.and_then(|editor| editor.mark(&touch.window, index));
+        match control.control {
+            Control::Stick => render_stick(buffer, touch, control, mark),
+            Control::Throttle => render_lever(buffer, touch, &control, mark, status.throttle),
+            _ => render_button(buffer, touch, &control, mark, status),
         }
     }
 }
 
+/// A gate with the lines of the reticle; the diamond follows the thumb.
+fn render_stick(buffer: &mut RenderBuffer, touch: &Touch, rest: Placed, mark: Option<Color>) {
+    let origin = touch.fingers.iter().find_map(|(_, grip)| match grip {
+        Grip::Stick { origin, .. } => Some(*origin),
+        _ => None,
+    });
+    let stick = Placed {
+        center: origin.unwrap_or(rest.center),
+        ..rest
+    };
+    add_plate(buffer, &stick, PLATE, mark.unwrap_or(FRAME));
+    let ((cx, cy), (w, h)) = (stick.center, stick.half());
+    let at = |x: f32, y: f32| Point2D::new(cx + x * w, cy + y * h);
+    for (x, y) in [(1.0, 0.0), (-1.0, 0.0), (0.0, 1.0), (0.0, -1.0)] {
+        buffer.add_line(at(x * 0.38, y * 0.38), at(x * 0.84, y * 0.84), FRAME, 1.0);
+        // A short bar at half of the travel.
+        let (a, b) = (0.6, 0.07);
+        buffer.add_line(
+            at(x * a + y * b, y * a + x * b),
+            at(x * a - y * b, y * a - x * b),
+            FRAME,
+            1.0,
+        );
+    }
+    let (x, y) = touch.deflection().unwrap_or_default();
+    let color = if origin.is_some() {
+        buffer.add_line(at(0.0, 0.0), at(x, y), Color::GREEN, 1.0);
+        Color::GREEN
+    } else {
+        TITLE
+    };
+    for (size, alpha) in [(0.24, 0.35), (0.09, 1.0)] {
+        let diamond = [
+            at(x, y - size),
+            at(x + size, y),
+            at(x, y + size),
+            at(x - size, y),
+        ];
+        buffer.add_polygon(diamond.to_vec(), with_alpha(color, alpha));
+        add_outline(buffer, &diamond, color);
+    }
+}
+
+/// The throttle lever in its slot, with the real speed as a bar behind it.
+fn render_lever(
+    buffer: &mut RenderBuffer,
+    touch: &Touch,
+    lever: &Placed,
+    mark: Option<Color>,
+    speed: i32,
+) {
+    add_plate(buffer, lever, PLATE, mark.unwrap_or(FRAME));
+    let (w, _) = lever.half();
+    let (x, top, bottom) = slot(lever);
+    let set = touch.throttle().unwrap_or(speed) as f32;
+    let (now, zero) = (lever_y(lever, speed as f32), lever_y(lever, 0.0));
+    add_rect(buffer, x - 3.0, top, 6.0, bottom - top, Color::BLACK);
+    let color = if speed < 0 {
+        Color::YELLOW
+    } else {
+        Color::GREEN
+    };
+    add_rect(
+        buffer,
+        x - 3.0,
+        now.min(zero),
+        6.0,
+        (now - zero).abs(),
+        color,
+    );
+    add_frame(buffer, x - 3.0, top, 6.0, bottom - top, FRAME);
+    let size = (w * 0.5).min(10.0);
+    for (gate, label) in GATES {
+        let y = lever_y(lever, gate);
+        buffer.add_line(
+            Point2D::new(x - w * 0.42, y),
+            Point2D::new(x - 3.0, y),
+            FRAME,
+            1.0,
+        );
+        let color = if (set - gate).abs() < 1.0 {
+            Color::YELLOW
+        } else {
+            TITLE
+        };
+        add_centered(buffer, label, x - w * 0.8, y + size / 2.0, size, color);
+    }
+    let held = touch
+        .fingers
+        .iter()
+        .any(|(_, grip)| matches!(grip, Grip::Throttle(_)));
+    let (y, half) = (lever_y(lever, set), w * 0.42);
+    let fill = if held { FRAME } else { BUTTON };
+    add_rect(buffer, x - half, y - 6.0, half * 2.0, 12.0, fill);
+    add_frame(buffer, x - half, y - 6.0, half * 2.0, 12.0, Color::WHITE);
+    buffer.add_line(
+        Point2D::new(x - half + 3.0, y),
+        Point2D::new(x + half - 3.0, y),
+        Color::WHITE,
+        1.0,
+    );
+}
+
+fn render_button(
+    buffer: &mut RenderBuffer,
+    touch: &Touch,
+    button: &Placed,
+    mark: Option<Color>,
+    status: ShipStatus,
+) {
+    let held = button.control.key().is_some_and(|key| touch.holds(key));
+    let missile = button.control == Control::Missile;
+    let (color, edge) = match button.control {
+        Control::Missile if touch.editor.is_some() => (TITLE, FRAME),
+        Control::Missile if status.ammo <= 0 => (Color::DIM_GRAY, Color::DIM_GRAY),
+        Control::Missile if status.locked => (Color::YELLOW, Color::YELLOW),
+        _ => (TITLE, FRAME),
+    };
+    let fill = if held { FRAME } else { PLATE };
+    let color = if held { Color::WHITE } else { color };
+    add_plate(buffer, button, fill, mark.unwrap_or(edge));
+    let ((x, y), (w, h)) = (button.center, button.half());
+    let text = |label: &str| ((w * 2.0 - 12.0) / label.len() as f32).min(10.0);
+    if missile {
+        let state = if status.ammo <= 0 {
+            "EMPTY"
+        } else if status.locked {
+            "LOCKED"
+        } else {
+            "NO LOCK"
+        };
+        let size = text("MISSILE");
+        add_centered(buffer, "MISSILE", x, y - 1.0, size, color);
+        add_centered(buffer, state, x, y + size + 3.0, size, color);
+    } else if button.control == Control::Pause {
+        for side in [-0.32, 0.12] {
+            add_rect(buffer, x + side * w, y - h * 0.4, w * 0.2, h * 0.8, color);
+        }
+    } else {
+        let label = button.control.name();
+        let size = text(label);
+        add_centered(buffer, label, x, y + size / 2.0, size, color);
+    }
+}
+
 fn add_button(buffer: &mut RenderBuffer, button: &Rect, color: Color) {
-    let fill = Color::rgba(0.06, 0.18, 0.32, 0.95);
+    let fill = BUTTON;
     add_rect(buffer, button.x, button.y, button.w, button.h, fill);
-    add_frame(buffer, button.x, button.y, button.w, button.h, Color::CYAN);
+    add_frame(buffer, button.x, button.y, button.w, button.h, FRAME);
     add_centered(
         buffer,
         button.label,
@@ -785,8 +934,10 @@ mod tests {
         down(&mut input, 1, (150.0, 250.0));
         moved(&mut input, 1, (210.0, 250.0));
         down(&mut input, 2, flight(KeyCode::Space));
-        down(&mut input, 3, flight(KeyCode::ShiftLeft));
-        assert!(input.is_held(KeyCode::Space) && input.is_held(KeyCode::ShiftLeft));
+        let lever = input.touch.placed()[LEVER];
+        down(&mut input, 3, (lever.center.0, lever_y(&lever, 144.0)));
+        assert!(input.is_held(KeyCode::Space));
+        assert_eq!(input.touch.throttle(), Some(144));
         for _ in 0..30 {
             draw(&mut game, &mut input);
         }
@@ -798,7 +949,70 @@ mod tests {
         );
         assert!(mission.combat.player.flight.state.throttle > before.throttle);
         ended(&mut input, 2);
-        assert!(!input.is_held(KeyCode::Space) && input.is_held(KeyCode::ShiftLeft));
+        assert!(!input.is_held(KeyCode::Space));
+    }
+
+    #[test]
+    fn the_ship_takes_the_speed_of_the_lever_and_keeps_it() {
+        let (mut game, mut input) = playing();
+        let lever = input.touch.placed()[LEVER];
+        let speed = |game: &Game| {
+            game.mission60_state()
+                .unwrap()
+                .combat
+                .player
+                .flight
+                .state
+                .throttle
+        };
+        let mut id = 10;
+        for (target, frames) in [(144, 110), (72, 60), (33, 40), (0, 40), (-112, 80), (0, 80)] {
+            id += 1;
+            // Drag the lever from where it is, then let go.
+            let from = lever_y(&lever, input.touch.throttle.unwrap_or(0) as f32);
+            down(&mut input, id, (lever.center.0, from + 3.0));
+            moved(
+                &mut input,
+                id,
+                (lever.center.0, lever_y(&lever, target as f32) + 3.0),
+            );
+            ended(&mut input, id);
+            assert!((input.touch.throttle().unwrap() - target).abs() <= 1);
+            let before = speed(&game);
+            draw(&mut game, &mut input);
+            draw(&mut game, &mut input);
+            // The ship speeds up at the original rate, not at once.
+            assert!((speed(&game) - before).abs() <= 20, "{target}");
+            for _ in 0..frames {
+                draw(&mut game, &mut input);
+            }
+            assert_eq!(speed(&game), input.touch.throttle().unwrap());
+        }
+        // A pause keeps the lever, a new mission does not.
+        down(&mut input, 90, (lever.center.0, lever_y(&lever, 72.0)));
+        ended(&mut input, 90);
+        tap(&mut game, &mut input, flight(KeyCode::Escape));
+        tap(&mut game, &mut input, center(&PAUSE[0]));
+        assert_eq!(input.touch.throttle(), Some(72));
+        tap(&mut game, &mut input, flight(KeyCode::Escape));
+        tap(&mut game, &mut input, center(&PAUSE[3]));
+        assert_eq!(input.touch.throttle(), None);
+    }
+
+    #[test]
+    fn the_lever_snaps_to_its_gates() {
+        for device in DEVICES {
+            let lever = Controls::default().place(&screen(device))[LEVER];
+            for (gate, _) in GATES {
+                for near in [-10.0, 0.0, 10.0] {
+                    let y = lever_y(&lever, gate + near);
+                    assert_eq!(lever_throttle(&lever, y), gate as i32);
+                }
+            }
+            assert_eq!(lever_throttle(&lever, lever_y(&lever, 36.0)), 36);
+            assert_eq!(lever_throttle(&lever, -900.0), 144);
+            assert_eq!(lever_throttle(&lever, 900.0), -112);
+        }
     }
 
     #[test]
@@ -1000,8 +1214,12 @@ mod tests {
             for ammo in [0, 16] {
                 for locked in [false, true] {
                     let mut buffer = RenderBuffer::new();
-                    let missile = MissileState { ammo, locked };
-                    render(&mut buffer, &Touch::default(), screen, missile);
+                    let status = ShipStatus {
+                        ammo,
+                        locked,
+                        throttle: 40,
+                    };
+                    render(&mut buffer, &Touch::default(), screen, status);
                     assert_text_is_clear(&buffer, "touch");
                     assert_text_is_inside(&buffer, (0.0, 0.0, LOGICAL_WIDTH, LOGICAL_HEIGHT));
                 }

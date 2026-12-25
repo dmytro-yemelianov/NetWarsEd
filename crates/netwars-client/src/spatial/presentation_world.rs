@@ -145,32 +145,37 @@ impl FlightScene {
                     draw_mission_mouse_indicator(vp, buffer, x, y);
                 }
                 let first = buffer.commands.len();
-                draw_mission_instruments(
-                    vp,
-                    buffer,
-                    self.render.classic_models.as_deref(),
-                    MissionInstrumentState {
-                        throttle: view_state.throttle,
-                        shields: if mission_frame {
-                            self.presentation.display_shields
-                        } else {
-                            self.shields
-                        },
-                        velocity: self.presentation.display_velocity,
-                        gun: if mission_frame {
-                            self.presentation.display_gun_power
-                        } else {
-                            self.gun_power
-                        },
-                        boost: if mission_frame {
-                            self.presentation.display_boost
-                        } else {
-                            self.boost
-                        },
-                        wireframe: self.render.wireframe,
-                        smooth: self.render.smooth_geometry,
+                let state = MissionInstrumentState {
+                    throttle: view_state.throttle,
+                    shields: if mission_frame {
+                        self.presentation.display_shields
+                    } else {
+                        self.shields
                     },
-                );
+                    velocity: self.presentation.display_velocity,
+                    gun: if mission_frame {
+                        self.presentation.display_gun_power
+                    } else {
+                        self.gun_power
+                    },
+                    boost: if mission_frame {
+                        self.presentation.display_boost
+                    } else {
+                        self.boost
+                    },
+                    wireframe: self.render.wireframe,
+                    smooth: self.render.smooth_geometry,
+                };
+                if state.smooth {
+                    draw_modern_instruments(vp, buffer, state);
+                } else {
+                    draw_mission_instruments(
+                        vp,
+                        buffer,
+                        self.render.classic_models.as_deref(),
+                        state,
+                    );
+                }
                 buffer.spread_from(first, vp.width * 0.5, spread);
             }
             if omit_text {

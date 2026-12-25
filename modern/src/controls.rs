@@ -15,29 +15,26 @@ pub enum Control {
     Stick,
     Fire,
     Missile,
-    Fast,
-    Slow,
+    /// Lever that sets the speed.
+    Throttle,
     Pause,
 }
 
 impl Control {
-    pub const ALL: [Self; 6] = [
+    pub const ALL: [Self; 5] = [
         Self::Stick,
         Self::Fire,
         Self::Missile,
-        Self::Fast,
-        Self::Slow,
+        Self::Throttle,
         Self::Pause,
     ];
 
-    /// The desktop key that the button presses; the stick has none.
+    /// The desktop key that a button presses; the stick and the lever have none.
     pub fn key(self) -> Option<KeyCode> {
         match self {
-            Self::Stick => None,
+            Self::Stick | Self::Throttle => None,
             Self::Fire => Some(KeyCode::Space),
             Self::Missile => Some(KeyCode::Enter),
-            Self::Fast => Some(KeyCode::ShiftLeft),
-            Self::Slow => Some(KeyCode::ControlLeft),
             Self::Pause => Some(KeyCode::Escape),
         }
     }
@@ -47,9 +44,17 @@ impl Control {
             Self::Stick => "STICK",
             Self::Fire => "FIRE",
             Self::Missile => "MISSILE",
-            Self::Fast => "FAST",
-            Self::Slow => "SLOW",
+            Self::Throttle => "THROTTLE",
             Self::Pause => "PAUSE",
+        }
+    }
+
+    /// Half the width and height of the control for a radius of one.
+    fn shape(self) -> (f32, f32) {
+        match self {
+            Self::Stick | Self::Pause => (1.0, 1.0),
+            Self::Fire | Self::Missile => (1.0, 0.8),
+            Self::Throttle => (0.5, 1.6),
         }
     }
 }
@@ -125,14 +130,22 @@ pub struct Placed {
 }
 
 impl Placed {
-    /// Distance of a point in radii, so 1 is on the edge.
+    /// Half the width in logical pixels and half the height in rows.
+    pub fn half(&self) -> (f32, f32) {
+        let (w, h) = self.control.shape();
+        (w * self.radius / LOGICAL_PIXEL_WIDTH, h * self.radius)
+    }
+
+    /// Distance of a point from the center, where 1 is on the edge.
     pub fn reach(&self, point: (f32, f32)) -> f32 {
-        let x = (point.0 - self.center.0) * LOGICAL_PIXEL_WIDTH;
-        x.hypot(point.1 - self.center.1) / self.radius
+        let (w, h) = self.half();
+        ((point.0 - self.center.0).abs() / w).max((point.1 - self.center.1).abs() / h)
     }
 
     pub fn overlaps(&self, other: &Self) -> bool {
-        self.reach(other.center) * self.radius < self.radius + other.radius
+        let (a, b) = (self.half(), other.half());
+        (self.center.0 - other.center.0).abs() < a.0 + b.0
+            && (self.center.1 - other.center.1).abs() < a.1 + b.1
     }
 }
 
@@ -161,21 +174,22 @@ impl Screen {
 
     /// Position on this screen, moved inside if the screen is smaller.
     pub fn place(&self, control: Control, spot: Spot) -> Placed {
-        let radius = spot.radius.clamp(MIN_RADIUS, MAX_RADIUS);
-        let half = radius / LOGICAL_PIXEL_WIDTH;
+        let mut placed = Placed {
+            control,
+            center: (0.0, spot.y),
+            radius: spot.radius.clamp(MIN_RADIUS, MAX_RADIUS),
+        };
+        let (w, h) = placed.half();
         let x = if spot.right {
             self.right - spot.x / LOGICAL_PIXEL_WIDTH
         } else {
             self.left + spot.x / LOGICAL_PIXEL_WIDTH
         };
-        Placed {
-            control,
-            center: (
-                x.min(self.right - half).max(self.left + half),
-                spot.y.min(self.bottom - radius).max(radius),
-            ),
-            radius,
-        }
+        placed.center = (
+            x.min(self.right - w).max(self.left + w),
+            spot.y.min(self.bottom - h).max(h),
+        );
+        placed
     }
 
     pub fn place_all(&self, spots: &Spots) -> [Placed; Control::ALL.len()] {
@@ -232,17 +246,16 @@ impl Preset {
         }
     }
 
-    /// Stick, fire, missile, fast, slow and pause. On a wide screen they stand beside
+    /// Stick, fire, missile, throttle and pause. On a wide screen they stand beside
     /// the instruments, otherwise in the gaps between them.
     pub fn spots(self, screen: &Screen) -> Spots {
         if screen.is_roomy() {
             let standard = [
                 left(44.0, 236.0, 42.0),
-                right(40.0, 288.0, 36.0),
-                right(40.0, 212.0, 30.0),
-                right(40.0, 104.0, 22.0),
-                right(40.0, 156.0, 22.0),
-                right(40.0, 42.0, 18.0),
+                right(40.0, 290.0, 36.0),
+                right(40.0, 228.0, 34.0),
+                right(40.0, 118.0, 42.0),
+                right(40.0, 24.0, 16.0),
             ];
             return match self {
                 Self::Standard => standard,
@@ -252,18 +265,16 @@ impl Preset {
                 }),
                 Self::Big => [
                     left(56.0, 236.0, 54.0),
-                    right(46.0, 282.0, 44.0),
-                    right(46.0, 196.0, 38.0),
-                    right(46.0, 73.0, 27.0),
-                    right(46.0, 129.0, 27.0),
-                    right(46.0, 23.0, 20.0),
+                    right(46.0, 284.0, 44.0),
+                    right(46.0, 208.0, 40.0),
+                    right(46.0, 108.0, 40.0),
+                    right(46.0, 22.0, 18.0),
                 ],
                 Self::FourFingers => [
-                    left(44.0, 236.0, 42.0),
-                    right(42.0, 250.0, 40.0),
-                    right(42.0, 60.0, 34.0),
-                    left(42.0, 50.0, 26.0),
-                    left(42.0, 112.0, 26.0),
+                    left(44.0, 240.0, 42.0),
+                    right(42.0, 250.0, 42.0),
+                    right(42.0, 60.0, 38.0),
+                    left(42.0, 108.0, 42.0),
                     right(42.0, 140.0, 18.0),
                 ],
             };
@@ -273,32 +284,28 @@ impl Preset {
                 left(127.5, 262.0, 42.0),
                 right(42.0, 208.0, 34.0),
                 right(111.0, 206.0, 26.0),
-                right(156.0, 262.0, 21.0),
-                right(156.0, 316.0, 21.0),
+                right(156.0, 282.0, 34.0),
                 right(157.5, 24.0, 16.0),
             ],
             Self::LeftHanded => [
                 right(170.0, 262.0, 42.0),
-                left(42.0, 172.0, 34.0),
+                left(42.0, 176.0, 34.0),
                 left(114.0, 190.0, 26.0),
-                left(128.0, 244.0, 21.0),
-                left(128.0, 298.0, 21.0),
+                left(128.0, 282.0, 34.0),
                 left(157.5, 24.0, 16.0),
             ],
             Self::Big => [
-                left(132.0, 262.0, 54.0),
-                right(48.0, 202.0, 44.0),
-                right(134.0, 196.0, 34.0),
-                right(158.0, 258.0, 26.0),
-                right(158.0, 313.0, 26.0),
+                left(134.0, 262.0, 54.0),
+                right(48.0, 200.0, 44.0),
+                right(134.0, 194.0, 34.0),
+                right(158.0, 281.0, 36.0),
                 right(157.5, 24.0, 20.0),
             ],
             Self::FourFingers => [
                 left(128.0, 268.0, 42.0),
                 right(166.0, 280.0, 38.0),
                 right(44.0, 200.0, 32.0),
-                left(34.0, 178.0, 26.0),
-                left(98.0, 178.0, 26.0),
+                left(150.0, 150.0, 36.0),
                 right(157.5, 24.0, 16.0),
             ],
         }
@@ -342,7 +349,36 @@ impl Default for Controls {
     }
 }
 
-const HEADER: &str = "netwars-controls 1";
+const HEADER: &str = "netwars-controls 2";
+/// The first version had two buttons in place of the throttle lever.
+const OLD_HEADER: &str = "netwars-controls 1";
+const OLD_NAMES: [&str; 6] = ["stick", "fire", "missile", "fast", "slow", "pause"];
+
+/// Size of the lever that takes the place of the two old buttons.
+const OLD_THROTTLE: f32 = 40.0;
+
+fn decode_spot(line: &str, name: &str) -> Option<Spot> {
+    let mut words = line.split(' ');
+    if words.next()? != name {
+        return None;
+    }
+    let right = match words.next()? {
+        "right" => true,
+        "left" => false,
+        _ => return None,
+    };
+    let mut values = [0.0; 3];
+    for value in &mut values {
+        *value = words.next()?.parse().ok().filter(|v: &f32| v.is_finite())?;
+    }
+    let [x, y, radius] = values;
+    words.next().is_none().then_some(Spot {
+        right,
+        x,
+        y,
+        radius,
+    })
+}
 
 impl Controls {
     pub fn place(&self, screen: &Screen) -> [Placed; Control::ALL.len()] {
@@ -370,9 +406,11 @@ impl Controls {
 
     pub fn decode(text: &str) -> Option<Self> {
         let mut lines = text.lines().peekable();
-        if lines.next()? != HEADER {
-            return None;
-        }
+        let old = match lines.next()? {
+            HEADER => false,
+            OLD_HEADER => true,
+            _ => return None,
+        };
         let active = lines
             .next()?
             .strip_prefix("active ")?
@@ -389,21 +427,21 @@ impl Controls {
                 continue;
             }
             let mut spots = [left(0.0, 0.0, 0.0); Control::ALL.len()];
-            for (control, spot) in Control::ALL.iter().zip(&mut spots) {
-                let mut words = lines.next()?.split(' ');
-                if words.next()? != control.name().to_lowercase() {
-                    return None;
+            if old {
+                let mut read = [left(0.0, 0.0, 0.0); OLD_NAMES.len()];
+                for (name, spot) in OLD_NAMES.iter().zip(&mut read) {
+                    *spot = decode_spot(lines.next()?, name)?;
                 }
-                spot.right = match words.next()? {
-                    "right" => true,
-                    "left" => false,
-                    _ => return None,
+                let [stick, fire, missile, fast, slow, pause] = read;
+                let throttle = Spot {
+                    y: (fast.y + slow.y) / 2.0,
+                    radius: OLD_THROTTLE,
+                    ..fast
                 };
-                for value in [&mut spot.x, &mut spot.y, &mut spot.radius] {
-                    *value = words.next()?.parse().ok().filter(|v: &f32| v.is_finite())?;
-                }
-                if words.next().is_some() {
-                    return None;
+                spots = [stick, fire, missile, throttle, pause];
+            } else {
+                for (control, spot) in Control::ALL.iter().zip(&mut spots) {
+                    *spot = decode_spot(lines.next()?, &control.name().to_lowercase())?;
                 }
             }
             profile.custom = Some(spots);
@@ -478,17 +516,12 @@ pub(crate) mod tests {
                     let at = format!("{preset:?} {width}x{height} {a:?}");
                     let x = view.x + a.center.0 * view.width / LOGICAL_WIDTH;
                     let y = view.y + a.center.1 * point;
-                    let radius = a.radius * point;
-                    assert!(
-                        x - radius >= side - 0.5 && x + radius <= width - side + 0.5,
-                        "{at}"
-                    );
-                    assert!(
-                        y - radius >= -0.5 && y + radius <= height - bottom + 0.5,
-                        "{at}"
-                    );
-                    // Apple asks for 44 points; a touch counts up to 1.35 radii.
-                    assert!(radius * 2.0 * 1.35 >= 44.0, "{at}");
+                    let (w, h) = a.half();
+                    let (w, h) = (w * view.width / LOGICAL_WIDTH, h * point);
+                    assert!(x - w >= side - 0.5 && x + w <= width - side + 0.5, "{at}");
+                    assert!(y - h >= -0.5 && y + h <= height - bottom + 0.5, "{at}");
+                    // Apple asks for 44 points; a touch counts up to 1.35 times the size.
+                    assert!(w.min(h) * 2.0 * 1.35 >= 44.0, "{at}");
                     // Presets must not depend on being moved back into the screen.
                     assert!((a.center.1 - spots[i].y).abs() < 0.01, "{at}");
                     for b in &placed[i + 1..] {
@@ -510,8 +543,28 @@ pub(crate) mod tests {
             }
             let far = screen.place(Control::Fire, right(9_000.0, -50.0, 500.0));
             assert_eq!(far.radius, MAX_RADIUS);
-            assert!(far.center.1 >= far.radius && far.center.0 >= screen.left);
+            assert!(far.center.1 >= far.half().1 && far.center.0 >= screen.left);
         }
+    }
+
+    #[test]
+    fn a_layout_saved_with_two_speed_buttons_gets_the_lever() {
+        let text = "netwars-controls 1\nactive 2\nprofile standard\nprofile big\n\
+            stick left 50.0 230.0 40.0\nfire right 41.0 280.0 35.0\n\
+            missile right 42.0 200.0 30.0\nfast left 43.0 60.0 22.0\n\
+            slow left 44.0 120.0 23.0\npause right 45.0 30.0 18.0\n\
+            profile big\nprofile four-fingers\n";
+        let controls = Controls::decode(text).unwrap();
+        assert_eq!(controls.active, 1);
+        let expected = [
+            left(50.0, 230.0, 40.0),
+            right(41.0, 280.0, 35.0),
+            right(42.0, 200.0, 30.0),
+            left(43.0, 90.0, OLD_THROTTLE),
+            right(45.0, 30.0, 18.0),
+        ];
+        assert_eq!(controls.profiles[1].custom, Some(expected));
+        assert_eq!(Controls::decode(&controls.encode()), Some(controls));
     }
 
     #[test]
