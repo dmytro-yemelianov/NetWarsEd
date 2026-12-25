@@ -2,12 +2,15 @@
 """Generate assurance/claims.yaml by running the evidence in assurance/bindings.yaml.
 
 For every claim the generator builds and audits the bound Lean theorem and runs the
-bound Rust tests. A claim passes only when all of its evidence passes; a claim whose
+bound Rust tests. A bound evidence manifest must record no mismatches, and every file
+it pins must be unchanged. A claim passes only when all of its evidence passes; a claim whose
 binding declares a status (not_run or unsupported) never passes. Needs lake and cargo.
 Vocabulary: pass | fail | not_run | unsupported. Uses only the standard library.
 """
 from __future__ import annotations
 
+import hashlib
+import json
 import re
 import shutil
 import subprocess
@@ -48,6 +51,7 @@ def parse_bindings(text: str) -> list[dict]:
             "status": field("status"),
             "theorem": field("theorem"),
             "axioms": set(re.findall(r'"([^"]+)"', field("axioms") or "")),
+            "manifest": field("evidence_manifest"),
             "tests": re.findall(r'"crates/([\w-]+)/tests/(\w+)\.rs::(\w+)"', block),
             "notes": [(key, field(key)) for key in ("blocking_construct", "decision", "reason") if field(key)],
         }
@@ -87,6 +91,20 @@ def passed_tests(claims: list[dict]) -> set[tuple[str, str, str]]:
     return passed
 
 
+def manifest_problems(path: Path, root: Path = REPO_ROOT) -> list[str]:
+    try:
+        manifest = json.loads(path.read_text())
+        pinned = {name: digest for group in manifest["files"].values() for name, digest in group.items()}
+        if type(manifest["mismatches"]) is not int or manifest["mismatches"] != 0:
+            return [f"{path.name} records mismatches"]
+        if not manifest["files"]["observations"]:
+            return [f"{path.name} pins no observations"]
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
+        return [f"unreadable evidence manifest {path.name}: {error!r}"]
+    return [f"changed since {path.name} was recorded: {name}" for name, digest in sorted(pinned.items())
+            if not (root / name).is_file() or hashlib.sha256((root / name).read_bytes()).hexdigest() != digest]
+
+
 def evaluate(claim: dict, proofs: dict[str, set[str]], passed: set[tuple[str, str, str]]) -> str:
     problems = [f"test did not pass: {'::'.join(test)}" for test in claim["tests"] if test not in passed]
     if claim["theorem"] and not claim["status"]:
@@ -95,6 +113,8 @@ def evaluate(claim: dict, proofs: dict[str, set[str]], passed: set[tuple[str, st
             problems.append(f"theorem was not verified: {claim['theorem']}")
         elif axioms - claim["axioms"]:
             problems.append(f"undeclared axioms: {sorted(axioms - claim['axioms'])}")
+    if claim["manifest"] and not claim["status"]:
+        problems += manifest_problems(REPO_ROOT / claim["manifest"])
     for problem in problems:
         print(f"{claim['id']}: {problem}", file=sys.stderr)
     return "fail" if problems else claim["status"] or "pass"

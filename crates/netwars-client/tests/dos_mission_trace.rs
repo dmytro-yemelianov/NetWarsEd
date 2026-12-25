@@ -19,6 +19,14 @@ fn type_four_and_lost_linked_objects_match_retained_dos_traces() {
 }
 
 #[test]
+fn mouse_missions_match_retained_dos_traces() {
+    verify_fixture(
+        include_str!("fixtures/dos-mouse-mission-trace-v206.txt"),
+        30,
+    );
+}
+
+#[test]
 fn mission_raiders_destroy_and_carry_away_claimed_objects() {
     let mut scene = mission_trace::scene("level4");
     for tick in 1..=730 {

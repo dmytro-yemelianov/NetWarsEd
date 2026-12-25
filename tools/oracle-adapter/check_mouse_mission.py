@@ -11,6 +11,9 @@ spec = importlib.util.spec_from_file_location('mission', ROOT / 'tools/oracle-ad
 mission = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(mission)
 fp = mission.fp
+FIXTURE = ROOT / 'crates/netwars-client/tests/fixtures/dos-mouse-mission-trace-v206.txt'
+SCENARIOS = {'mouse': 512, 'mouse_spin': 256, 'mouse_reverse': 256}
+SAMPLE_TICKS = {1, 2, 3, 50, 74, 75, 76, 100, *range(64, 513, 64)}
 
 
 def run_scenario(scenario, steps):
@@ -24,6 +27,7 @@ def run_scenario(scenario, steps):
     p.put_i16(0x22b6, 320)
     p.put_i16(0x22b8, 175)
     checked = 0
+    fixture = []
     events = {'npc_ticks': 0, 'bullet_ticks': 0, 'hostile_missile_ticks': 0, 'collision_ticks': 0}
     for tick, row in enumerate(rows, 1):
         if scenario == 'mouse_spin' and tick == 75:
@@ -44,6 +48,8 @@ def run_scenario(scenario, steps):
         if errors:
             raise AssertionError(f'{scenario} tick {tick}: first mismatches {errors[:12]}')
         checked += len(values)
+        if tick in SAMPLE_TICKS:
+            fixture.append(f'{scenario} {tick}\t' + ' '.join(f'{i}:{value}' for i, value in sorted(values.items())))
         events['npc_ticks'] += int(any(p.i16(0xc388 + i * 0x70) > 0 for i in range(8)))
         events['bullet_ticks'] += int(any(p.i16(0xbd68 + i * 0x44) > 0 for i in range(8)))
         events['hostile_missile_ticks'] += int(any(p.i16(0xc752 + i * 0x70) > 0 for i in range(4)))
@@ -52,12 +58,16 @@ def run_scenario(scenario, steps):
         raise AssertionError(f'scenario missed required activity: {events}')
     if scenario == 'mouse_spin' and not events['collision_ticks']:
         raise AssertionError('injected collision lock was not exercised')
-    return {'ticks': steps, 'field_comparisons': checked, 'events': events}
+    return {'ticks': steps, 'field_comparisons': checked, 'events': events}, fixture
 
 
 def main():
-    results = {scenario: run_scenario(scenario, steps)
-               for scenario, steps in (('mouse', 512), ('mouse_spin', 256), ('mouse_reverse', 256))}
+    results, records = {}, []
+    for scenario, steps in SCENARIOS.items():
+        results[scenario], fixture = run_scenario(scenario, steps)
+        records += fixture
+    FIXTURE.write_text('# Original mission-loop state with cursor steering: scenario tick TAB index:value fields\n' +
+                       '\n'.join(records) + '\n')
     report = {'source_sha256': hashlib.sha256(fp.default_image().read_bytes()).hexdigest(),
               'scenarios': results, 'mismatches': 0,
               'scope': 'Consecutive original 1dc6 mission updates with supplied mouse positions and key flags versus Rust mission scene; one scenario injects collision spin at tick 75. Original rendering, mouse driver, startup, BIOS and real input excluded.'}

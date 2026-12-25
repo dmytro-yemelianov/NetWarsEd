@@ -17,6 +17,24 @@ the original executable and model assets are not distributed here.
 | Timing and input | `check_timer_wait.py` and `check_timer_entry.py` execute the native timer instructions under supplied schedules. `check_mission_timed_trace.py` replays the completed run through the interactive client's shared input translation, host frame sampling and LMB/RMB weapon edges against DOS state. `spatial_controls` tests cover short clicks, introduction acknowledgement and keyboard/mouse steering. | Interrupt schedules and device states are synthetic. Physical keyboard/mouse delivery, VGA retrace, wall-clock pacing and actual speaker playback are not verified by these checks. |
 | Visible frames | Native raster instructions are compared with 640×350 GPU captures, including mission, intro, interstage, title, selector and menu. The [line graphics report](static/wireframe-rea-2026-10-29.md) records 88 sampled line-mode frames and corresponding limits. | DOS formatting and some video services are substituted; sampled logical pixels are not proof of all frames or physical VGA output. |
 
+## Recorded evidence for NW-O-001
+
+`tools/oracle-adapter/record_mission_evidence.py` reruns the mission-state and
+frame comparisons and writes
+[`oracle-0002.json`](../evidence/manifests/oracle-0002.json), but only if they
+all agree. The manifest pins the DOS image, scripts, inputs and retained
+observations by SHA-256. The claim passes when none of those files has changed
+since the recording and the Rust tests still reproduce the retained ticks.
+
+The recording compares every update; the tests, which also run in CI without the
+DOS image, compare only the retained ticks. The 33 frames need a GPU and are not
+part of the claim. No recorded scenario steers with the mouse during the death
+countdown, so the claim does not cover `step_mouse_dead_pilot`. After changing a pinned file, record again:
+
+```sh
+uv run --no-project --with unicorn python -B tools/oracle-adapter/record_mission_evidence.py
+```
+
 The oracle scripts need the verified local image and Unicorn; the retained Rust
 fixtures and regular workspace tests do not. See the linked reports for exact
 scenario setup, original addresses, REA evidence IDs and further limitations.
