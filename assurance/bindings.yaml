@@ -71,7 +71,7 @@ bindings:
       assurance_level: "diff_tested"
 
   - id: NW-O-001
-    statement: "In the recorded DOS v2.06 mission scenarios (idle, maneuver, duel, complete, loss, level4, no_linked, mouse, mouse_spin, mouse_reverse), the Rust mission state equals the original at every retained tick."
+    statement: "In the recorded DOS v2.06 mission scenarios (idle, maneuver, duel, complete, loss, level4, no_linked, mouse, mouse_spin, mouse_reverse, mouse_loss), the Rust mission state equals the original at every retained tick."
     formal_proof: null
     implementation:
       evidence_manifest: "evidence/manifests/oracle-0002.json"

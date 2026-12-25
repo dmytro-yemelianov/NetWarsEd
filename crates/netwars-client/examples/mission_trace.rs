@@ -25,6 +25,7 @@ fn main() {
                 | "loss"
                 | "level4"
                 | "no_linked"
+                | "mouse_loss"
         ),
         "unknown scenario"
     );

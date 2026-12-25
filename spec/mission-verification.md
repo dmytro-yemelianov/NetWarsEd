@@ -28,8 +28,7 @@ since the recording and the Rust tests still reproduce the retained ticks.
 
 The recording compares every update; the tests, which also run in CI without the
 DOS image, compare only the retained ticks. The 33 frames need a GPU and are not
-part of the claim. No recorded scenario steers with the mouse during the death
-countdown, so the claim does not cover `step_mouse_dead_pilot`. After changing a pinned file, record again:
+part of the claim. After changing a pinned file, record again:
 
 ```sh
 uv run --no-project --with unicorn python -B tools/oracle-adapter/record_mission_evidence.py
