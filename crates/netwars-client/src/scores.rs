@@ -63,7 +63,7 @@ pub fn default_score_path() -> PathBuf {
     if let Some(path) = std::env::var_os("NETWARSED_SCORE_FILE") {
         return PathBuf::from(path);
     }
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "ios"))]
     if let Some(home) = std::env::var_os("HOME") {
         return PathBuf::from(home).join("Library/Application Support/NetWarsEd/scores.dat");
     }
@@ -71,7 +71,7 @@ pub fn default_score_path() -> PathBuf {
     if let Some(root) = std::env::var_os("APPDATA") {
         return PathBuf::from(root).join("NetWarsEd/scores.dat");
     }
-    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+    #[cfg(not(any(target_os = "macos", target_os = "ios", target_os = "windows")))]
     {
         if let Some(root) = std::env::var_os("XDG_DATA_HOME") {
             return PathBuf::from(root).join("netwarsed/scores.dat");

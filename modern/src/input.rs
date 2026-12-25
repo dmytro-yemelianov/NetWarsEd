@@ -1,4 +1,4 @@
-use crate::view::ViewRect;
+use crate::{touch::Touch, view::ViewRect};
 use netwars_client::spatial_controls::{Button, ControlFrame};
 use std::collections::HashSet;
 use winit::{
@@ -14,6 +14,7 @@ pub struct Input {
     right: Button,
     pub cursor: (f32, f32),
     pub characters: Vec<char>,
+    pub touch: Touch,
 }
 
 impl Input {
@@ -147,6 +148,7 @@ impl Input {
     }
 
     pub fn focus_lost(&mut self) {
+        self.touch.release();
         self.held.clear();
         self.pressed.clear();
         self.left = Button::default();

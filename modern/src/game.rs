@@ -1,6 +1,11 @@
 use crate::{
-    clock60::FixedClock60, flight60::Flight60, input::Input, mission60::Mission60,
-    practice60::Practice60, view::ViewRect,
+    clock60::FixedClock60,
+    flight60::Flight60,
+    input::Input,
+    mission60::Mission60,
+    practice60::Practice60,
+    touch::{MissileState, TouchScreen},
+    view::ViewRect,
 };
 use netwars_client::{
     classic_menu::ClassicMenu,
@@ -51,6 +56,8 @@ pub struct Game {
     previous_visual: Option<VisualFrame>,
     session: Session,
     animation: Animation,
+    touch: bool,
+    missile: MissileState,
 }
 
 /// The practice scene without its full-size status text; `hud60` draws that here.
@@ -131,6 +138,8 @@ impl Game {
             previous_visual: None,
             session: Session::Legacy,
             animation: Animation::default(),
+            touch: false,
+            missile: MissileState::default(),
         }
     }
 
@@ -205,7 +214,57 @@ impl Game {
         }
     }
 
+    /// What a touch means for the frame that was just shown.
+    pub fn touch_screen(&self) -> TouchScreen {
+        if let Some(post) = &self.postgame {
+            if post.screen == PostGameScreen::Initials {
+                TouchScreen::Initials
+            } else {
+                TouchScreen::Tap
+            }
+        } else if self.scene.game_over || self.intro {
+            TouchScreen::Tap
+        } else if self.paused {
+            TouchScreen::Paused
+        } else if self.scene.battle_status() == BattleStatus::Playing {
+            TouchScreen::Playing
+        } else {
+            TouchScreen::Tap
+        }
+    }
+
+    /// Pause a running mission, for example when the app leaves the screen.
+    pub fn pause(&mut self) {
+        if self.touch_screen() == TouchScreen::Playing {
+            self.paused = true;
+            self.session.reset_mission_clock();
+            self.animation.reset_clock();
+        }
+    }
+
+    /// The stick drives the original mouse steering.
+    fn start_touch(&mut self) {
+        self.steering = SteeringMode::Mouse;
+        self.menu.mouse_enabled = true;
+        self.menu.mouse_reversed = false;
+        self.menu.selected[1] = [false, true, false];
+    }
+
     pub fn frame(&mut self, dt: f64, input: &Input, window: (f32, f32)) -> &RenderBuffer {
+        if input.touch.is_active() && !self.touch {
+            self.start_touch();
+        }
+        self.touch = input.touch.is_active();
+        self.scene_frame(dt, input, window);
+        if self.touch {
+            let screen = self.touch_screen();
+            crate::touch::reword_hints(&mut self.buffer);
+            crate::touch::render(&mut self.buffer, &input.touch, screen, self.missile);
+        }
+        &self.buffer
+    }
+
+    fn scene_frame(&mut self, dt: f64, input: &Input, window: (f32, f32)) -> &RenderBuffer {
         let dt = if dt.is_finite() && dt >= 0.0 { dt } else { 0.0 };
         self.elapsed_time += dt;
         self.sky = None;

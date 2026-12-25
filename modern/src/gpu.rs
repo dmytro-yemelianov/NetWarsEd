@@ -1,7 +1,7 @@
 use netwars_client::spatial::ViewRays;
 use netwars_modern::{batch::Vertex, properties, sky::Sky, view::ViewRect};
 use std::sync::Arc;
-use winit::window::Window;
+use winit::{dpi::PhysicalSize, window::Window};
 
 pub struct Gpu {
     instance: wgpu::Instance,
@@ -20,8 +20,11 @@ pub struct Gpu {
 }
 
 impl Gpu {
-    pub async fn new(window: Arc<Window>, smooth: bool) -> Result<Self, String> {
-        let size = window.inner_size();
+    pub async fn new(
+        window: Arc<Window>,
+        size: PhysicalSize<u32>,
+        smooth: bool,
+    ) -> Result<Self, String> {
         let instance = wgpu::Instance::new(&wgpu::InstanceDescriptor::default());
         let surface = instance
             .create_surface(window.clone())
@@ -160,6 +163,10 @@ impl Gpu {
             usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
         })
+    }
+
+    pub fn size(&self) -> PhysicalSize<u32> {
+        PhysicalSize::new(self.config.width, self.config.height)
     }
 
     pub fn resize(&mut self, width: u32, height: u32) {

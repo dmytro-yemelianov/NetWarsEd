@@ -14,7 +14,10 @@ impl Game {
         let before = self.scene.battle_status();
         let flow = self.handle_active_input(input, click, before, animation_steps);
         self.update_banner(dt);
-        let frame = input.frame(window);
+        let mut frame = input.frame(window);
+        if let Some(pointer) = input.touch.pointer(self.steering) {
+            frame.cursor = pointer;
+        }
         self.sample_active_controls(frame, flow);
         self.advance_active_simulation(dt, input, frame, flow);
         self.render_active_frame(viewport, before, flow.skip, animation_steps)
@@ -326,7 +329,20 @@ impl Game {
             } else {
                 false
             };
-            crate::hud60::render_weapons_hud(&mut self.buffer, missile_ammo, locked, false, false);
+            self.missile = MissileState {
+                ammo: missile_ammo,
+                locked,
+            };
+            // The missile button shows the same state on a touch screen.
+            if !self.touch {
+                crate::hud60::render_weapons_hud(
+                    &mut self.buffer,
+                    missile_ammo,
+                    locked,
+                    false,
+                    false,
+                );
+            }
 
             // Tactical Target Scanner HUD preview for tracked enemy
             if let Some(session) = self.session.mission() {
@@ -382,7 +398,7 @@ impl Game {
             );
         } else if self.help && !self.intro && self.scene.battle_status() != BattleStatus::Victory {
             crate::hud60::render_help_modal(&mut self.buffer);
-        } else if self.paused {
+        } else if self.paused && !self.touch {
             crate::hud60::render_pause(&mut self.buffer);
         }
 

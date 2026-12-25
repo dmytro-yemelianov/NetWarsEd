@@ -19,7 +19,11 @@ impl Game {
             ));
         }
         let post = self.postgame.as_mut().expect("initialized postgame");
-        let cursor = view.logical(input.cursor);
+        let mut cursor = view.logical(input.cursor);
+        // The menu bar is only 11 pixels high, too thin for a finger.
+        if self.touch && !self.menu.open && cursor.1 < 26.0 {
+            cursor.1 = 5.0;
+        }
         let event = PostGameInput {
             title_key: input.title_key(),
             edit_key: input.edit_key(),
@@ -92,7 +96,11 @@ impl Game {
                 .render_classic_menu(&self.menu, viewport, &mut self.buffer);
             if self.help {
                 self.buffer.add_text(
-                    "ENTER: SELECT LEVEL   F3: STEERING   F11: FULLSCREEN   LMB: FIRE   RMB: MISSILE",
+                    if self.touch {
+                        "TAP: SELECT LEVEL   LEFT THUMB: STEER   RIGHT THUMB: BUTTONS"
+                    } else {
+                        "ENTER: SELECT LEVEL   F3: STEERING   F11: FULLSCREEN   LMB: FIRE   RMB: MISSILE"
+                    },
                     Point2D::new(10.0, 330.0),
                     10.0,
                     Color::WHITE,

@@ -1,0 +1,42 @@
+# Source of NetWarsEd.xcodeproj. After a change run: xcodegen --spec modern/ios/project.yml
+name: NetWarsEd
+options:
+  deploymentTarget: { iOS: "15.0" }
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    CODE_SIGN_STYLE: Automatic
+    ENABLE_USER_SCRIPT_SANDBOXING: NO
+    ARCHS: arm64
+targets:
+  NetWarsEd:
+    type: application
+    platform: iOS
+    sources: [Assets.xcassets]
+    info:
+      path: Info.plist
+      properties:
+        CFBundleDisplayName: NetWarsEd
+        CFBundleShortVersionString: "0.1.0"
+        LSRequiresIPhoneOS: true
+        UILaunchScreen: { UIColorName: LaunchBackground }
+        UIRequiresFullScreen: true
+        UIStatusBarHidden: true
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        ITSAppUsesNonExemptEncryption: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.dmytro-yemelianov.netwarsed
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    postCompileScripts:
+      - name: Build the Rust game
+        script: '"$SRCROOT/build-rust.sh"'
+        basedOnDependencyAnalysis: false
+        outputFiles: ["$(TARGET_BUILD_DIR)/$(EXECUTABLE_PATH)"]
+schemes:
+  NetWarsEd:
+    build: { targets: { NetWarsEd: all } }
+    run: { config: Release }
