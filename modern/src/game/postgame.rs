@@ -20,9 +20,8 @@ impl Game {
         }
         let post = self.postgame.as_mut().expect("initialized postgame");
         let mut cursor = view.logical(input.cursor);
-        // The menu bar is only 11 pixels high, too thin for a finger.
-        if self.touch && !self.menu.open && cursor.1 < 26.0 {
-            cursor.1 = 5.0;
+        if self.touch && matches!(post.screen, PostGameScreen::Title | PostGameScreen::Scores) {
+            cursor = crate::touch::menu_cursor(cursor, &self.menu);
         }
         let event = PostGameInput {
             title_key: input.title_key(),
@@ -92,8 +91,11 @@ impl Game {
         }
         self.scene.render_postgame(post, viewport, &mut self.buffer);
         if matches!(post.screen, PostGameScreen::Title | PostGameScreen::Scores) {
-            self.scene
-                .render_classic_menu(&self.menu, viewport, &mut self.buffer);
+            // On a touch screen a larger menu takes its place.
+            if !self.touch {
+                self.scene
+                    .render_classic_menu(&self.menu, viewport, &mut self.buffer);
+            }
             if self.help {
                 self.buffer.add_text(
                     if self.touch {

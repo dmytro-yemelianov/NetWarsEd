@@ -36,9 +36,15 @@ impl ViewRect {
     }
 
     pub fn logical(self, point: (f32, f32)) -> (f32, f32) {
+        let (x, y) = self.logical_unclamped(point);
+        (x.clamp(0.0, LOGICAL_WIDTH), y.clamp(0.0, LOGICAL_HEIGHT))
+    }
+
+    /// Like `logical`, but points in the bars keep their position outside the view.
+    pub fn logical_unclamped(self, point: (f32, f32)) -> (f32, f32) {
         (
-            ((point.0 - self.x) * LOGICAL_WIDTH / self.width).clamp(0.0, LOGICAL_WIDTH),
-            ((point.1 - self.y) * LOGICAL_HEIGHT / self.height).clamp(0.0, LOGICAL_HEIGHT),
+            (point.0 - self.x) * LOGICAL_WIDTH / self.width,
+            (point.1 - self.y) * LOGICAL_HEIGHT / self.height,
         )
     }
 }

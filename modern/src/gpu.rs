@@ -213,8 +213,8 @@ impl Gpu {
         encoder: &mut wgpu::CommandEncoder,
         view: &wgpu::TextureView,
         multisample: Option<&wgpu::TextureView>,
-        width: u32,
-        height: u32,
+        (width, height): (u32, u32),
+        scene: usize,
         count: usize,
     ) {
         let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
@@ -244,13 +244,19 @@ impl Gpu {
             self.sky.draw(&mut pass);
             pass.set_pipeline(&self.pipeline);
             pass.set_vertex_buffer(0, self.vertices.slice(..));
-            pass.draw(0..count as u32, 0..1);
+            pass.draw(0..scene as u32, 0..1);
+            if count > scene {
+                pass.set_viewport(0.0, 0.0, width as f32, height as f32, 0.0, 1.0);
+                pass.set_scissor_rect(0, 0, width, height);
+                pass.draw(scene as u32..count as u32, 0..1);
+            }
         }
     }
 
     pub fn render(
         &mut self,
         vertices: &[Vertex],
+        scene: usize,
         sky: Option<ViewRays>,
     ) -> Result<(), wgpu::SurfaceError> {
         self.sky.set_view(&self.queue, sky);
@@ -275,8 +281,8 @@ impl Gpu {
             &mut encoder,
             &view,
             self.multisample.as_ref(),
-            self.config.width,
-            self.config.height,
+            (self.config.width, self.config.height),
+            scene,
             vertices.len(),
         );
         self.queue.submit(Some(encoder.finish()));
@@ -284,7 +290,7 @@ impl Gpu {
         Ok(())
     }
 
-    /// Read back a frame using the same viewport and pipeline as the window.
+    /// Read back the game view, without the overlay, as the window shows it.
     pub fn capture(
         &self,
         count: usize,
@@ -332,8 +338,8 @@ impl Gpu {
             &mut encoder,
             &view,
             multisample.as_ref(),
-            width,
-            height,
+            (width, height),
+            count,
             count,
         );
         encoder.copy_texture_to_buffer(

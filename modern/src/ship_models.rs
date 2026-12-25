@@ -468,7 +468,7 @@ pub fn render_target_scanner(
     buffer.add_text(
         "TARGET SCANNER",
         Point2D::new(x + 6.0, y + 12.0),
-        7.0,
+        8.0,
         Color::CYAN,
     );
 
@@ -483,23 +483,23 @@ pub fn render_target_scanner(
     } else {
         Color::rgba(0.6, 0.6, 0.6, 1.0)
     };
-    buffer.add_text(lock_text, Point2D::new(x + 6.0, y + 22.0), 6.5, lock_color);
+    buffer.add_text(lock_text, Point2D::new(x + 6.0, y + 22.0), 8.0, lock_color);
     buffer.add_text(
         target_name.to_string(),
-        Point2D::new(x + 6.0, y + 31.0),
-        6.5,
+        Point2D::new(x + 6.0, y + 32.0),
+        8.0,
         Color::WHITE,
     );
     buffer.add_text(
         format!("DIST: {distance:.0}"),
-        Point2D::new(x + 6.0, y + 40.0),
-        6.5,
+        Point2D::new(x + 6.0, y + 42.0),
+        8.0,
         Color::CYAN,
     );
 
     // Render 3D rotating preview inside scanner box
     let hull = generate_hull(kind, seed);
-    let center = Point2D::new(x + w / 2.0, y + 61.0);
+    let center = Point2D::new(x + w / 2.0, y + 62.0);
     let yaw = clock_sec * 1.6;
     let pitch = 0.25;
     render_hull(buffer, &hull, center, pitch, yaw, 0.0, 0.42, 0.0);

@@ -7,7 +7,9 @@ use netwars_client::{
     classic_models::{local_models, ClassicModels},
     spatial::DISPLAY_STEP,
 };
-use netwars_modern::{batch::Batch, game::Game, input::Input, touch, view::ViewRect};
+use netwars_modern::{
+    batch::Batch, game::Game, input::Input, touch, touch::Insets, view::ViewRect,
+};
 use std::{sync::Arc, time::Instant};
 #[cfg(not(target_os = "ios"))]
 use winit::dpi::LogicalSize;
@@ -51,6 +53,23 @@ fn surface_size(window: &Window) -> PhysicalSize<u32> {
         window.outer_size()
     } else {
         window.inner_size()
+    }
+}
+
+/// Space next to the window edges that the camera, the rounded corners and the
+/// home indicator need.
+fn safe_insets(window: &Window) -> Insets {
+    let (Ok(inner), Ok(outer)) = (window.inner_position(), window.outer_position()) else {
+        return Insets::default();
+    };
+    if !cfg!(target_os = "ios") {
+        return Insets::default();
+    }
+    let left = (inner.x - outer.x) as f32;
+    let width = window.outer_size().width as f32 - window.inner_size().width as f32;
+    Insets {
+        left,
+        right: width - left,
     }
 }
 
@@ -240,7 +259,8 @@ impl ApplicationHandler for App {
             WindowEvent::Touch(event) => {
                 let size = surface_size(&window);
                 let cursor = (event.location.x as f32, event.location.y as f32);
-                let point = ViewRect::fit(size.width as f32, size.height as f32).logical(cursor);
+                let point =
+                    ViewRect::fit(size.width as f32, size.height as f32).logical_unclamped(cursor);
                 match event.phase {
                     TouchPhase::Started => {
                         touch::set_screen(&mut self.input, self.game.touch_screen());
@@ -318,6 +338,8 @@ impl ApplicationHandler for App {
                 if self.smoke {
                     self.smoke_input();
                 }
+                let extent = (size.width as f32, size.height as f32);
+                self.input.touch.set_window(extent, safe_insets(&window));
                 let is_mission = self.game.postgame.is_none() && !self.game.intro;
                 let should_hide = self.game.should_hide_cursor();
                 if self.cursor_hidden != should_hide {
@@ -325,13 +347,12 @@ impl ApplicationHandler for App {
                     self.cursor_hidden = should_hide;
                 }
                 let scene_start = self.profile.as_ref().map(|_| Instant::now());
-                let commands =
-                    self.game
-                        .frame(dt, &self.input, (size.width as f32, size.height as f32));
+                let commands = self.game.frame(dt, &self.input, extent);
                 let scene_elapsed =
                     scene_start.map_or(std::time::Duration::ZERO, |start| start.elapsed());
                 let batch_start = self.profile.as_ref().map(|_| Instant::now());
                 self.batch.build(commands, self.models.as_deref());
+                self.batch.build_overlay(self.game.overlay(), extent);
                 let batch_elapsed =
                     batch_start.map_or(std::time::Duration::ZERO, |start| start.elapsed());
                 if let Some(audio) = &mut self.audio {
@@ -348,7 +369,7 @@ impl ApplicationHandler for App {
                 touch::set_screen(&mut self.input, self.game.touch_screen());
                 let submit_start = self.profile.as_ref().map(|_| Instant::now());
                 if let Some(gpu) = &mut self.gpu {
-                    match gpu.render(&self.batch.vertices, self.game.sky) {
+                    match gpu.render(&self.batch.vertices, self.batch.scene, self.game.sky) {
                         Ok(()) => {}
                         Err(wgpu::SurfaceError::Lost) => {
                             if let Err(error) = gpu.recover_surface() {
@@ -373,7 +394,7 @@ impl ApplicationHandler for App {
                         if let Some(dir) = &self.capture_dir {
                             if let Err(error) = std::fs::create_dir_all(dir).and_then(|()| {
                                 gpu.capture(
-                                    self.batch.vertices.len(),
+                                    self.batch.scene,
                                     &dir.join(format!("frame-{:03}.ppm", self.frames)),
                                     640,
                                     350,
@@ -381,14 +402,14 @@ impl ApplicationHandler for App {
                                 .and_then(|()| {
                                     if self.frames == 99 {
                                         gpu.capture(
-                                            self.batch.vertices.len(),
+                                            self.batch.scene,
                                             &dir.join("letterbox-800x600.ppm"),
                                             800,
                                             600,
                                         )
                                         .and_then(|()| {
                                             gpu.capture(
-                                                self.batch.vertices.len(),
+                                                self.batch.scene,
                                                 &dir.join("letterbox-1200x600.ppm"),
                                                 1200,
                                                 600,

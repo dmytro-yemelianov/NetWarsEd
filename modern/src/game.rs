@@ -53,6 +53,7 @@ pub struct Game {
     pub showcase_seed: u32,
     pub elapsed_time: f64,
     buffer: RenderBuffer,
+    overlay: RenderBuffer,
     previous_visual: Option<VisualFrame>,
     session: Session,
     animation: Animation,
@@ -135,6 +136,7 @@ impl Game {
             showcase_seed: 0x42,
             elapsed_time: 0.0,
             buffer: RenderBuffer::new(),
+            overlay: RenderBuffer::new(),
             previous_visual: None,
             session: Session::Legacy,
             animation: Animation::default(),
@@ -217,10 +219,10 @@ impl Game {
     /// What a touch means for the frame that was just shown.
     pub fn touch_screen(&self) -> TouchScreen {
         if let Some(post) = &self.postgame {
-            if post.screen == PostGameScreen::Initials {
-                TouchScreen::Initials
-            } else {
-                TouchScreen::Tap
+            match post.screen {
+                PostGameScreen::Initials => TouchScreen::Initials,
+                PostGameScreen::Title | PostGameScreen::Scores => TouchScreen::Title,
+                PostGameScreen::SelectLevel => TouchScreen::Tap,
             }
         } else if self.scene.game_over || self.intro {
             TouchScreen::Tap
@@ -256,12 +258,21 @@ impl Game {
         }
         self.touch = input.touch.is_active();
         self.scene_frame(dt, input, window);
+        self.overlay.clear();
         if self.touch {
             let screen = self.touch_screen();
             crate::touch::reword_hints(&mut self.buffer);
-            crate::touch::render(&mut self.buffer, &input.touch, screen, self.missile);
+            crate::touch::render(&mut self.overlay, &input.touch, screen, self.missile);
+            if screen == TouchScreen::Title {
+                crate::touch::render_menu(&mut self.overlay, &self.menu);
+            }
         }
         &self.buffer
+    }
+
+    /// Touch controls of the last frame. On a wide screen they are beside the view.
+    pub fn overlay(&self) -> &RenderBuffer {
+        &self.overlay
     }
 
     fn scene_frame(&mut self, dt: f64, input: &Input, window: (f32, f32)) -> &RenderBuffer {
@@ -284,7 +295,10 @@ impl Game {
         self.buffer.clear();
         self.cue = None;
         let view = ViewRect::fit(window.0, window.1);
-        let click = input.click() && view.contains(input.cursor);
+        // Beside the view, thumbs may start the game but not choose a level or
+        // skip a result while they still press the fire button.
+        let anywhere = self.touch && (self.intro || self.touch_screen() == TouchScreen::Title);
+        let click = input.click() && (anywhere || view.contains(input.cursor));
         if self.scene.game_over || self.postgame.is_some() {
             return self.postgame_frame(dt, input, &view, &viewport, click, animation_steps);
         }

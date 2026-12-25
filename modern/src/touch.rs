@@ -7,8 +7,10 @@ use crate::{
     hud60::{add_centered, add_frame, add_rect},
     input::Input,
     properties::{LOGICAL_HEIGHT, LOGICAL_PIXEL_WIDTH, LOGICAL_WIDTH},
+    view::ViewRect,
 };
 use netwars_client::{
+    classic_menu::{ClassicMenu, MENU_X},
     draw::{Color, DrawCommand, Point2D, RenderBuffer},
     spatial_controls::SteeringMode,
 };
@@ -20,9 +22,11 @@ use winit::{
 /// What a touch means on the current screen.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum TouchScreen {
-    /// Menus, stage introductions and results: a touch is a click.
+    /// Level choice, stage introductions and results: a touch is a click.
     #[default]
     Tap,
+    /// Title and scores: also a click, with a menu made for fingers.
+    Title,
     Playing,
     Paused,
     Initials,
@@ -38,6 +42,7 @@ const POINTER_CENTER: (f32, f32) = (316.0, 171.0);
 /// Pointer travel at full deflection. It gives the keyboard's top turn rate.
 const POINTER_TRAVEL: (f32, f32) = (192.0, 96.0);
 
+#[derive(Clone, Copy, Debug)]
 struct Round {
     key: KeyCode,
     label: &'static str,
@@ -78,6 +83,146 @@ const FLIGHT: [Round; 5] = [
     },
 ];
 
+/// The same buttons in one column for the bar beside the view; `x` is set by `fit`.
+const BESIDE: [((f32, f32), f32); 5] = [
+    ((0.0, 288.0), 36.0),
+    ((0.0, 212.0), 30.0),
+    ((0.0, 104.0), 22.0),
+    ((0.0, 156.0), 22.0),
+    ((0.0, 42.0), 18.0),
+];
+/// Free width that the largest of these buttons needs, in logical pixels.
+const BAR_WIDTH: f32 = 94.0;
+
+/// Window pixels at the left and right edge that controls must not use.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Insets {
+    pub left: f32,
+    pub right: f32,
+}
+
+/// Where the flight controls are. On an iPad they lie over the view, in a wide
+/// window, such as an iPhone, in the bars beside it.
+#[derive(Clone, Debug)]
+struct Layout {
+    flight: [Round; 5],
+    stick: (f32, f32),
+}
+
+impl Default for Layout {
+    fn default() -> Self {
+        Self {
+            flight: FLIGHT,
+            stick: STICK_REST,
+        }
+    }
+}
+
+impl Layout {
+    fn fit(window: (f32, f32), insets: Insets) -> Self {
+        let view = ViewRect::fit(window.0, window.1);
+        let scale = LOGICAL_WIDTH / view.width;
+        let left = (view.x - insets.left) * scale;
+        let right = (view.x - insets.right) * scale;
+        let mut layout = Self::default();
+        if left.min(right) < BAR_WIDTH {
+            return layout;
+        }
+        for (button, (center, radius)) in layout.flight.iter_mut().zip(BESIDE) {
+            button.center = (LOGICAL_WIDTH + right / 2.0, center.1);
+            button.radius = radius;
+        }
+        // Keep the whole stick clear of the edge, even if it touches the view.
+        let half = STICK_RADIUS / LOGICAL_PIXEL_WIDTH;
+        layout.stick = ((-left / 2.0).max(half - left), 236.0);
+        layout
+    }
+}
+
+/// Drawn height of the bar, above the title text; touches count a little lower.
+const MENU_BAR: f32 = 23.0;
+const MENU_BAR_REACH: f32 = 30.0;
+const MENU_CELL: f32 = 110.0;
+const MENU_ROW: (f32, f32) = (220.0, 38.0);
+const MENU_LABELS: [&str; 5] = ["GAME", "CONTROLS", "SOUND", "GRAPHICS", "HELP"];
+/// The original menu items that make sense on a touch screen, by their index.
+const MENU_ITEMS: [&[(usize, &str)]; 4] = [
+    &[(0, "START NEW GAME")],
+    &[(1, "NORMAL UP/DOWN"), (2, "REVERSED UP/DOWN")],
+    &[(1, "SOUND ON"), (0, "SOUND OFF")],
+    &[(1, "SOLID SHIPS"), (0, "WIREFRAME")],
+];
+
+/// The large menu row at `index`: x, y, width and height.
+fn menu_row(group: usize, index: usize) -> (f32, f32, f32, f32) {
+    let x = group as f32 * MENU_CELL;
+    let y = MENU_BAR + index as f32 * MENU_ROW.1;
+    (x, y, MENU_ROW.0, MENU_ROW.1)
+}
+
+/// Move a tap on the large menu to the same item of the original one.
+pub fn menu_cursor(point: (f32, f32), menu: &ClassicMenu) -> (f32, f32) {
+    if point.1 < if menu.open { MENU_BAR } else { MENU_BAR_REACH } {
+        let cell = (point.0 / MENU_CELL) as usize;
+        // Right of the four menus the original bar opens the help.
+        let x = MENU_X.get(cell).map_or(400.0, |x| f32::from(*x) + 10.0);
+        return (x, 5.0);
+    }
+    if !menu.open {
+        return point;
+    }
+    for (index, (item, _)) in MENU_ITEMS[menu.group].iter().enumerate() {
+        let (x, y, w, h) = menu_row(menu.group, index);
+        if (x..x + w).contains(&point.0) && (y..y + h).contains(&point.1) {
+            return (
+                f32::from(MENU_X[menu.group]) + 10.0,
+                17.0 + *item as f32 * 12.0,
+            );
+        }
+    }
+    // Next to the menu: the original closes it.
+    (600.0, 200.0)
+}
+
+/// Draw the large title menu in place of the original one.
+pub fn render_menu(buffer: &mut RenderBuffer, menu: &ClassicMenu) {
+    let bar = Color::rgba(0.55, 0.05, 0.05, 1.0);
+    add_rect(buffer, 0.0, 0.0, LOGICAL_WIDTH, MENU_BAR, bar);
+    for (cell, label) in MENU_LABELS.iter().enumerate() {
+        let x = cell as f32 * MENU_CELL;
+        let w = if cell < 4 {
+            MENU_CELL
+        } else {
+            LOGICAL_WIDTH - x
+        };
+        if menu.open && menu.group == cell {
+            add_rect(buffer, x, 0.0, w, MENU_BAR, Color::rgba(0.8, 0.1, 0.1, 1.0));
+        }
+        add_centered(buffer, label, x + w / 2.0, 17.0, 10.0, Color::WHITE);
+    }
+    if !menu.open {
+        return;
+    }
+    let items = MENU_ITEMS[menu.group];
+    for (index, (item, label)) in items.iter().enumerate() {
+        let (x, y, w, h) = menu_row(menu.group, index);
+        let selected = menu.selected[menu.group][*item];
+        add_rect(buffer, x, y, w, h, bar);
+        add_frame(buffer, x, y, w, h, Color::WHITE);
+        let color = if selected {
+            Color::YELLOW
+        } else {
+            Color::WHITE
+        };
+        if selected {
+            let mark = Point2D::new(x + 14.0, y + h / 2.0);
+            buffer.add_circle(mark, 4.0, color, true);
+        }
+        let text = Point2D::new(x + 28.0, y + h / 2.0 + 5.0);
+        buffer.add_text(*label, text, 10.0, color);
+    }
+}
+
 struct Rect {
     key: KeyCode,
     label: &'static str,
@@ -98,17 +243,17 @@ const PAUSE: [Rect; 3] = [
         key: KeyCode::Escape,
         label: "RESUME",
         x: 180.0,
-        y: 116.0,
+        y: 112.0,
         w: 280.0,
-        h: 34.0,
+        h: 38.0,
     },
     Rect {
         key: KeyCode::KeyM,
         label: "SOUND ON / OFF",
         x: 180.0,
-        y: 158.0,
+        y: 156.0,
         w: 280.0,
-        h: 34.0,
+        h: 38.0,
     },
     Rect {
         key: KeyCode::KeyR,
@@ -116,7 +261,7 @@ const PAUSE: [Rect; 3] = [
         x: 180.0,
         y: 200.0,
         w: 280.0,
-        h: 34.0,
+        h: 38.0,
     },
 ];
 
@@ -148,6 +293,7 @@ pub struct Touch {
     active: bool,
     screen: TouchScreen,
     fingers: Vec<(u64, Grip)>,
+    layout: Layout,
 }
 
 impl Touch {
@@ -158,6 +304,11 @@ impl Touch {
 
     pub fn set_active(&mut self, active: bool) {
         self.active = active;
+    }
+
+    /// Place the controls for a window in pixels.
+    pub fn set_window(&mut self, window: (f32, f32), insets: Insets) {
+        self.layout = Layout::fit(window, insets);
     }
 
     /// Forget every finger, for example when the app loses focus.
@@ -258,7 +409,7 @@ pub fn began(input: &mut Input, id: u64, point: (f32, f32), cursor: (f32, f32)) 
     input.touch.active = true;
     ended(input, id);
     let grip = match input.touch.screen {
-        TouchScreen::Tap => {
+        TouchScreen::Tap | TouchScreen::Title => {
             input.cursor = cursor;
             input.mouse(MouseButton::Left, ElementState::Pressed);
             input.mouse(MouseButton::Left, ElementState::Released);
@@ -270,8 +421,12 @@ pub fn began(input: &mut Input, id: u64, point: (f32, f32), cursor: (f32, f32)) 
                 let x = (point.0 - button.center.0) * LOGICAL_PIXEL_WIDTH;
                 x.hypot(point.1 - button.center.1) / button.radius
             };
-            let button = FLIGHT
+            let button = input
+                .touch
+                .layout
+                .flight
                 .iter()
+                .copied()
                 .filter(|button| reach(button) <= 1.35)
                 .min_by(|a, b| reach(a).total_cmp(&reach(b)));
             if let Some(button) = button {
@@ -383,7 +538,7 @@ pub fn render(
     missile: MissileState,
 ) {
     match screen {
-        TouchScreen::Tap => {}
+        TouchScreen::Tap | TouchScreen::Title => {}
         TouchScreen::Playing => {
             let origin = touch
                 .fingers
@@ -392,7 +547,7 @@ pub fn render(
                     Grip::Stick { origin, .. } => Some(*origin),
                     _ => None,
                 })
-                .unwrap_or(STICK_REST);
+                .unwrap_or(touch.layout.stick);
             let (x, y) = touch.deflection().unwrap_or_default();
             let knob = (
                 origin.0 + x * STICK_RADIUS / LOGICAL_PIXEL_WIDTH,
@@ -412,7 +567,7 @@ pub fn render(
                 with_alpha(Color::CYAN, 0.3),
                 with_alpha(Color::CYAN, 0.7),
             );
-            for button in &FLIGHT {
+            for button in &touch.layout.flight {
                 let color = match button.key {
                     KeyCode::Space => Color::RED,
                     KeyCode::Enter if missile.ammo <= 0 => Color::DIM_GRAY,
@@ -563,7 +718,7 @@ mod tests {
         input.touch.set_active(true);
         draw(&mut game, &mut input);
         for point in [(320.0, 325.0), (320.0, 64.0), (320.0, 175.0)] {
-            assert_eq!(game.touch_screen(), TouchScreen::Tap);
+            assert_ne!(game.touch_screen(), TouchScreen::Playing);
             tap(&mut game, &mut input, point);
         }
         assert_eq!(game.touch_screen(), TouchScreen::Playing);
@@ -716,14 +871,114 @@ mod tests {
     }
 
     #[test]
-    fn a_finger_opens_the_thin_menu_bar() {
+    fn the_large_menu_selects_the_original_items() {
         let (mut game, mut input) = (Game::new(false), Input::default());
         input.touch.set_active(true);
         draw(&mut game, &mut input);
-        tap(&mut game, &mut input, (180.0, 20.0));
-        // "None" in the sound menu.
-        tap(&mut game, &mut input, (180.0, 17.0));
-        assert!(game.audio_muted());
+        let row = |group, index| {
+            let (x, y, w, h) = menu_row(group, index);
+            (x + w - 5.0, y + h / 2.0)
+        };
+        for (index, muted) in [(1, true), (0, false)] {
+            tap(&mut game, &mut input, (2.5 * MENU_CELL, 20.0));
+            tap(&mut game, &mut input, row(2, index));
+            assert_eq!(game.audio_muted(), muted);
+        }
+        // A tap beside an open menu only closes it.
+        tap(&mut game, &mut input, (20.0, 20.0));
+        tap(&mut game, &mut input, (500.0, 250.0));
+        assert_eq!(game.touch_screen(), TouchScreen::Title);
+        tap(&mut game, &mut input, (20.0, 20.0));
+        tap(&mut game, &mut input, row(0, 0));
+        assert_eq!(game.touch_screen(), TouchScreen::Tap);
+        for (group, items) in MENU_ITEMS.iter().enumerate() {
+            let menu = ClassicMenu {
+                open: true,
+                group,
+                ..Default::default()
+            };
+            for (index, (item, _)) in items.iter().enumerate() {
+                let (x, y) = menu_cursor(row(group, index), &menu);
+                let mut original = menu.clone();
+                original.step(0, (x as i16, y as i16), false);
+                assert_eq!((original.group, original.item), (group, *item));
+            }
+            let mut buffer = RenderBuffer::new();
+            render_menu(&mut buffer, &menu);
+            assert_text_is_clear(&buffer, "menu");
+            assert_text_is_inside(&buffer, (0.0, 0.0, LOGICAL_WIDTH, LOGICAL_HEIGHT));
+        }
+    }
+
+    /// Window size and side insets in points.
+    const PHONES: [(f32, f32, f32); 6] = [
+        (667.0, 375.0, 0.0),
+        (812.0, 375.0, 50.0),
+        (844.0, 390.0, 47.0),
+        (874.0, 402.0, 62.0),
+        (932.0, 430.0, 59.0),
+        (956.0, 440.0, 62.0),
+    ];
+
+    #[test]
+    fn iphone_buttons_are_beside_the_view_and_inside_the_safe_area() {
+        for (width, height, inset) in PHONES {
+            let insets = Insets {
+                left: inset,
+                right: inset,
+            };
+            let layout = Layout::fit((width, height), insets);
+            let view = ViewRect::fit(width, height);
+            let point = view.height / LOGICAL_HEIGHT;
+            for (i, a) in layout.flight.iter().enumerate() {
+                let x = view.x + a.center.0 * view.width / LOGICAL_WIDTH;
+                let radius = a.radius * point;
+                assert!(x - radius >= view.x + view.width - 0.5, "{width}: {a:?}");
+                assert!(x + radius <= width - inset + 0.5, "{width}: {a:?}");
+                assert!(a.center.1 + a.radius < LOGICAL_HEIGHT - 20.0);
+                // Apple asks for touch targets of 44 points; the reach is larger.
+                assert!(radius * 2.0 * 1.35 >= 44.0, "{width}: {a:?}");
+                for b in &layout.flight[i + 1..] {
+                    assert!((a.center.1 - b.center.1).abs() > a.radius + b.radius);
+                }
+            }
+            let stick = view.x + layout.stick.0 * view.width / LOGICAL_WIDTH;
+            assert!(stick - STICK_RADIUS * point >= inset - 0.5);
+            assert!(MENU_ROW.1 * point >= 40.0);
+        }
+    }
+
+    #[test]
+    fn ipads_keep_the_controls_over_the_view() {
+        for window in [(1024.0, 768.0), (1133.0, 744.0), (1210.0, 834.0)] {
+            let layout = Layout::fit(window, Insets::default());
+            assert_eq!(layout.stick, STICK_REST);
+        }
+    }
+
+    #[test]
+    fn iphone_controls_work_from_the_bars() {
+        let (mut game, mut input) = playing();
+        let (width, height, inset) = PHONES[3];
+        let insets = Insets {
+            left: inset,
+            right: inset,
+        };
+        input.touch.set_window((width, height), insets);
+        let stick = input.touch.layout.stick;
+        down(&mut input, 1, stick);
+        let fire = input.touch.layout.flight[0].center;
+        assert!(fire.0 > LOGICAL_WIDTH);
+        down(&mut input, 2, fire);
+        assert!(input.is_held(KeyCode::Space) && input.touch.deflection().is_some());
+        // After the mission a tap on the old fire button must not skip the result.
+        ended(&mut input, 2);
+        input.end_frame();
+        set_screen(&mut input, TouchScreen::Tap);
+        down(&mut input, 2, fire);
+        let before = game.touch_screen();
+        draw(&mut game, &mut input);
+        assert_eq!(game.touch_screen(), before);
     }
 
     #[test]
