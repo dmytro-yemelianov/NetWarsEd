@@ -9,7 +9,7 @@ smooth graphics) and **classic** (the original timing and look).
 | ![Modern client: the title screen with the ships and pickups](docs/images/modern-title.png) | ![Modern client: a mission with the radar and gauges](docs/images/modern-mission.png) | ![Modern client: flight training with a locked target](docs/images/modern-practice.png) |
 
 The screenshots show the modern client without the original game's files, as
-you get it here: this project's own ships, font and sounds replace them.
+you get it here: this project's own ships (a crab, a shark, a giant rubber duck), font and sounds replace them.
 
 ## Download
 

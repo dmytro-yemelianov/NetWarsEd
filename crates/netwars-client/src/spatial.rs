@@ -1369,7 +1369,7 @@ pub use geometry_hud::{
 use geometry_models::*;
 pub use geometry_models::{
     trace_classic_model_queue, trace_classic_model_queue_mode, trace_explosion_queue,
-    ClassicQueueFace,
+    ClassicQueueFace, MAX_VERTICES as MAX_MODEL_VERTICES,
 };
 use geometry_primitives::*;
 pub use geometry_primitives::{

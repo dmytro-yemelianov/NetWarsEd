@@ -24,6 +24,7 @@ impl FlightScene {
                         pos: enemy.pos,
                         age: enemy.visual_scale,
                         smooth_age: explosion_ages.map(|ages| ages.enemies[i]),
+                        size: 192.0,
                         directions: if self.render.wireframe {
                             &self.render.explosion_directions()[..12]
                         } else {
@@ -158,6 +159,7 @@ impl FlightScene {
                         pos: object.pos,
                         age: object.visual_scale,
                         smooth_age: explosion_ages.map(|ages| ages.linked[i]),
+                        size: 192.0,
                         directions: if self.render.wireframe {
                             &self.render.explosion_directions()[..12]
                         } else {
@@ -225,6 +227,7 @@ impl FlightScene {
                         pos: pickup.pos,
                         age: pickup.visual_scale,
                         smooth_age: explosion_ages.map(|ages| ages.pickup),
+                        size: 96.0,
                         directions: &self.render.explosion_directions()[..12],
                         priority: 96,
                     },
@@ -287,6 +290,7 @@ impl FlightScene {
                                     ages.missiles[i]
                                 }
                             }),
+                            size: 96.0,
                             directions: &self.render.explosion_directions()[..12],
                             priority: if hostile { 32 + i as u8 } else { 48 + i as u8 },
                         },
