@@ -60,7 +60,7 @@ the ALSA development headers; a compatible wgpu backend and window system are ne
 The original assets are not distributed. When the verified DOS image exists at
 the enclosing repository's `out/verification/rea-20261028/classic-v206-unpacked-analysis.exe`
 or `out/unpacked-v206.bin`, it is loaded locally. Set `NETWARS_CLASSIC_ASSETS`
-to another verified image if desired. Without it, fallback meshes, font and
+to another verified image if desired. Without it, this project's own models, a fallback font and
 sound tables are used. Modern high scores are stored in `modern-scores.dat`
 beside the classic score file; `NETWARS_MODERN_SCORE_FILE` overrides the path.
 

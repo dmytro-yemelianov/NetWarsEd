@@ -31,3 +31,4 @@ pub mod spatial;
 pub mod spatial_controls;
 #[cfg(feature = "gui")]
 pub mod spatial_gui;
+pub mod stand_in_models;

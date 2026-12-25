@@ -69,6 +69,23 @@ pub(super) struct RenderSettings {
     pub(super) compact_text: bool,
 }
 
+impl RenderSettings {
+    /// The user's original model, or this project's stand-in.
+    pub(super) fn model(&self, kind: ModelKind) -> &ClassicModel {
+        match &self.classic_models {
+            Some(models) => models.model(kind),
+            None => crate::stand_in_models::model(kind),
+        }
+    }
+
+    pub(super) fn explosion_directions(&self) -> &[Axis3; 38] {
+        match &self.classic_models {
+            Some(models) => models.explosion_directions(),
+            None => crate::stand_in_models::explosion_directions(),
+        }
+    }
+}
+
 impl Default for RenderSettings {
     fn default() -> Self {
         Self {

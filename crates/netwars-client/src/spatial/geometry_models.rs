@@ -1,35 +1,6 @@
 //! Classic model projection, face queues, sorting, and tracing.
 use super::*;
 
-pub(super) fn fallback_classic_model() -> ClassicModel {
-    ClassicModel {
-        vertices: vec![
-            [0, 0, 160],
-            [0, 0, -160],
-            [160, 0, 0],
-            [-160, 0, 0],
-            [0, 160, 0],
-            [0, -160, 0],
-        ],
-        faces: [
-            (2, 4, 0),
-            (4, 3, 0),
-            (3, 5, 0),
-            (5, 2, 0),
-            (4, 2, 1),
-            (3, 4, 1),
-            (5, 3, 1),
-            (2, 5, 1),
-        ]
-        .into_iter()
-        .map(|(a, b, c)| crate::classic_models::Face {
-            color: 14,
-            vertices: vec![a, b, c],
-        })
-        .collect(),
-    }
-}
-
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) struct SmallPoints {
     data: [Point2D; 6],
