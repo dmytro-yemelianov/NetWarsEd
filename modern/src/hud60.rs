@@ -5,6 +5,24 @@
 use crate::properties::{LOGICAL_HEIGHT, LOGICAL_WIDTH};
 use netwars_client::draw::{Color, Point2D, RenderBuffer};
 
+/// Width of host text: the renderer advances one `size` per character.
+pub fn text_width(text: &str, size: f32) -> f32 {
+    text.len() as f32 * size
+}
+
+/// Draw text centered on `cx`; like all host text, `y` is its bottom edge.
+pub fn add_centered(
+    buffer: &mut RenderBuffer,
+    text: &str,
+    cx: f32,
+    y: f32,
+    size: f32,
+    color: Color,
+) {
+    let x = cx - text_width(text, size) / 2.0;
+    buffer.add_text(text, Point2D::new(x, y), size, color);
+}
+
 /// Render a crosshair reticle at the center of the logical viewport.
 /// If `locked` is true, highlights the reticle, renders a target-lock diamond,
 /// and draws an explicit guidance prompt for secondary missiles.
@@ -68,11 +86,11 @@ pub fn render_reticle(buffer: &mut RenderBuffer, locked: bool) {
         );
 
         // Prominent HUD lock notice directly under the crosshair.
-        let prompt = "LOCK ACQUIRED: PRESS RMB / ENTER FOR MISSILE";
-        let prompt_w = prompt.len() as f32 * 5.5;
-        buffer.add_text(
-            prompt,
-            Point2D::new(cx - prompt_w / 2.0, cy + 24.0),
+        add_centered(
+            buffer,
+            "LOCK: RMB / ENTER",
+            cx,
+            cy + 30.0,
             7.0,
             Color::YELLOW,
         );
@@ -143,7 +161,7 @@ pub fn render_status_bar(
     );
 }
 
-/// Render dedicated weapons and secondary systems status in the lower-right HUD.
+/// Render weapon status along the bottom, between the shield gauge and the radar.
 pub fn render_weapons_hud(
     buffer: &mut RenderBuffer,
     missile_ammo: i16,
@@ -151,85 +169,109 @@ pub fn render_weapons_hud(
     salvo_active: bool,
     is_practice: bool,
 ) {
-    let x = 390.0;
-    let y = LOGICAL_HEIGHT - 28.0;
+    let (x, w) = (112.0, 304.0);
+    let h = if is_practice { 25.0 } else { 14.0 };
+    let y = LOGICAL_HEIGHT - 6.0 - h;
+    add_rect(buffer, x, y, w, h, Color::rgba(0.02, 0.05, 0.1, 0.7));
+    add_frame(buffer, x, y, w, h, Color::rgba(0.15, 0.45, 0.65, 0.6));
 
-    // Background tactical frame
-    let h = if is_practice { 25.0 } else { 18.0 };
-    add_rect(
-        buffer,
-        x - 5.0,
-        y - 8.0,
-        245.0,
-        h,
-        Color::rgba(0.02, 0.05, 0.1, 0.7),
-    );
-    add_frame(
-        buffer,
-        x - 5.0,
-        y - 8.0,
-        245.0,
-        h,
-        Color::rgba(0.15, 0.45, 0.65, 0.6),
-    );
-
-    // Primary weapon
+    let row = y + 10.5;
     buffer.add_text(
-        "PRI: LASER [SPACE/LMB]",
-        Point2D::new(x, y - 2.0),
+        "LASER SPACE/LMB",
+        Point2D::new(x + 6.0, row),
         7.0,
         Color::CYAN,
     );
-
-    // Secondary weapon with lock status
-    let missile_status = if missile_ammo <= 0 {
-        "SEC: MISSILE 0 [EMPTY]"
+    let (missile_status, missile_color) = if missile_ammo <= 0 {
+        ("MISSILE EMPTY", Color::RED)
     } else if target_locked {
-        "SEC: MISSILE [LOCKED/RMB]"
+        ("MISSILE LOCK: RMB/ENTER", Color::YELLOW)
     } else {
-        "SEC: MISSILE [NO LOCK]"
-    };
-    let missile_color = if missile_ammo <= 0 {
-        Color::RED
-    } else if target_locked {
-        Color::YELLOW
-    } else {
-        Color::WHITE
+        ("MISSILE NO LOCK", Color::WHITE)
     };
     buffer.add_text(
         missile_status,
-        Point2D::new(x + 120.0, y - 2.0),
+        Point2D::new(x + 132.0, row),
         7.0,
         missile_color,
     );
 
-    // Practice mode special salvo indicator
     if is_practice {
         let (salvo_text, salvo_color) = if salvo_active {
-            ("SPL: 3-WAY SALVO [ARMED: ALT/,]", Color::GREEN)
+            ("TRIPLE SHOT ARMED", Color::GREEN)
         } else {
-            ("SPL: 3-WAY SALVO [READY: ALT/,]", Color::DIM_GRAY)
+            (
+                "TRIPLE SHOT: HOLD ALT OR COMMA",
+                Color::rgba(0.6, 0.6, 0.6, 1.0),
+            )
         };
-        buffer.add_text(salvo_text, Point2D::new(x, y + 8.0), 7.0, salvo_color);
+        buffer.add_text(
+            salvo_text,
+            Point2D::new(x + 6.0, row + 11.0),
+            7.0,
+            salvo_color,
+        );
     }
+}
+
+/// Render the practice range status in the upper-left corner.
+pub fn render_practice_status(
+    buffer: &mut RenderBuffer,
+    targets: usize,
+    missiles: i16,
+    throttle: i32,
+) {
+    for (row, text, color) in [
+        (0.0, "FLIGHT TRAINING".to_owned(), Color::CYAN),
+        (1.0, format!("TARGETS  {targets}"), Color::WHITE),
+        (2.0, format!("MISSILES {missiles}"), Color::WHITE),
+        (3.0, format!("THROTTLE {throttle:+}"), Color::WHITE),
+    ] {
+        buffer.add_text(text, Point2D::new(14.0, 20.0 + row * 12.0), 8.0, color);
+    }
+}
+
+/// Render the pause box above the reticle.
+pub fn render_pause(buffer: &mut RenderBuffer) {
+    let cx = LOGICAL_WIDTH / 2.0;
+    let (w, h, y) = (300.0, 38.0, 86.0);
+    add_rect(
+        buffer,
+        cx - w / 2.0,
+        y,
+        w,
+        h,
+        Color::rgba(0.02, 0.05, 0.10, 0.9),
+    );
+    add_frame(buffer, cx - w / 2.0, y, w, h, Color::CYAN);
+    add_centered(buffer, "PAUSED", cx, y + 19.0, 12.0, Color::CYAN);
+    add_centered(
+        buffer,
+        "ESC RESUME   F1 HELP   CMD+Q QUIT",
+        cx,
+        y + 31.0,
+        7.0,
+        Color::WHITE,
+    );
 }
 
 /// Render a centered notice message (e.g. "MISSILE LAUNCHED").
 pub fn render_notice(buffer: &mut RenderBuffer, notice: Option<&str>) {
     if let Some(text) = notice {
-        let cx = LOGICAL_WIDTH / 2.0;
-        let cy = LOGICAL_HEIGHT / 3.0;
-        let text_w = text.len() as f32 * 6.0;
-        buffer.add_text(text, Point2D::new(cx - text_w / 2.0, cy), 12.0, Color::RED);
+        add_centered(
+            buffer,
+            text,
+            LOGICAL_WIDTH / 2.0,
+            LOGICAL_HEIGHT / 3.0,
+            10.0,
+            Color::RED,
+        );
     }
 }
 
 /// Render a centered status banner across the upper HUD area.
 pub fn render_banner(buffer: &mut RenderBuffer, text: &str) {
-    let cx = LOGICAL_WIDTH / 2.0;
-    let cy = 20.0;
-    let text_w = text.len() as f32 * 6.0;
-    buffer.add_text(text, Point2D::new(cx - text_w / 2.0, cy), 8.0, Color::CYAN);
+    add_centered(buffer, text, LOGICAL_WIDTH / 2.0, 20.0, 8.0, Color::CYAN);
 }
 
 /// Render the tactical manual modal dialog overlay.
@@ -288,21 +330,19 @@ pub fn render_help_modal(buffer: &mut RenderBuffer) {
         24.0,
         Color::rgba(0.06, 0.18, 0.32, 0.95),
     );
-    buffer.add_text(
-        "NETWARS // TACTICAL FLIGHT MANUAL",
-        Point2D::new(x + 130.0, y + 10.0),
-        10.0,
-        Color::CYAN,
-    );
-    buffer.add_text(
-        "PRESS F1 OR ESC TO RETURN TO COCKPIT",
-        Point2D::new(x + 145.0, y + 22.0),
+    let middle = x + w / 2.0;
+    add_centered(buffer, "FLIGHT MANUAL", middle, y + 16.0, 10.0, Color::CYAN);
+    add_centered(
+        buffer,
+        "F1 OR ESC: BACK TO COCKPIT",
+        middle,
+        y + 26.0,
         7.0,
         Color::YELLOW,
     );
 
     // Section 1: FLIGHT CONTROLS (Left column)
-    let c1_x = x + 16.0;
+    let c1_x = x + 12.0;
     let mut row_y = y + 42.0;
     buffer.add_text(
         "-- FLIGHT CONTROLS --",
@@ -312,11 +352,11 @@ pub fn render_help_modal(buffer: &mut RenderBuffer) {
     );
     row_y += 14.0;
     for (k, d) in [
-        ("W / S", "Forward / Decel Thrust"),
-        ("ARROWS / AD", "Pitch & Yaw Steering"),
-        ("Q / E", "Roll CCW / Roll CW"),
-        ("F3", "Toggle Mouse / Keyboard"),
-        ("+ / -", "Radar Zoom In / Out"),
+        ("W / S", "Accelerate / brake"),
+        ("ARROWS / AD", "Pitch and turn"),
+        ("Q / E", "Roll left / right"),
+        ("F3", "Keyboard or mouse"),
+        ("+ / -", "Radar zoom"),
     ] {
         buffer.add_text(
             format!("{k:<12} {d}"),
@@ -328,7 +368,7 @@ pub fn render_help_modal(buffer: &mut RenderBuffer) {
     }
 
     // Section 2: WEAPONS & COMBAT (Right column)
-    let c2_x = x + 265.0;
+    let c2_x = x + 262.0;
     let mut row_y2 = y + 42.0;
     buffer.add_text(
         "-- WEAPONS & COMBAT --",
@@ -338,10 +378,9 @@ pub fn render_help_modal(buffer: &mut RenderBuffer) {
     );
     row_y2 += 14.0;
     for (k, d) in [
-        ("SPACE / LMB", "Pulse Lasers (Primary)"),
-        ("ENTER / RMB", "Guided Missile (Secondary)"),
-        ("LOCK RETICLE", "Required for Missile Guidance"),
-        ("ALT / COMMA", "3-Way Salvo (Practice Range)"),
+        ("SPACE / LMB", "Lasers"),
+        ("ENTER / RMB", "Missile (needs lock)"),
+        ("ALT / COMMA", "Triple shot (training)"),
     ] {
         buffer.add_text(
             format!("{k:<12} {d}"),
@@ -362,21 +401,16 @@ pub fn render_help_modal(buffer: &mut RenderBuffer) {
 
     // Section 3: TACTICAL SYSTEMS & SHORTCUTS (Lower area)
     let s3_y = y + 140.0;
-    buffer.add_text(
-        "-- TACTICAL SYSTEMS & AUDIO --",
-        Point2D::new(c1_x, s3_y),
-        8.0,
-        Color::GREEN,
-    );
+    buffer.add_text("-- GAME --", Point2D::new(c1_x, s3_y), 8.0, Color::GREEN);
     let mut sys_y = s3_y + 14.0;
     for (k, d) in [
-        ("[  /  ]", "Master Audio Volume - / + (10% steps)"),
-        ("M", "Mute / Unmute Sound"),
-        ("F4", "Tactical Ship Scanner & Hull Generator Viewer"),
-        ("F11", "Toggle Fullscreen Mode"),
-        ("ESC / F2", "Pause Tactical Simulation"),
-        ("R", "Restart Mission / Training Range"),
-        ("CMD/SUPER+Q", "Emergency Abort / Quit"),
+        ("[  /  ]", "Volume down / up"),
+        ("M", "Sound on / off"),
+        ("F4", "Ship viewer"),
+        ("F11", "Fullscreen"),
+        ("ESC / F2", "Pause"),
+        ("R", "Restart mission or training"),
+        ("CMD/SUPER+Q", "Quit"),
     ] {
         buffer.add_text(
             format!("{k:<12} {d}"),
@@ -386,22 +420,6 @@ pub fn render_help_modal(buffer: &mut RenderBuffer) {
         );
         sys_y += 11.0;
     }
-
-    // Footer banner
-    add_rect(
-        buffer,
-        x + 4.0,
-        y + h - 18.0,
-        w - 8.0,
-        14.0,
-        Color::rgba(0.04, 0.12, 0.22, 0.9),
-    );
-    buffer.add_text(
-        "STATUS: ALL SYSTEMS NOMINAL // CELESTIAL SKYBOX & COMBAT RADAR ONLINE",
-        Point2D::new(x + 24.0, y + h - 14.0),
-        7.0,
-        Color::CYAN,
-    );
 }
 
 /// Backward compatible alias for render_help_modal.
@@ -431,8 +449,92 @@ pub fn add_rect(buffer: &mut RenderBuffer, x: f32, y: f32, w: f32, h: f32, color
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
+
+    /// Every text must stay on screen and clear of every other text.
+    pub(crate) fn assert_text_is_clear(buffer: &RenderBuffer, screen: &str) {
+        use netwars_client::draw::{DrawCommand, TextStyle};
+        let boxes: Vec<_> = buffer
+            .commands
+            .iter()
+            .filter_map(|command| match command {
+                DrawCommand::Text {
+                    text,
+                    pos,
+                    size,
+                    style,
+                    ..
+                } if !text.trim().is_empty() => Some(match style {
+                    TextStyle::Host => (text, pos.x, pos.y - size, text_width(text, *size), *size),
+                    TextStyle::ClassicBitmap {
+                        pixel_width,
+                        pixel_height,
+                    } => {
+                        let width = text.len() as f32 * 8.0 * pixel_width;
+                        (text, pos.x, pos.y, width, 8.0 * pixel_height)
+                    }
+                }),
+                _ => None,
+            })
+            .collect();
+        assert!(!boxes.is_empty(), "{screen}: no text");
+        for (i, &(text, x, y, w, h)) in boxes.iter().enumerate() {
+            assert!(
+                x >= 0.0 && y >= 0.0 && x + w <= LOGICAL_WIDTH && y + h <= LOGICAL_HEIGHT,
+                "{screen}: {text:?} leaves the screen"
+            );
+            for &(other, ox, oy, ow, oh) in &boxes[i + 1..] {
+                assert!(
+                    x + w <= ox || ox + ow <= x || y + h <= oy || oy + oh <= y,
+                    "{screen}: {text:?} overlaps {other:?}"
+                );
+            }
+        }
+    }
+
+    /// Modal text must also stay inside its frame, given as left, top, width, height.
+    pub(crate) fn assert_text_is_inside(buffer: &RenderBuffer, frame: (f32, f32, f32, f32)) {
+        for command in &buffer.commands {
+            if let netwars_client::draw::DrawCommand::Text {
+                text, pos, size, ..
+            } = command
+            {
+                assert!(
+                    pos.x >= frame.0 + 4.0
+                        && pos.y - size >= frame.1 + 4.0
+                        && pos.x + text_width(text, *size) <= frame.0 + frame.2 - 4.0
+                        && pos.y <= frame.1 + frame.3 - 4.0,
+                    "{text:?} leaves its frame"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn hud_text_is_clear_in_every_weapon_state() {
+        for (ammo, locked) in [(0, false), (0, true), (16, false), (16, true)] {
+            for (salvo, practice) in [(false, false), (false, true), (true, true)] {
+                let mut buffer = RenderBuffer::new();
+                render_weapons_hud(&mut buffer, ammo, locked, salvo, practice);
+                assert_text_is_clear(&buffer, "weapons");
+                let h = if practice { 25.0 } else { 14.0 };
+                assert_text_is_inside(&buffer, (108.0, 340.0 - h, 312.0, h + 8.0));
+            }
+        }
+    }
+
+    #[test]
+    fn help_and_pause_text_fit_their_frames() {
+        let mut buffer = RenderBuffer::new();
+        render_help_modal(&mut buffer);
+        assert_text_is_clear(&buffer, "help");
+        assert_text_is_inside(&buffer, (60.0, 35.0, 520.0, 275.0));
+        let mut buffer = RenderBuffer::new();
+        render_pause(&mut buffer);
+        assert_text_is_clear(&buffer, "pause");
+        assert_text_is_inside(&buffer, (170.0, 86.0, 300.0, 38.0));
+    }
 
     #[test]
     fn reticle_renders_crosshair_and_dot() {

@@ -202,59 +202,61 @@ impl FlightScene {
         } else {
             self.radar(vp, buffer);
         }
-        let p = view_state.pos;
-        buffer.add_text(
-            if self.mode == EncounterMode::Mission {
-                format!("NETWARS / MISSION {}", i32::from(self.stage) + 1)
-            } else if self.mode == EncounterMode::Combat {
-                "NETWARS / 3D COMBAT".to_owned()
-            } else {
-                "NETWARS / FLIGHT TRAINING".to_owned()
-            },
-            Point2D::new(20.0, 28.0),
-            24.0,
-            Color::CYAN,
-        );
-        buffer.add_text(
-            format!(
-                "X {:+.0}   Y {:+.0}   Z {:+.0}   THROTTLE {:+}",
-                units(p.x),
-                units(p.y),
-                units(p.z),
-                view_state.throttle
-            ),
-            Point2D::new(20.0, 52.0),
-            17.0,
-            Color::GREEN,
-        );
-        buffer.add_text(
-            format!(
-                "MISSILES {}   {}   TARGETS {}/{}   OBJECTS {}",
-                self.missile_ammo,
-                if self.missile_ammo == 0 {
-                    "EMPTY"
-                } else if self.missiles.iter().all(|m| m.active != 0) {
-                    "BUSY"
-                } else if self.presentation.launch_enabled {
-                    "LOCK"
+        if !self.render.compact_text {
+            let p = view_state.pos;
+            buffer.add_text(
+                if self.mode == EncounterMode::Mission {
+                    format!("NETWARS / MISSION {}", i32::from(self.stage) + 1)
+                } else if self.mode == EncounterMode::Combat {
+                    "NETWARS / 3D COMBAT".to_owned()
                 } else {
-                    "NO LOCK"
+                    "NETWARS / FLIGHT TRAINING".to_owned()
                 },
-                self.targets
-                    .iter()
-                    .filter(|t| t.phase != -1 && t.active > 0)
-                    .count(),
-                if self.mode != EncounterMode::Practice {
-                    4
-                } else {
-                    8
-                },
-                self.linked_remaining,
-            ),
-            Point2D::new(20.0, 75.0),
-            15.0,
-            Color::DIM_GRAY,
-        );
+                Point2D::new(20.0, 28.0),
+                24.0,
+                Color::CYAN,
+            );
+            buffer.add_text(
+                format!(
+                    "X {:+.0}   Y {:+.0}   Z {:+.0}   THROTTLE {:+}",
+                    units(p.x),
+                    units(p.y),
+                    units(p.z),
+                    view_state.throttle
+                ),
+                Point2D::new(20.0, 52.0),
+                17.0,
+                Color::GREEN,
+            );
+            buffer.add_text(
+                format!(
+                    "MISSILES {}   {}   TARGETS {}/{}   OBJECTS {}",
+                    self.missile_ammo,
+                    if self.missile_ammo == 0 {
+                        "EMPTY"
+                    } else if self.missiles.iter().all(|m| m.active != 0) {
+                        "BUSY"
+                    } else if self.presentation.launch_enabled {
+                        "LOCK"
+                    } else {
+                        "NO LOCK"
+                    },
+                    self.targets
+                        .iter()
+                        .filter(|t| t.phase != -1 && t.active > 0)
+                        .count(),
+                    if self.mode != EncounterMode::Practice {
+                        4
+                    } else {
+                        8
+                    },
+                    self.linked_remaining,
+                ),
+                Point2D::new(20.0, 75.0),
+                15.0,
+                Color::DIM_GRAY,
+            );
+        }
         if self.mode != EncounterMode::Practice {
             if self.collision.control_lock > 0 {
                 buffer.add_text(

@@ -66,6 +66,7 @@ pub(super) struct RenderSettings {
     pub(super) classic_models: Option<std::sync::Arc<ClassicModels>>,
     pub(super) wireframe: bool,
     pub(super) smooth_geometry: bool,
+    pub(super) compact_text: bool,
 }
 
 impl Default for RenderSettings {
@@ -75,6 +76,7 @@ impl Default for RenderSettings {
             classic_models: local_models(),
             wireframe: false,
             smooth_geometry: false,
+            compact_text: false,
         }
     }
 }
