@@ -5,15 +5,17 @@ edition = "2021"
 default-run = "netwars-client"
 
 [dependencies]
-netwars-ir = { path = "../netwars-ir" }
-netwars-recording = { path = "../netwars-recording" }
+netwars-ir = { path = "../netwars-ir", optional = true }
+netwars-recording = { path = "../netwars-recording", optional = true }
 netwars-spatial = { path = "../netwars-spatial" }
 sha2 = "0.10"
 macroquad = { version = "0.4.16", optional = true, features = ["audio"] }
 
 [features]
-default = []
-gui = ["dep:macroquad"]
+default = ["legacy-planar"]
+spatial-only = []
+legacy-planar = ["dep:netwars-ir", "dep:netwars-recording"]
+gui = ["dep:macroquad", "legacy-planar"]
 
 [[bin]]
 name = "netwars-client"
@@ -23,6 +25,7 @@ required-features = ["gui"]
 [[bin]]
 name = "netwars-match"
 path = "src/bin/netwars-match.rs"
+required-features = ["legacy-planar"]
 
 [[example]]
 name = "mission_gpu_smoke"

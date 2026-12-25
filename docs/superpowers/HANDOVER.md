@@ -67,13 +67,13 @@ This section records the state when this file was first written. It is not the c
 ## Current implementation status (2026-10-29)
 
 The active product is the modern Rust 3D NetWars implementation under `modern/`; the original/classic
-implementation is frozen under `frozen/classic-20261029/`. Keep new work in `modern/` and its
-`modern/reference/` workspace unless the user explicitly redirects scope. The reference DOS/REA
+implementation is frozen under `frozen/classic-20261029/`. Keep new work in `modern/` and the shared
+`crates/` it depends on; the former copy in `modern/reference/` was merged into them. The reference DOS/REA
 materials and verification fixtures are retained to support behavior reconstruction.
 
 The 60 Hz mission path is implemented through Lean 4 IR → generated Rust, with Rust orchestration for
 flight, combat, spawn cadence, weapons, collisions, pickups, and presentation. The modern runtime uses
-the reference client's `spatial-only` feature and does not pull the old planar kernel/recording crates
+the shared client's `spatial-only` feature and does not pull the old planar kernel/recording crates
 into its normal dependency tree. The sine table remains only in the legacy/reference kernel and its
 checks; the modern 3D path does not need it.
 
@@ -98,7 +98,7 @@ Validation run after the renderer optimization and decomposition:
 
 - `CARGO_TARGET_DIR=target/modern ./modern/tools/check.sh` — passed, including all 78 modern tests,
   formatting, dependency guard, spatial-only check, and Clippy with warnings denied.
-- `CARGO_TARGET_DIR=target/modern cargo test --locked --manifest-path modern/reference/Cargo.toml -p netwars-client`
+- `CARGO_TARGET_DIR=target/modern cargo test --locked -p netwars-client`
   — passed all 52 unit tests, 51 spatial integration tests, DOS raster, model queue, and presentation fixtures.
 - Strict reference-client Clippy (`cargo clippy ... -p netwars-client --lib -- -D warnings`) — passed.
 - Native Unicorn differential verification (`check_dos_mission.py`, `check_control60_dos.py`,
@@ -113,7 +113,7 @@ Next recommended work:
 
 ## Resuming
 
-Read `modern/README.md`, then `modern/reference/README.md` and `modern/tools/check.sh` before changing
+Read `modern/README.md`, then `README.md` and `modern/tools/check.sh` before changing
 the implementation. Use `REA` evidence and existing DOS fixtures when reconstructing original
 behavior. Preserve the frozen classic tree and the user's uncommitted work.
 

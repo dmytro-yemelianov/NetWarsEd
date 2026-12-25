@@ -9,7 +9,7 @@ fi
 tmp_dir="$(mktemp -d)"
 trap 'rm -rf "$tmp_dir"' EXIT
 mkdir -p "$tmp_dir/NetWarsIR"
-cd "$modern_dir/reference/lean"
+cd "$modern_dir/../lean"
 lean -o "$tmp_dir/NetWarsIR/SpatialTable.olean" NetWarsIR/SpatialTable.lean
 LEAN_PATH="$tmp_dir" lean -o "$tmp_dir/NetWarsIR/Spatial.olean" NetWarsIR/Spatial.lean
 LEAN_PATH="$tmp_dir" lean -o "$tmp_dir/NetWarsIR/Missile.olean" NetWarsIR/Missile.lean

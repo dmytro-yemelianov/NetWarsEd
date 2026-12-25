@@ -1,16 +1,21 @@
 //! NetWars Client — Presentation Shell and Vector Rendering Engine.
 
 pub mod audio;
+#[cfg(feature = "legacy-planar")]
 pub mod bot;
 pub mod camera;
 pub mod classic_menu;
 pub mod classic_models;
 pub mod draw;
+#[cfg(feature = "legacy-planar")]
 pub mod effects;
+#[cfg(feature = "legacy-planar")]
 pub mod engine;
 #[cfg(feature = "gui")]
 pub mod gui;
+#[cfg(feature = "legacy-planar")]
 pub mod hud;
+#[cfg(feature = "legacy-planar")]
 pub mod input;
 pub mod line;
 pub mod menu;
@@ -20,6 +25,7 @@ pub mod polygon;
 pub mod postgame;
 pub mod postgame_controls;
 pub mod scores;
+#[cfg(feature = "legacy-planar")]
 pub mod session;
 pub mod spatial;
 pub mod spatial_controls;

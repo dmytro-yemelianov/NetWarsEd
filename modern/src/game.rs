@@ -461,9 +461,8 @@ mod tests {
 
     fn check_dos_observation(game: &Game, tick: usize) -> usize {
         let prefix = format!("complete {tick}\t");
-        let fixture = include_str!(
-            "../reference/crates/netwars-client/tests/fixtures/dos-mission-trace-v206.txt"
-        );
+        let fixture =
+            include_str!("../../crates/netwars-client/tests/fixtures/dos-mission-trace-v206.txt");
         let Some(fields) = fixture.lines().find_map(|line| line.strip_prefix(&prefix)) else {
             return 0;
         };

@@ -158,6 +158,48 @@ pub struct Bullet {
     pub impact_remaining: u8,
 }
 
+/// Render and UI state supplied by the modern 60 Hz mission engine.
+pub struct MissionPresentation {
+    pub state: Flight,
+    pub display_state: Flight,
+    pub targets: [Target; 8],
+    pub enemies: [Enemy; 8],
+    pub linked: [Enemy; 6],
+    pub missiles: [Missile; MISSILE_CAPACITY],
+    pub hostile_missiles: [Missile; MISSILE_CAPACITY],
+    pub player_shots: [Option<(Vec3, i16)>; LOCAL_PROJECTILES],
+    pub hostile_shots: [Option<(Vec3, i16)>; HOSTILE_CAPACITY],
+    pub pickup: Enemy,
+    pub mission: MissionSetup,
+    pub stage: i16,
+    pub score: i32,
+    pub stage_bonus: i32,
+    pub shields: i16,
+    pub ammo: i16,
+    pub boost: i16,
+    pub gun_power: i16,
+    pub linked_remaining: i16,
+    pub collision: CollisionState,
+    pub ticks: u64,
+    pub death_countdown: Option<i16>,
+    pub death_ready: bool,
+    pub game_over: bool,
+    pub new_high_score: bool,
+    pub notice: Option<&'static str>,
+    pub damage_flash: bool,
+    pub explosion_ages: ExplosionAges,
+}
+
+/// Q16 ages used for smooth display while the original integer state remains intact.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct ExplosionAges {
+    pub enemies: [u32; 8],
+    pub linked: [u32; 6],
+    pub missiles: [u32; MISSILE_CAPACITY],
+    pub hostile_missiles: [u32; MISSILE_CAPACITY],
+    pub pickup: u32,
+}
+
 pub struct FlightScene {
     pub state: Flight,
     pub bullets: [Bullet; LOCAL_PROJECTILES],
@@ -186,27 +228,7 @@ pub struct FlightScene {
     pub gun_power: i16,
     pub guard_waypoint: Vec3,
     pub hostile_shots: [HostileShot; HOSTILE_CAPACITY],
-    player_shot_display: [Option<(Vec3, i16)>; LOCAL_PROJECTILES],
-    hostile_shot_display: [Option<(Vec3, i16)>; HOSTILE_CAPACITY],
-    enemy_display: [Enemy; 8],
-    linked_display: [Enemy; 6],
-    missile_display: [Missile; MISSILE_CAPACITY],
-    hostile_missile_display: [Missile; MISSILE_CAPACITY],
-    pickup_display: Enemy,
-    display_state: Flight,
-    display_velocity: Axis3,
-    display_shields: i16,
-    display_boost: i16,
-    display_gun_power: i16,
-    display_score: i32,
-    display_missile_ammo: i16,
     notice: Option<&'static str>,
-    display_notice: Option<&'static str>,
-    display_death: bool,
-    display_restart_prompt: bool,
-    speaker_events: Vec<SpeakerCue>,
-    interstage_basis: Basis,
-    intro_basis: Basis,
     pub shields: i16,
     pub collision: CollisionState,
     pub missile_ammo: i16,
@@ -215,15 +237,16 @@ pub struct FlightScene {
     pub radar_range: f32,
     pub radar_level: i16,
     accumulator: f64,
-    mesh: WireframeMesh,
-    classic_models: Option<std::sync::Arc<ClassicModels>>,
-    target_locks: [bool; 8],
-    launch_enabled: bool,
     mode: EncounterMode,
-    wireframe: bool,
-    mouse_aim: Option<(i16, i16)>,
-    damage_flash: u8,
+    presentation: PresentationState,
+    render: RenderSettings,
 }
+
+mod state;
+use state::{PresentationState, RenderSettings};
+mod visual;
+pub use visual::VisualFrame;
+
 impl Default for FlightScene {
     fn default() -> Self {
         Self::new(EncounterMode::Combat)
@@ -330,27 +353,7 @@ impl FlightScene {
             gun_power: 0,
             guard_waypoint: Vec3::default(),
             hostile_shots: [HostileShot::default(); HOSTILE_CAPACITY],
-            player_shot_display: [None; LOCAL_PROJECTILES],
-            hostile_shot_display: [None; HOSTILE_CAPACITY],
-            enemy_display: [Enemy::default(); 8],
-            linked_display: [Enemy::default(); 6],
-            missile_display: [Missile::default(); MISSILE_CAPACITY],
-            hostile_missile_display: [Missile::default(); MISSILE_CAPACITY],
-            pickup_display: Enemy::default(),
-            display_state: Flight::default(),
-            display_velocity: Axis3::default(),
-            display_shields: INITIAL_SHIELDS,
-            display_boost: 0,
-            display_gun_power: 0,
-            display_score: 0,
-            display_missile_ammo: INITIAL_MISSILE_AMMO,
             notice: None,
-            display_notice: None,
-            display_death: false,
-            display_restart_prompt: false,
-            speaker_events: Vec::new(),
-            interstage_basis: Basis::default(),
-            intro_basis: Basis::default(),
             shields: INITIAL_SHIELDS,
             collision: CollisionState::default(),
             missile_ammo: INITIAL_MISSILE_AMMO,
@@ -359,14 +362,9 @@ impl FlightScene {
             radar_range: 6000.0,
             radar_level: -1,
             accumulator: 0.0,
-            mesh: interceptor(),
-            classic_models: local_models(),
-            target_locks: [false; 8],
-            launch_enabled: false,
             mode,
-            wireframe: false,
-            mouse_aim: None,
-            damage_flash: 0,
+            presentation: PresentationState::default(),
+            render: RenderSettings::default(),
         }
     }
 
@@ -374,25 +372,149 @@ impl FlightScene {
         self.mode
     }
 
+    /// Update the visual state for the modern standalone practice simulation.
+    /// The caller owns simulation and timing; this does not run a DOS tick.
+    pub fn present_practice_snapshot(
+        &mut self,
+        state: Flight,
+        targets: [Target; 8],
+        shots: [Option<(Vec3, i16)>; LOCAL_PROJECTILES],
+        missiles: [Missile; MISSILE_CAPACITY],
+        ammo: i16,
+        ticks: u64,
+    ) {
+        assert_eq!(self.mode, EncounterMode::Practice);
+        self.state = state;
+        self.presentation.display_state = state;
+        self.targets = targets;
+        for (index, target) in self.targets.iter().enumerate() {
+            self.presentation.target_locks[index] =
+                target.active > 0 && target.phase != -1 && target_contact(&state, target.pos).lock;
+        }
+        self.presentation.launch_enabled =
+            self.presentation.target_locks.iter().any(|locked| *locked);
+        self.presentation.player_shot_display = shots;
+        self.missiles = missiles;
+        self.presentation.missile_display = missiles;
+        self.missile_ammo = ammo;
+        self.ticks = ticks;
+    }
+
+    /// Synchronize rendering and postgame state without advancing DOS logic.
+    pub fn present_mission_snapshot(&mut self, view: MissionPresentation) {
+        assert_eq!(self.mode, EncounterMode::Mission);
+        if view.game_over && view.new_high_score && !self.game_over {
+            let slot = self
+                .high_scores
+                .iter()
+                .skip(1)
+                .position(|&old| view.score < old)
+                .unwrap_or(9);
+            if slot > 0 {
+                self.high_score_names.copy_within(1..slot + 1, 0);
+            }
+            self.high_score_names[slot] = [0; 4];
+            self.high_score_slot = Some(slot);
+            self.high_scores = insert_high_score(self.high_scores, view.score).scores;
+        }
+        self.state = view.state;
+        self.presentation.display_state = view.display_state;
+        self.presentation.display_velocity =
+            hud_velocity(view.display_state.basis, view.display_state.vel);
+        self.targets = view.targets;
+        self.enemies = view.enemies;
+        self.presentation.enemy_display = view.enemies;
+        self.linked_objects = view.linked;
+        self.presentation.linked_display = view.linked;
+        self.missiles = view.missiles;
+        self.presentation.missile_display = view.missiles;
+        self.hostile_missiles = view.hostile_missiles;
+        self.presentation.hostile_missile_display = view.hostile_missiles;
+        self.presentation.player_shot_display = view.player_shots;
+        self.presentation.hostile_shot_display = view.hostile_shots;
+        self.pickup = view.pickup;
+        self.presentation.pickup_display = view.pickup;
+        self.mission = Some(view.mission);
+        self.stage = view.stage;
+        self.score = view.score;
+        self.presentation.display_score = view.score;
+        self.stage_bonus = view.stage_bonus;
+        self.intermission_awarded = view.mission.remaining == 0 && view.shields > 0;
+        self.shields = view.shields;
+        self.presentation.display_shields = view.shields;
+        self.missile_ammo = view.ammo;
+        self.presentation.display_missile_ammo = view.ammo;
+        self.boost = view.boost;
+        self.presentation.display_boost = view.boost;
+        self.gun_power = view.gun_power;
+        self.presentation.display_gun_power = view.gun_power;
+        self.linked_remaining = view.linked_remaining;
+        self.collision = view.collision;
+        self.ticks = view.ticks;
+        self.death_countdown = view.death_countdown;
+        self.death_ready = view.death_ready;
+        self.game_over = view.game_over;
+        self.new_high_score = view.new_high_score;
+        self.notice = view.notice;
+        self.presentation.display_notice = if view.shields > 0 && view.collision.effect_ticks > 0 {
+            view.notice
+        } else {
+            None
+        };
+        self.presentation.damage_flash = u8::from(view.damage_flash);
+        self.presentation.explosion_ages = Some(view.explosion_ages);
+        self.presentation.display_death = view.shields <= 0;
+        self.presentation.display_restart_prompt = view.death_ready;
+        for (i, enemy) in self.enemies.iter().enumerate() {
+            self.presentation.target_locks[i] = enemy.active > 0
+                && enemy.phase != -1
+                && fighter_contact_model(&view.state, enemy, 1).lock;
+        }
+        self.presentation.launch_enabled =
+            self.presentation.target_locks.iter().any(|locked| *locked);
+    }
+
     pub fn set_wireframe(&mut self, wireframe: bool) {
-        self.wireframe = wireframe;
+        self.render.wireframe = wireframe;
+    }
+
+    /// Draw model faces as GPU geometry rather than DOS pixel spans.
+    pub fn set_smooth_geometry(&mut self, enabled: bool) {
+        self.render.smooth_geometry = enabled;
     }
 
     pub fn wireframe(&self) -> bool {
-        self.wireframe
+        self.render.wireframe
     }
 
     /// Select cursor steering at a DOS logical screen coordinate, or keyboard steering.
     pub fn set_mouse_aim(&mut self, position: Option<(i16, i16)>) {
-        self.mouse_aim = position.map(|(x, y)| (x.clamp(0, 639), y.clamp(0, 350)));
+        self.presentation.mouse_aim = position.map(|(x, y)| (x.clamp(0, 639), y.clamp(0, 350)));
     }
 
     /// Advance one original stage-intro orientation frame without advancing play.
     pub fn stage_intro_frame(&mut self) {
         if self.mode == EncounterMode::Mission {
             self.state = step_stage_intro(&self.state);
-            self.intro_basis = step_interstage_model(self.intro_basis);
+            self.presentation.intro_basis = step_interstage_model(self.presentation.intro_basis);
         }
+    }
+
+    pub fn intro_bases(&self) -> (Basis, Basis) {
+        (self.presentation.intro_basis, self.state.basis)
+    }
+
+    pub fn set_intro_bases(&mut self, model: Basis, observer: Basis) {
+        self.presentation.intro_basis = model;
+        self.state.basis = observer;
+    }
+
+    pub fn interstage_basis(&self) -> Basis {
+        self.presentation.interstage_basis
+    }
+
+    pub fn set_interstage_basis(&mut self, basis: Basis) {
+        self.presentation.interstage_basis = basis;
     }
 
     pub fn battle_status(&self) -> BattleStatus {
@@ -432,15 +554,17 @@ impl FlightScene {
         let scores = self.high_scores;
         let names = self.high_score_names;
         let rng = self.collision.rng;
-        let mouse_aim = self.mouse_aim;
-        let wireframe = self.wireframe;
+        let mouse_aim = self.presentation.mouse_aim;
+        let wireframe = self.render.wireframe;
+        let smooth_geometry = self.render.smooth_geometry;
         *self = Self::new(self.mode);
         self.radar_range = zoom;
         self.radar_level = radar_level;
         self.high_scores = scores;
         self.high_score_names = names;
-        self.mouse_aim = mouse_aim;
-        self.wireframe = wireframe;
+        self.presentation.mouse_aim = mouse_aim;
+        self.render.wireframe = wireframe;
+        self.render.smooth_geometry = smooth_geometry;
         if self.mode == EncounterMode::Mission {
             self.collision.rng = rng;
         }
@@ -481,7 +605,7 @@ impl FlightScene {
         self.shields = result.shields;
         self.stage_bonus = result.bonus;
         self.intermission_awarded = true;
-        self.interstage_basis = Basis::default();
+        self.presentation.interstage_basis = Basis::default();
         // Original 43a2 calls 3c08 before displaying the interstage screen.
         self.state.pos = Vec3::default();
         self.state.vel = Vec3::default();
@@ -518,22 +642,22 @@ impl FlightScene {
         }
         self.pickup.active = 0;
         self.pickup.basis = Basis::default();
-        self.player_shot_display = [None; LOCAL_PROJECTILES];
-        self.hostile_shot_display = [None; HOSTILE_CAPACITY];
+        self.presentation.player_shot_display = [None; LOCAL_PROJECTILES];
+        self.presentation.hostile_shot_display = [None; HOSTILE_CAPACITY];
         // Original stage setup 1d11 clears the shared notice timer.
         self.collision = reset_stage_notice(self.collision);
         self.notice = None;
-        self.display_notice = None;
-        self.display_death = false;
-        self.display_restart_prompt = false;
+        self.presentation.display_notice = None;
+        self.presentation.display_death = false;
+        self.presentation.display_restart_prompt = false;
         self.state.throttle = 0;
         self.ticks = 0;
         self.accumulator = 0.0;
-        self.target_locks = [false; 8];
-        self.launch_enabled = false;
+        self.presentation.target_locks = [false; 8];
+        self.presentation.launch_enabled = false;
         self.stage_bonus = 0;
         self.intermission_awarded = false;
-        self.intro_basis = Basis::default();
+        self.presentation.intro_basis = Basis::default();
         true
     }
     pub fn tick(&mut self, input: Input) {
@@ -547,20 +671,20 @@ impl FlightScene {
         if !self.is_simulating() {
             return;
         }
-        self.speaker_events.clear();
-        self.damage_flash = self.damage_flash.saturating_sub(1);
+        self.presentation.speaker_events.clear();
+        self.presentation.damage_flash = self.presentation.damage_flash.saturating_sub(1);
         self.collision = begin_collision_tick(self.collision);
         let before = self.state;
         let result = if self.mode == EncounterMode::Mission
             && self.shields <= 0
-            && self.mouse_aim.is_some()
+            && self.presentation.mouse_aim.is_some()
         {
-            let (x, y) = self.mouse_aim.expect("mouse aim checked");
+            let (x, y) = self.presentation.mouse_aim.expect("mouse aim checked");
             step_mouse_dead_pilot(&before, self.collision, input.flight, x, y)
         } else if self.mode == EncounterMode::Mission && self.shields <= 0 {
             step_dead_pilot(&before, self.collision, input.flight)
-        } else if self.mode == EncounterMode::Mission && self.mouse_aim.is_some() {
-            let (x, y) = self.mouse_aim.expect("mouse aim checked");
+        } else if self.mode == EncounterMode::Mission && self.presentation.mouse_aim.is_some() {
+            let (x, y) = self.presentation.mouse_aim.expect("mouse aim checked");
             let out =
                 step_mouse_powered_pilot(&before, self.collision, input.flight, self.boost, x, y);
             self.boost = out.boost;
@@ -574,17 +698,18 @@ impl FlightScene {
         };
         self.state = result.state;
         if self.mode == EncounterMode::Mission && self.shields > 0 {
-            self.display_velocity = hud_velocity(result.state.basis, before.vel);
+            self.presentation.display_velocity = hud_velocity(result.state.basis, before.vel);
         }
         self.collision = result.collision;
         if input.missile && self.shields > 0 {
-            let target = self
-                .target_locks
-                .iter()
-                .enumerate()
-                .position(|(i, locked)| {
-                    *locked && self.targets[i].active > 0 && self.targets[i].phase != -1
-                });
+            let target =
+                self.presentation
+                    .target_locks
+                    .iter()
+                    .enumerate()
+                    .position(|(i, locked)| {
+                        *locked && self.targets[i].active > 0 && self.targets[i].phase != -1
+                    });
             let slot = self.missiles.iter().position(|m| m.active == 0);
             // Original launch precedes flight position/velocity integration.
             let launch_frame = Flight {
@@ -596,16 +721,16 @@ impl FlightScene {
                 &launch_frame,
                 &previous,
                 self.missile_ammo,
-                self.launch_enabled,
+                self.presentation.launch_enabled,
                 slot.is_some(),
                 target.map(|i| i as u8),
             );
             self.missile_ammo = outcome.ammo;
             if self.mode == EncounterMode::Mission
-                && (!self.launch_enabled || outcome.missile.is_some())
+                && (!self.presentation.launch_enabled || outcome.missile.is_some())
             {
                 self.collision = short_notice(self.collision);
-                self.notice = Some(if self.launch_enabled {
+                self.notice = Some(if self.presentation.launch_enabled {
                     "Missile Launched"
                 } else {
                     "No Target"
@@ -614,7 +739,7 @@ impl FlightScene {
             self.missile_status = if let (Some(i), Some(missile)) = (slot, outcome.missile) {
                 self.missiles[i] = missile;
                 MissileStatus::Launched
-            } else if !self.launch_enabled {
+            } else if !self.presentation.launch_enabled {
                 MissileStatus::NoLock
             } else if self.missile_ammo == 0 {
                 MissileStatus::Empty
@@ -636,23 +761,24 @@ impl FlightScene {
                 if self.mode == EncounterMode::Mission {
                     self.gun_power = consume_gun_charge(self.gun_power);
                     if self.shields != 0 {
-                        self.speaker_events.push(SpeakerCue::Shot);
+                        self.presentation.speaker_events.push(SpeakerCue::Shot);
                     }
                 }
             }
         }
         for (i, bullet) in self.bullets.iter_mut().enumerate() {
-            self.player_shot_display[i] = None;
+            self.presentation.player_shot_display[i] = None;
             if bullet.impact_remaining > 0 {
                 bullet.impact_remaining -= 1;
                 if bullet.impact_remaining > 0 {
-                    self.player_shot_display[i] =
+                    self.presentation.player_shot_display[i] =
                         Some((bullet.shot.pos, -i16::from(bullet.impact_remaining)));
                 }
             } else if bullet.remaining > 0 {
                 bullet.remaining -= 1;
                 bullet.shot.pos = integrate_position(bullet.shot.pos, bullet.shot.vel);
-                self.player_shot_display[i] = Some((bullet.shot.pos, i16::from(bullet.remaining)));
+                self.presentation.player_shot_display[i] =
+                    Some((bullet.shot.pos, i16::from(bullet.remaining)));
                 let hit_npc = if let Some(target) = self.targets.iter_mut().find(|t| {
                     t.active > 0
                         && t.phase >= 0
@@ -670,7 +796,7 @@ impl FlightScene {
                     if self.mode == EncounterMode::Mission && target.phase == -1 {
                         self.score = score_enemy_kill(self.score, target.active);
                         if self.shields != 0 {
-                            self.speaker_events.push(SpeakerCue::Explosion);
+                            self.presentation.speaker_events.push(SpeakerCue::Explosion);
                         }
                     }
                     true
@@ -724,7 +850,7 @@ impl FlightScene {
                         && self.shields != 0
                         && (hit_missile || hit_linked || hit_pickup)
                     {
-                        self.speaker_events.push(SpeakerCue::Explosion);
+                        self.presentation.speaker_events.push(SpeakerCue::Explosion);
                     }
                     bullet.remaining = 0;
                     bullet.impact_remaining = 8;
@@ -806,10 +932,10 @@ impl FlightScene {
                         }
                         if self.mode == EncounterMode::Mission && self.shields != 0 {
                             if old.active == 1 && old.phase == 2 && body.phase == 3 {
-                                self.speaker_events.push(SpeakerCue::Alert);
+                                self.presentation.speaker_events.push(SpeakerCue::Alert);
                             }
                             if old.active == 4 && old.phase == 3 && body.phase == 4 {
-                                self.speaker_events.push(SpeakerCue::Explosion);
+                                self.presentation.speaker_events.push(SpeakerCue::Explosion);
                             }
                         }
                         if self.mode == EncounterMode::Mission
@@ -832,7 +958,7 @@ impl FlightScene {
                                     self.collision = short_notice(self.collision);
                                     self.notice = Some("WARNING: MISSILE LAUNCH DETECTED");
                                     if self.shields != 0 {
-                                        self.speaker_events.push(SpeakerCue::Alert);
+                                        self.presentation.speaker_events.push(SpeakerCue::Alert);
                                     }
                                 }
                             }
@@ -852,7 +978,7 @@ impl FlightScene {
                     );
                     (out.state, out.shot)
                 };
-                self.enemy_display[i] = body;
+                self.presentation.enemy_display[i] = body;
                 let contact = resolve_ram_model(
                     body,
                     self.targets[i].hp,
@@ -877,12 +1003,12 @@ impl FlightScene {
                 self.targets[i].phase = contact.enemy.phase;
                 if contact.hit {
                     if self.mode == EncounterMode::Mission {
-                        self.speaker_events.push(SpeakerCue::Damage);
+                        self.presentation.speaker_events.push(SpeakerCue::Damage);
                         self.notice = Some("COLLISION");
                     }
-                    self.damage_flash = 6;
+                    self.presentation.damage_flash = 6;
                 }
-                self.target_locks[i] =
+                self.presentation.target_locks[i] =
                     was_live && fighter_contact_model(&self.state, &contact.enemy, 1).lock;
                 if let (Some(slot), Some(shot)) = (free, shot) {
                     self.hostile_shots[slot] = HostileShot {
@@ -896,12 +1022,12 @@ impl FlightScene {
         // cached gate can allow one unguided launch after a target just died.
         if self.mode == EncounterMode::Practice {
             for (i, target) in self.targets.iter().enumerate() {
-                self.target_locks[i] = target.active > 0
+                self.presentation.target_locks[i] = target.active > 0
                     && target.phase != -1
                     && target_contact(&self.state, target.pos).lock;
             }
         }
-        self.launch_enabled = self.target_locks.iter().any(|v| *v);
+        self.presentation.launch_enabled = self.presentation.target_locks.iter().any(|v| *v);
         // Native order: NPCs, hostile missiles, player missiles, linked objects, bullets.
         for (i, missile) in self.hostile_missiles.iter_mut().enumerate() {
             let old = *missile;
@@ -912,14 +1038,14 @@ impl FlightScene {
                 display.active = old.active;
                 display.phase = old.phase;
             }
-            self.hostile_missile_display[i] = display;
+            self.presentation.hostile_missile_display[i] = display;
             *missile = out.state;
             self.shields = out.shields;
             if out.hit {
                 if self.mode == EncounterMode::Mission {
-                    self.speaker_events.push(SpeakerCue::Damage);
+                    self.presentation.speaker_events.push(SpeakerCue::Damage);
                 }
-                self.damage_flash = 6;
+                self.presentation.damage_flash = 6;
             }
         }
         for (slot, missile) in self.missiles.iter_mut().enumerate() {
@@ -934,12 +1060,12 @@ impl FlightScene {
             if old.active > 0 && old.phase != -1 && display.active == 0 && !outcome.hit {
                 display.active = old.active;
             }
-            self.missile_display[slot] = display;
+            self.presentation.missile_display[slot] = display;
             *missile = outcome.state;
             if let Some(i) = index {
                 if outcome.hit {
                     if self.mode == EncounterMode::Mission && self.shields != 0 {
-                        self.speaker_events.push(SpeakerCue::Explosion);
+                        self.presentation.speaker_events.push(SpeakerCue::Explosion);
                     }
                     if self.mode == EncounterMode::Mission && outcome.target_phase == -1 {
                         self.score = score_enemy_kill(self.score, target.active);
@@ -966,17 +1092,17 @@ impl FlightScene {
                 ) {
                     *object = next;
                 }
-                self.linked_display[i] = *object;
+                self.presentation.linked_display[i] = *object;
                 if previous.active > 0 && previous.phase == -1 && object.active == 0 {
                     // 786e queues age 64, then retires the linked object.
-                    self.linked_display[i].active = previous.active;
+                    self.presentation.linked_display[i].active = previous.active;
                 }
             }
         }
         for (i, bullet) in self.hostile_shots.iter_mut().enumerate() {
             let before_ttl = bullet.ttl;
             let outcome = step_hostile(bullet, self.state.pos, self.shields);
-            self.hostile_shot_display[i] = if before_ttl > 0 {
+            self.presentation.hostile_shot_display[i] = if before_ttl > 0 {
                 Some((outcome.state.shot.pos, before_ttl - 1))
             } else {
                 None
@@ -985,9 +1111,9 @@ impl FlightScene {
             self.shields = outcome.shields;
             if outcome.hit {
                 if self.mode == EncounterMode::Mission {
-                    self.speaker_events.push(SpeakerCue::Damage);
+                    self.presentation.speaker_events.push(SpeakerCue::Damage);
                 }
-                self.damage_flash = 6;
+                self.presentation.damage_flash = 6;
             }
         }
         if self.mode == EncounterMode::Mission {
@@ -1012,9 +1138,9 @@ impl FlightScene {
                 resources,
             );
             self.pickup = out.state;
-            self.pickup_display = out.state;
+            self.presentation.pickup_display = out.state;
             if previous.active > 0 && out.state.active == 0 {
-                self.pickup_display.active = previous.active;
+                self.presentation.pickup_display.active = previous.active;
             }
             if out.collected {
                 self.collision = pickup_notice(self.collision);
@@ -1026,7 +1152,7 @@ impl FlightScene {
                     _ => self.notice,
                 };
                 if out.resources.shields != 0 {
-                    self.speaker_events.push(SpeakerCue::Pickup);
+                    self.presentation.speaker_events.push(SpeakerCue::Pickup);
                 }
             }
             self.shields = out.resources.shields;
@@ -1040,19 +1166,20 @@ impl FlightScene {
         }
         if self.mode == EncounterMode::Mission {
             // The DOS loop draws the notice before decrementing 2b82.
-            self.display_notice = if self.shields > 0 && self.collision.effect_ticks > 0 {
-                self.notice
-            } else {
-                None
-            };
+            self.presentation.display_notice =
+                if self.shields > 0 && self.collision.effect_ticks > 0 {
+                    self.notice
+                } else {
+                    None
+                };
         }
         if self.mode != EncounterMode::Mission || self.shields > 0 {
             self.collision = end_collision_tick(self.collision);
         }
         let hud_shields = self.shields;
-        self.display_death = self.mode == EncounterMode::Mission && self.shields <= 0;
-        self.display_restart_prompt = false;
-        if self.display_death {
+        self.presentation.display_death = self.mode == EncounterMode::Mission && self.shields <= 0;
+        self.presentation.display_restart_prompt = false;
+        if self.presentation.display_death {
             let death = resolve_death(
                 self.death_countdown.unwrap_or(64),
                 self.score,
@@ -1062,7 +1189,7 @@ impl FlightScene {
             self.death_ack_pending = false;
             self.death_countdown = Some(death.countdown);
             self.death_ready = death.action != DeathAction::Countdown;
-            self.display_restart_prompt = matches!(
+            self.presentation.display_restart_prompt = matches!(
                 death.action,
                 DeathAction::Waiting | DeathAction::Acknowledged
             );
@@ -1092,12 +1219,12 @@ impl FlightScene {
         self.ticks = self.ticks.wrapping_add(1);
         // 1e5d consumes the scene queue before 43a2 resets the player for
         // intermission. Keep the viewer used by this just-completed frame.
-        self.display_state = self.state;
-        self.display_shields = hud_shields;
-        self.display_boost = self.boost;
-        self.display_gun_power = self.gun_power;
-        self.display_score = self.score;
-        self.display_missile_ammo = self.missile_ammo;
+        self.presentation.display_state = self.state;
+        self.presentation.display_shields = hud_shields;
+        self.presentation.display_boost = self.boost;
+        self.presentation.display_gun_power = self.gun_power;
+        self.presentation.display_score = self.score;
+        self.presentation.display_missile_ammo = self.missile_ammo;
         if self.mission.is_some_and(|m| m.remaining == 0) && self.shields > 0 {
             self.begin_intermission();
         }
@@ -1171,7 +1298,14 @@ impl FlightScene {
 
     /// Sound selectors from the latest simulation update, in original order.
     pub fn take_speaker_events(&mut self) -> Vec<SpeakerCue> {
-        std::mem::take(&mut self.speaker_events)
+        std::mem::take(&mut self.presentation.speaker_events)
+    }
+
+    /// Take only the final selector event while retaining the event allocation.
+    pub fn take_last_speaker_event(&mut self) -> Option<SpeakerCue> {
+        let cue = self.presentation.speaker_events.last().copied();
+        self.presentation.speaker_events.clear();
+        cue
     }
 
     /// Change the DOS radar zoom one step, within the controller's bounds.
@@ -1191,2724 +1325,47 @@ impl FlightScene {
     /// Advance the original interstage display object's orientation once.
     pub fn interstage_frame(&mut self) {
         if self.mode == EncounterMode::Mission && self.intermission_awarded {
-            self.interstage_basis = step_interstage_model(self.interstage_basis);
-        }
-    }
-
-    fn camera_for(&self, state: &Flight) -> Camera {
-        let f = direction(state.basis.forward);
-        let u = direction(state.basis.up);
-        if self.mode == EncounterMode::Mission {
-            return Camera::classic(f, u);
-        }
-        Camera::new(
-            Point3D::new(
-                -450.0 * f.x + 180.0 * u.x,
-                -450.0 * f.y + 180.0 * u.y,
-                -450.0 * f.z + 180.0 * u.z,
-            ),
-            Point3D::new(150.0 * f.x, 150.0 * f.y, 150.0 * f.z),
-            u,
-            60.0f32.to_radians(),
-            5.0,
-            50000.0,
-        )
-    }
-
-    pub fn render(&self, vp: &Viewport, buffer: &mut RenderBuffer) {
-        if self.mode == EncounterMode::Mission && self.intermission_awarded {
-            self.render_interstage(vp, buffer, None);
-            return;
-        }
-        self.render_inner(vp, buffer, None, false, false);
-    }
-
-    /// Draw the final battle frame before switching to the interstage display.
-    pub fn render_completed_mission_frame(&self, vp: &Viewport, buffer: &mut RenderBuffer) {
-        self.render_inner(vp, buffer, None, false, false);
-    }
-
-    pub fn render_postgame(&self, postgame: &PostGame, vp: &Viewport, buffer: &mut RenderBuffer) {
-        self.render_postgame_inner(postgame, vp, buffer, None);
-    }
-
-    /// Draw the original single-player title menu over a rendered title or score screen.
-    pub fn render_classic_menu(
-        &self,
-        menu: &ClassicMenu,
-        vp: &Viewport,
-        buffer: &mut RenderBuffer,
-    ) {
-        let bar: Vec<_> = (-175..-166).map(|y| (-320, 319, y)).collect();
-        draw_classic_spans(&bar, ega_color(4), vp, buffer);
-        let text = |x, y, color, value: &str| {
-            let mut call = classic_text(x, y, 0, false, value.to_owned());
-            call.color = color;
-            call
-        };
-        for (i, label) in LABELS.iter().enumerate() {
-            draw_classic_text_calls(
-                vp,
-                buffer,
-                self.classic_models.as_deref(),
-                vec![text(MENU_X[i] - 320, -175, 15, label)],
-            );
-        }
-        if menu.open {
-            let group = menu.group;
-            for (i, label) in ITEMS[group].iter().enumerate() {
-                let y = -164 + i as i16 * 12;
-                let selected = i == menu.item;
-                let color = if selected { 15 } else { 4 };
-                let spans: Vec<_> = (y - 1..y + 10)
-                    .map(|row| {
-                        (
-                            MENU_X[group] - 336,
-                            MENU_X[group] - 320 + POPUP_WIDTH[group],
-                            row,
-                        )
-                    })
-                    .collect();
-                draw_classic_spans(&spans, ega_color(color), vp, buffer);
-                let foreground = if selected { 0 } else { 15 };
-                let marker = if menu.selected[group][i] {
-                    "\u{10} "
-                } else {
-                    "  "
-                };
-                draw_classic_text_calls(
-                    vp,
-                    buffer,
-                    self.classic_models.as_deref(),
-                    vec![
-                        text(MENU_X[group] - 328, y, foreground, marker),
-                        text(MENU_X[group] - 312, y, foreground, label),
-                    ],
-                );
-            }
-        }
-        draw_classic_text_calls(
-            vp,
-            buffer,
-            self.classic_models.as_deref(),
-            vec![text(168, -175, 15, "Press F1 for help")],
-        );
-    }
-
-    #[doc(hidden)]
-    pub fn trace_level_selector_queue(&self, postgame: &PostGame) -> Vec<ClassicQueueFace> {
-        let mut trace = Vec::new();
-        self.render_postgame_inner(
-            postgame,
-            &Viewport::new(640.0, 350.0),
-            &mut RenderBuffer::new(),
-            Some(&mut trace),
-        );
-        trace.into_iter().next().unwrap_or_default()
-    }
-
-    #[doc(hidden)]
-    pub fn trace_title_queues(&self, postgame: &PostGame) -> Vec<Vec<ClassicQueueFace>> {
-        let mut trace = Vec::new();
-        self.render_postgame_inner(
-            postgame,
-            &Viewport::new(640.0, 350.0),
-            &mut RenderBuffer::new(),
-            Some(&mut trace),
-        );
-        trace
-    }
-
-    fn render_postgame_inner(
-        &self,
-        postgame: &PostGame,
-        vp: &Viewport,
-        buffer: &mut RenderBuffer,
-        mut trace: Option<&mut Vec<Vec<ClassicQueueFace>>>,
-    ) {
-        if matches!(
-            postgame.screen,
-            PostGameScreen::Title | PostGameScreen::SelectLevel
-        ) {
-            let fallback = fallback_classic_model();
-            let models: Vec<(ModelKind, i16, i16, i16)> =
-                if postgame.screen == PostGameScreen::Title {
-                    vec![
-                        (ModelKind::Linked, 0, -111, 1),
-                        (ModelKind::TypeOne, -192, -19, 1),
-                        (ModelKind::TypeTwo, -64, -19, 1),
-                        (ModelKind::TypeThree, 64, -19, 1),
-                        (ModelKind::TypeFour, 192, -19, 1),
-                        (ModelKind::Shield, -192, 85, 0),
-                        (ModelKind::Ammo, -64, 85, 0),
-                        (ModelKind::Boost, 64, 85, 0),
-                        (ModelKind::Gun, 192, 85, 0),
-                    ]
-                } else {
-                    vec![(ModelKind::LevelSelector, 0, 0, 1)]
-                };
-            for (kind, x, y, scale) in models {
-                let model = self
-                    .classic_models
-                    .as_ref()
-                    .map_or(&fallback, |models| models.model(kind));
-                let z = if postgame.screen == PostGameScreen::Title {
-                    3072
-                } else {
-                    1024
-                };
-                let mut faces = Vec::new();
-                queue_classic_model_mode(
-                    &postgame.selector_observer,
-                    vp,
-                    (buffer, &mut faces, 0),
-                    (
-                        Vec3 {
-                            x: 0,
-                            y: 0,
-                            z: z * 65536,
-                        },
-                        postgame.selector_model_basis,
-                    ),
-                    model,
-                    scale,
-                    self.wireframe,
-                );
-                for face in &mut faces {
-                    for point in &mut face.points {
-                        point.x += f32::from(x) * vp.width / 640.0;
-                        point.y += f32::from(y) * vp.height / 350.0;
-                    }
-                }
-                if let Some(trace) = trace.as_deref_mut() {
-                    sort_queued_faces_mode(&mut faces, self.wireframe);
-                    trace.push(faces.iter().map(trace_queue_face).collect());
-                }
-                draw_queued_faces_mode(buffer, &mut faces, vp, self.wireframe);
-            }
-        }
-        draw_classic_text_calls(
-            vp,
-            buffer,
-            self.classic_models.as_deref(),
-            postgame_text_calls(postgame, &self.high_scores, &self.high_score_names),
-        );
-        let lines: Vec<[i16; 4]> = match postgame.screen {
-            PostGameScreen::Initials => vec![[-32, 9, 32, 9]],
-            PostGameScreen::SelectLevel => {
-                let y = -110 + postgame.level * 32;
-                vec![
-                    [-96, y - 16, -96, y + 16],
-                    [96, y - 16, 96, y + 16],
-                    [-96, y - 16, 96, y - 16],
-                    [-96, y + 16, 96, y + 16],
-                ]
-            }
-            PostGameScreen::Title | PostGameScreen::Scores => Vec::new(),
-        };
-        for [x1, y1, x2, y2] in lines {
-            draw_direct_classic_line(x1, y1, x2, y2, ega_color(10), vp, buffer);
-        }
-    }
-
-    /// Draw the four enemy records shown by the original stage introduction.
-    pub fn render_stage_intro(&self, vp: &Viewport, buffer: &mut RenderBuffer) {
-        self.render_stage_intro_inner(vp, buffer, None);
-    }
-
-    #[doc(hidden)]
-    pub fn trace_stage_intro_queues(&self) -> Vec<Vec<ClassicQueueFace>> {
-        let mut trace = Vec::new();
-        self.render_stage_intro_inner(
-            &Viewport::new(640.0, 350.0),
-            &mut RenderBuffer::new(),
-            Some(&mut trace),
-        );
-        trace
-    }
-
-    fn render_stage_intro_inner(
-        &self,
-        vp: &Viewport,
-        buffer: &mut RenderBuffer,
-        mut trace: Option<&mut Vec<Vec<ClassicQueueFace>>>,
-    ) {
-        let fallback = fallback_classic_model();
-        let types = [
-            ModelKind::TypeOne,
-            ModelKind::TypeTwo,
-            ModelKind::TypeThree,
-            if self.linked_remaining == 0 {
-                ModelKind::TypeFourAttack
-            } else {
-                ModelKind::TypeFour
-            },
-        ];
-        let quotas = self.mission.map_or([0; 4], |mission| mission.spawn.quotas);
-        let pos = Vec3 {
-            x: 0,
-            y: 0,
-            z: 3072 * 65536,
-        };
-        for (i, kind) in types.iter().enumerate() {
-            let model = self
-                .classic_models
-                .as_ref()
-                .map_or(&fallback, |models| models.model(*kind));
-            let mut faces = Vec::new();
-            queue_classic_model_mode(
-                &self.state,
-                vp,
-                (buffer, &mut faces, 0),
-                (pos, self.intro_basis),
-                model,
-                1,
-                self.wireframe,
-            );
-            let offset = (i as f32 * 64.0 - 96.0) * vp.height / 350.0;
-            for face in &mut faces {
-                for point in &mut face.points {
-                    point.y += offset;
-                }
-            }
-            if let Some(trace) = trace.as_deref_mut() {
-                sort_queued_faces_mode(&mut faces, self.wireframe);
-                trace.push(faces.iter().map(trace_queue_face).collect());
-            }
-            draw_queued_faces_mode(buffer, &mut faces, vp, self.wireframe);
-        }
-        draw_classic_text_calls(
-            vp,
-            buffer,
-            self.classic_models.as_deref(),
-            stage_intro_texts(
-                self.stage,
-                quotas,
-                self.mission.map_or(500, |m| m.type_one_speed),
-            ),
-        );
-    }
-
-    #[doc(hidden)]
-    pub fn trace_interstage_queues(&self) -> Vec<Vec<ClassicQueueFace>> {
-        let mut trace = Vec::new();
-        self.render_interstage(
-            &Viewport::new(640.0, 350.0),
-            &mut RenderBuffer::new(),
-            Some(&mut trace),
-        );
-        trace
-    }
-
-    fn render_interstage(
-        &self,
-        vp: &Viewport,
-        buffer: &mut RenderBuffer,
-        mut trace: Option<&mut Vec<Vec<ClassicQueueFace>>>,
-    ) {
-        let fallback = fallback_classic_model();
-        let model = self
-            .classic_models
-            .as_ref()
-            .map_or(&fallback, |models| models.model(ModelKind::Linked));
-        let observer = Flight::default();
-        let pos = Vec3 {
-            x: 0,
-            y: 0,
-            z: 3000 * 65536,
-        };
-        for i in 0..self.linked_remaining.clamp(0, 6) {
-            let mut faces = Vec::new();
-            queue_classic_model_mode(
-                &observer,
-                vp,
-                (buffer, &mut faces, 0),
-                (pos, self.interstage_basis),
-                model,
-                1,
-                self.wireframe,
-            );
-            let offset = (f32::from(i) * 48.0 - 128.0) * vp.width / 640.0;
-            for face in &mut faces {
-                for point in &mut face.points {
-                    point.x += offset;
-                }
-            }
-            if let Some(trace) = trace.as_deref_mut() {
-                sort_queued_faces_mode(&mut faces, self.wireframe);
-                trace.push(faces.iter().map(trace_queue_face).collect());
-            }
-            draw_queued_faces_mode(buffer, &mut faces, vp, self.wireframe);
-        }
-        draw_classic_text_calls(
-            vp,
-            buffer,
-            self.classic_models.as_deref(),
-            interstage_texts(self.stage, self.linked_remaining, self.score),
-        );
-    }
-
-    /// Trace exactly the queue used by mission rendering, before rasterization.
-    #[doc(hidden)]
-    pub fn trace_mission_queue(&self) -> Vec<ClassicQueueFace> {
-        let mut trace = Vec::new();
-        self.render_inner(
-            &Viewport::new(640.0, 350.0),
-            &mut RenderBuffer::new(),
-            Some(&mut trace),
-            false,
-            false,
-        );
-        trace
-    }
-
-    /// Render mission world primitives without the HUD for native composition checks.
-    #[doc(hidden)]
-    pub fn render_mission_world(&self, vp: &Viewport, buffer: &mut RenderBuffer) {
-        assert_eq!(self.mode, EncounterMode::Mission);
-        self.render_inner(vp, buffer, None, true, false);
-    }
-
-    /// Render mission world and instruments without bitmap text for native checks.
-    #[doc(hidden)]
-    pub fn render_mission_world_and_instruments(&self, vp: &Viewport, buffer: &mut RenderBuffer) {
-        assert_eq!(self.mode, EncounterMode::Mission);
-        self.render_inner(vp, buffer, None, false, true);
-    }
-
-    fn render_inner(
-        &self,
-        vp: &Viewport,
-        buffer: &mut RenderBuffer,
-        trace: Option<&mut Vec<ClassicQueueFace>>,
-        world_only: bool,
-        omit_text: bool,
-    ) {
-        let mission_frame = self.mode == EncounterMode::Mission && self.ticks > 0;
-        let view_state = if mission_frame {
-            &self.display_state
-        } else {
-            &self.state
-        };
-        let camera = self.camera_for(view_state);
-        let mut faces = Vec::new();
-        let visible_enemies = if mission_frame {
-            &self.enemy_display
-        } else {
-            &self.enemies
-        };
-        let visible_linked = if mission_frame {
-            &self.linked_display
-        } else {
-            &self.linked_objects
-        };
-        let visible_missiles = if mission_frame {
-            &self.missile_display
-        } else {
-            &self.missiles
-        };
-        let visible_hostile_missiles = if mission_frame {
-            &self.hostile_missile_display
-        } else {
-            &self.hostile_missiles
-        };
-        let pickup = if mission_frame {
-            &self.pickup_display
-        } else {
-            &self.pickup
-        };
-        if self.mode != EncounterMode::Mission {
-            for &(a, b) in &self.mesh.edges {
-                let p = transform(self.mesh.vertices[a], view_state.basis);
-                let q = transform(self.mesh.vertices[b], view_state.basis);
-                line(&camera, vp, buffer, p, q, Color::CYAN);
-            }
-        }
-        if self.mode == EncounterMode::Mission {
-            // DOS backdrop is directional: translation does not cause parallax.
-            let star_count = if self.wireframe {
-                64
-            } else {
-                STAR_DIRECTIONS.len()
-            };
-            for (i, star) in STAR_DIRECTIONS.iter().copied().take(star_count).enumerate() {
-                if let Some((x, y)) = project_star(view_state.basis, star) {
-                    draw_classic_star(x, y, i as i16, vp, buffer);
-                }
-            }
-        } else {
-            // Practice landmarks are a preview lattice, not DOS geometry.
-            for landmark in landmarks(view_state.pos) {
-                let center = relative_point(landmark, view_state.pos);
-                for axis in 0..3 {
-                    let mut a = center;
-                    let mut b = center;
-                    match axis {
-                        0 => {
-                            a.x -= 120.0;
-                            b.x += 120.0;
-                        }
-                        1 => {
-                            a.y -= 120.0;
-                            b.y += 120.0;
-                        }
-                        _ => {
-                            a.z -= 120.0;
-                            b.z += 120.0;
-                        }
-                    }
-                    line(&camera, vp, buffer, a, b, Color::DARK_GREEN);
-                }
-                let size = 80.0;
-                for axis in 0..3 {
-                    for sign_a in [-1.0, 1.0] {
-                        for sign_b in [-1.0, 1.0] {
-                            let mut a = [center.x, center.y, center.z];
-                            let mut b = a;
-                            a[axis] -= size;
-                            b[axis] += size;
-                            a[(axis + 1) % 3] += sign_a * size;
-                            b[(axis + 1) % 3] += sign_a * size;
-                            a[(axis + 2) % 3] += sign_b * size;
-                            b[(axis + 2) % 3] += sign_b * size;
-                            line(
-                                &camera,
-                                vp,
-                                buffer,
-                                Point3D::new(a[0], a[1], a[2]),
-                                Point3D::new(b[0], b[1], b[2]),
-                                Color::DARK_GREEN,
-                            );
-                        }
-                    }
-                }
-            }
-        }
-        if self.mode == EncounterMode::Mission {
-            for (i, shot) in self.player_shot_display.iter().enumerate() {
-                if let Some(&(pos, ttl)) = shot.as_ref() {
-                    queue_projectile(view_state, pos, ttl, vp, &mut faces, i as u8);
-                }
-            }
-            for (i, shot) in self.hostile_shot_display.iter().enumerate() {
-                if let Some(&(pos, ttl)) = shot.as_ref() {
-                    queue_projectile(view_state, pos, ttl, vp, &mut faces, 80 + i as u8);
-                }
-            }
-        } else {
-            for bullet in self.bullets.iter().filter(|b| b.remaining > 0) {
-                let p = relative_point(bullet.shot.pos, view_state.pos);
-                let f = direction(bullet.shot.basis.forward);
-                let q = Point3D::new(p.x - 65.0 * f.x, p.y - 65.0 * f.y, p.z - 65.0 * f.z);
-                line(&camera, vp, buffer, p, q, Color::YELLOW);
-            }
-            for bullet in self.hostile_shots.iter().filter(|b| b.ttl > 0) {
-                let p = relative_point(bullet.shot.pos, view_state.pos);
-                let f = direction(bullet.shot.basis.forward);
-                let q = Point3D::new(p.x - 100.0 * f.x, p.y - 100.0 * f.y, p.z - 100.0 * f.z);
-                line(&camera, vp, buffer, p, q, Color::rgb(1.0, 0.45, 0.05));
-            }
-        }
-        for (i, enemy) in visible_enemies
-            .iter()
-            .enumerate()
-            .filter(|(_, e)| e.active > 0 && e.phase == -1)
-        {
-            if let (EncounterMode::Mission, Some(models)) = (self.mode, &self.classic_models) {
-                queue_explosion(
-                    view_state,
-                    enemy.pos,
-                    enemy.visual_scale,
-                    if self.wireframe {
-                        &models.explosion_directions()[..12]
-                    } else {
-                        models.explosion_directions()
-                    },
-                    vp,
-                    &mut faces,
-                    16 + i as u8,
-                );
-            } else {
-                let center = relative_point(enemy.pos, view_state.pos);
-                burst(
-                    &camera,
-                    vp,
-                    buffer,
-                    center,
-                    f32::from(enemy.visual_scale) * 8.0,
-                );
-            }
-        }
-        for (i, target) in self.targets.iter().enumerate().filter(|(i, t)| {
-            if self.mode == EncounterMode::Mission {
-                visible_enemies[*i].active > 0 && visible_enemies[*i].phase != -1
-            } else {
-                t.active > 0 && t.phase != -1
-            }
-        }) {
-            let model_pos = if self.mode == EncounterMode::Mission {
-                visible_enemies[i].pos
-            } else {
-                target.pos
-            };
-            let model_type = if self.mode == EncounterMode::Mission {
-                visible_enemies[i].active
-            } else {
-                target.active
-            };
-            let center = relative_point(model_pos, view_state.pos);
-            let basis = if self.mode != EncounterMode::Practice {
-                visible_enemies[i].basis
-            } else {
-                Basis::default()
-            };
-            let model_kind = match model_type {
-                1 => ModelKind::TypeOne,
-                2 => ModelKind::TypeTwo,
-                3 => ModelKind::TypeThree,
-                4 if visible_enemies[i].phase == 4 => ModelKind::TypeFourAttack,
-                4 => ModelKind::TypeFour,
-                _ => ModelKind::TypeTwo,
-            };
-            if self.mode != EncounterMode::Practice {
-                if let Some(models) = &self.classic_models {
-                    if self.mode == EncounterMode::Mission {
-                        queue_classic_model_mode(
-                            view_state,
-                            vp,
-                            (buffer, &mut faces, 16 + i as u8),
-                            (model_pos, basis),
-                            models.model(model_kind),
-                            1,
-                            self.wireframe,
-                        );
-                    } else {
-                        draw_classic_model(
-                            &camera,
-                            vp,
-                            buffer,
-                            center,
-                            basis,
-                            models.model(model_kind),
-                            2.0,
-                        );
-                    }
-                } else {
-                    draw_preview_enemy(
-                        &camera,
-                        vp,
-                        buffer,
-                        center,
-                        basis,
-                        &self.mesh,
-                        (self.target_locks[i], target.active),
-                    );
-                }
-            } else {
-                draw_preview_enemy(
-                    &camera,
-                    vp,
-                    buffer,
-                    center,
-                    basis,
-                    &self.mesh,
-                    (self.target_locks[i], target.active),
-                );
-            }
-            let c = camera.world_to_camera(center);
-            if self.mode != EncounterMode::Mission && c.z > camera.near_z && c.z < camera.far_z {
-                let screen = camera.camera_to_screen(c, vp);
-                buffer.add_text(
-                    format!(
-                        "{}{} / {}",
-                        if self.mode != EncounterMode::Practice {
-                            match target.active {
-                                1 => "CARRIER ",
-                                3 => "GUARD ",
-                                4 => "RAIDER ",
-                                _ => "FIGHTER ",
-                            }
-                        } else {
-                            "T"
-                        },
-                        i + 1,
-                        target.hp
-                    ),
-                    Point2D::new(screen.x + 10.0, screen.y - 12.0),
-                    14.0,
-                    Color::RED,
-                );
-            }
-        }
-        for (i, object) in visible_linked
-            .iter()
-            .enumerate()
-            .filter(|(_, o)| o.active > 0 && o.phase == -1)
-        {
-            if let (EncounterMode::Mission, Some(models)) = (self.mode, &self.classic_models) {
-                queue_explosion(
-                    view_state,
-                    object.pos,
-                    object.visual_scale,
-                    if self.wireframe {
-                        &models.explosion_directions()[..12]
-                    } else {
-                        models.explosion_directions()
-                    },
-                    vp,
-                    &mut faces,
-                    64 + i as u8,
-                );
-            } else {
-                burst(
-                    &camera,
-                    vp,
-                    buffer,
-                    relative_point(object.pos, view_state.pos),
-                    f32::from(object.visual_scale) * 8.0,
-                );
-            }
-        }
-        for (i, object) in visible_linked
-            .iter()
-            .enumerate()
-            .filter(|(_, o)| o.active > 0 && o.phase != -1)
-        {
-            let center = relative_point(object.pos, view_state.pos);
-            if let Some(models) = &self.classic_models {
-                if self.mode == EncounterMode::Mission {
-                    queue_classic_model_mode(
-                        view_state,
-                        vp,
-                        (buffer, &mut faces, 64 + i as u8),
-                        (object.pos, object.basis),
-                        models.model(ModelKind::Linked),
-                        1,
-                        self.wireframe,
-                    );
-                } else {
-                    draw_classic_model(
-                        &camera,
-                        vp,
-                        buffer,
-                        center,
-                        object.basis,
-                        models.model(ModelKind::Linked),
-                        2.0,
-                    );
-                }
-            } else {
-                let vertices = [
-                    Point3D::new(100.0, 0.0, 0.0),
-                    Point3D::new(-100.0, 0.0, 0.0),
-                    Point3D::new(0.0, 100.0, 0.0),
-                    Point3D::new(0.0, -100.0, 0.0),
-                    Point3D::new(0.0, 0.0, 100.0),
-                    Point3D::new(0.0, 0.0, -100.0),
-                ];
-                for &(a, b) in &[
-                    (0, 2),
-                    (0, 3),
-                    (0, 4),
-                    (0, 5),
-                    (1, 2),
-                    (1, 3),
-                    (1, 4),
-                    (1, 5),
-                    (2, 4),
-                    (2, 5),
-                    (3, 4),
-                    (3, 5),
-                ] {
-                    line(
-                        &camera,
-                        vp,
-                        buffer,
-                        translate(center, transform(vertices[a], object.basis)),
-                        translate(center, transform(vertices[b], object.basis)),
-                        Color::WHITE,
-                    );
-                }
-            }
-        }
-        if self.mode == EncounterMode::Mission && pickup.active != 0 {
-            let center = relative_point(pickup.pos, view_state.pos);
-            if pickup.active < 0 {
-                if let Some(models) = &self.classic_models {
-                    queue_explosion(
-                        view_state,
-                        pickup.pos,
-                        pickup.visual_scale,
-                        &models.explosion_directions()[..12],
-                        vp,
-                        &mut faces,
-                        96,
-                    );
-                } else {
-                    burst(
-                        &camera,
-                        vp,
-                        buffer,
-                        center,
-                        f32::from(pickup.visual_scale) * 8.0,
-                    );
-                }
-            } else if let Some(models) = &self.classic_models {
-                let kind = match pickup.active {
-                    1 => ModelKind::Shield,
-                    2 => ModelKind::Ammo,
-                    3 => ModelKind::Boost,
-                    _ => ModelKind::Gun,
-                };
-                queue_classic_model_mode(
-                    view_state,
-                    vp,
-                    (buffer, &mut faces, 96),
-                    (pickup.pos, pickup.basis),
-                    models.model(kind),
-                    0,
-                    self.wireframe,
-                );
-            } else {
-                let points = [
-                    Point3D::new(120.0, 0.0, 0.0),
-                    Point3D::new(-120.0, 0.0, 0.0),
-                    Point3D::new(0.0, 120.0, 0.0),
-                    Point3D::new(0.0, -120.0, 0.0),
-                    Point3D::new(0.0, 0.0, 120.0),
-                    Point3D::new(0.0, 0.0, -120.0),
-                ];
-                for &(a, b) in &[
-                    (0, 2),
-                    (0, 3),
-                    (0, 4),
-                    (0, 5),
-                    (1, 2),
-                    (1, 3),
-                    (1, 4),
-                    (1, 5),
-                    (2, 4),
-                    (2, 5),
-                    (3, 4),
-                    (3, 5),
-                ] {
-                    line(
-                        &camera,
-                        vp,
-                        buffer,
-                        translate(center, transform(points[a], pickup.basis)),
-                        translate(center, transform(points[b], pickup.basis)),
-                        Color::YELLOW,
-                    );
-                }
-            }
-        }
-        for (i, missile, hostile) in visible_missiles
-            .iter()
-            .enumerate()
-            .map(|(i, m)| (i, m, false))
-            .chain(
-                visible_hostile_missiles
-                    .iter()
-                    .enumerate()
-                    .map(|(i, m)| (i, m, true)),
-            )
-            .filter(|(_, m, _)| m.active > 0)
-        {
-            let center = relative_point(missile.pos, view_state.pos);
-            if missile.phase == -1 {
-                if let (EncounterMode::Mission, Some(models)) = (self.mode, &self.classic_models) {
-                    queue_explosion(
-                        view_state,
-                        missile.pos,
-                        missile.visual_scale,
-                        &models.explosion_directions()[..12],
-                        vp,
-                        &mut faces,
-                        if hostile { 32 + i as u8 } else { 48 + i as u8 },
-                    );
-                } else {
-                    let size = f32::from(missile.visual_scale) * 8.0;
-                    burst(&camera, vp, buffer, center, size);
-                }
-            } else if let Some(models) = &self.classic_models {
-                let kind = if !hostile {
-                    ModelKind::PlayerMissile
-                } else if missile.active == 1 {
-                    ModelKind::HostileMissileOne
-                } else {
-                    ModelKind::HostileMissileTwo
-                };
-                if self.mode == EncounterMode::Mission {
-                    queue_classic_model_mode(
-                        view_state,
-                        vp,
-                        (
-                            buffer,
-                            &mut faces,
-                            if hostile { 32 + i as u8 } else { 48 + i as u8 },
-                        ),
-                        (missile.pos, missile.basis),
-                        models.model(kind),
-                        0,
-                        self.wireframe,
-                    );
-                } else {
-                    draw_classic_model(
-                        &camera,
-                        vp,
-                        buffer,
-                        center,
-                        missile.basis,
-                        models.model(kind),
-                        1.0,
-                    );
-                }
-            } else {
-                let nose = translate(
-                    center,
-                    transform(Point3D::new(70.0, 0.0, 0.0), missile.basis),
-                );
-                for wing in [
-                    Point3D::new(-45.0, 20.0, 0.0),
-                    Point3D::new(-45.0, -20.0, 0.0),
-                    Point3D::new(-45.0, 0.0, 20.0),
-                ] {
-                    let tail = translate(center, transform(wing, missile.basis));
-                    line(
-                        &camera,
-                        vp,
-                        buffer,
-                        nose,
-                        tail,
-                        if hostile {
-                            Color::rgb(1.0, 0.5, 0.0)
-                        } else {
-                            Color::RED
-                        },
-                    );
-                }
-            }
-        }
-        if self.mode == EncounterMode::Mission {
-            if let Some(trace) = trace {
-                sort_queued_faces_mode(&mut faces, self.wireframe);
-                trace.extend(faces.iter().map(trace_queue_face));
-            }
-            draw_queued_faces_mode(buffer, &mut faces, vp, self.wireframe);
-            if world_only {
-                return;
-            }
-            if if mission_frame {
-                self.display_shields > 0
-            } else {
-                self.shields > 0
-            } {
-                self.mission_radar(vp, buffer);
-                draw_mission_reticle(vp, buffer, self.launch_enabled);
-                if let Some((x, y)) = self.mouse_aim {
-                    draw_mission_mouse_indicator(vp, buffer, x, y);
-                }
-                draw_mission_instruments(
-                    vp,
-                    buffer,
-                    self.classic_models.as_deref(),
-                    view_state.throttle,
-                    if mission_frame {
-                        self.display_shields
-                    } else {
-                        self.shields
-                    },
-                    (self.display_velocity, self.wireframe),
-                    (
-                        if mission_frame {
-                            self.display_gun_power
-                        } else {
-                            self.gun_power
-                        },
-                        if mission_frame {
-                            self.display_boost
-                        } else {
-                            self.boost
-                        },
-                    ),
-                );
-            }
-            if omit_text {
-                return;
-            }
-            draw_classic_text_calls(
-                vp,
-                buffer,
-                self.classic_models.as_deref(),
-                self.trace_mission_status()
-                    .into_iter()
-                    .map(|(x, y, text)| classic_text(x, y, 0, false, text))
-                    .collect(),
-            );
-            draw_classic_text_calls(
-                vp,
-                buffer,
-                self.classic_models.as_deref(),
-                self.trace_mission_death_texts(),
-            );
-            if let Some(message) = self.display_notice {
-                let mut notice = classic_text(0, -80, 1, false, message.to_owned());
-                notice.color = 10;
-                draw_classic_text_calls(vp, buffer, self.classic_models.as_deref(), vec![notice]);
-            }
-            return;
-        } else {
-            self.radar(vp, buffer);
-        }
-        let p = view_state.pos;
-        buffer.add_text(
-            if self.mode == EncounterMode::Mission {
-                format!("NETWARS / MISSION {}", i32::from(self.stage) + 1)
-            } else if self.mode == EncounterMode::Combat {
-                "NETWARS / 3D COMBAT".to_owned()
-            } else {
-                "NETWARS / FLIGHT TRAINING".to_owned()
-            },
-            Point2D::new(20.0, 28.0),
-            24.0,
-            Color::CYAN,
-        );
-        buffer.add_text(
-            format!(
-                "X {:+.0}   Y {:+.0}   Z {:+.0}   THROTTLE {:+}",
-                units(p.x),
-                units(p.y),
-                units(p.z),
-                view_state.throttle
-            ),
-            Point2D::new(20.0, 52.0),
-            17.0,
-            Color::GREEN,
-        );
-        buffer.add_text(
-            format!(
-                "MISSILES {}   {}   TARGETS {}/{}   OBJECTS {}",
-                self.missile_ammo,
-                if self.missile_ammo == 0 {
-                    "EMPTY"
-                } else if self.missiles.iter().all(|m| m.active != 0) {
-                    "BUSY"
-                } else if self.launch_enabled {
-                    "LOCK"
-                } else {
-                    "NO LOCK"
-                },
-                self.targets
-                    .iter()
-                    .filter(|t| t.phase != -1 && t.active > 0)
-                    .count(),
-                if self.mode != EncounterMode::Practice {
-                    4
-                } else {
-                    8
-                },
-                self.linked_remaining,
-            ),
-            Point2D::new(20.0, 75.0),
-            15.0,
-            Color::DIM_GRAY,
-        );
-        if self.mode != EncounterMode::Practice {
-            if self.collision.control_lock > 0 {
-                buffer.add_text(
-                    "IMPACT / RECOVERING CONTROL",
-                    Point2D::new(vp.width - 330.0, 52.0),
-                    16.0,
-                    Color::YELLOW,
-                );
-            }
-            buffer.add_text(
-                format!("SHIELDS {}/{}", self.shields, INITIAL_SHIELDS),
-                Point2D::new(vp.width - 190.0, 28.0),
-                18.0,
-                if self.shields < 8 {
-                    Color::RED
-                } else {
-                    Color::CYAN
-                },
-            );
-            if self.damage_flash > 0 {
-                let corners = [
-                    Point2D::new(2.0, 2.0),
-                    Point2D::new(vp.width - 2.0, 2.0),
-                    Point2D::new(vp.width - 2.0, vp.height - 2.0),
-                    Point2D::new(2.0, vp.height - 2.0),
-                ];
-                for i in 0..4 {
-                    buffer.add_line(corners[i], corners[(i + 1) % 4], Color::RED, 3.0);
-                }
-            }
-        }
-        // Weapons follow the ship basis; the chase camera has a different eye.
-        // Project the firing axis at the acquired target's depth to avoid a
-        // decorative screen-center crosshair that points away from the shot.
-        let depth = self
-            .targets
-            .iter()
-            .enumerate()
-            .find(|(i, t)| self.target_locks[*i] && t.active > 0 && t.phase != -1)
-            .map_or(4500.0, |(_, t)| {
-                radar_contact(view_state.pos, view_state.basis, t.pos).z
-            });
-        let forward = direction(view_state.basis.forward);
-        let aim = camera.world_to_camera(Point3D::new(
-            forward.x * depth,
-            forward.y * depth,
-            forward.z * depth,
-        ));
-        let c = if aim.z > camera.near_z {
-            camera.camera_to_screen(aim, vp)
-        } else {
-            vp.center()
-        };
-        buffer.add_line(
-            Point2D::new(c.x - 8.0, c.y),
-            Point2D::new(c.x + 8.0, c.y),
-            Color::GREEN,
-            1.0,
-        );
-        buffer.add_line(
-            Point2D::new(c.x, c.y - 8.0),
-            Point2D::new(c.x, c.y + 8.0),
-            Color::GREEN,
-            1.0,
-        );
-    }
-
-    fn mission_radar(&self, vp: &Viewport, buffer: &mut RenderBuffer) {
-        self.mission_radar_inner(vp, buffer, None);
-    }
-
-    #[doc(hidden)]
-    pub fn trace_mission_status(&self) -> Vec<(i16, i16, String)> {
-        if self.ticks > 0 {
-            mission_status_texts(
-                self.display_score,
-                self.display_missile_ammo,
-                self.display_gun_power,
-                self.display_boost,
-                self.display_shields,
-            )
-        } else {
-            mission_status_texts(
-                self.score,
-                self.missile_ammo,
-                self.gun_power,
-                self.boost,
-                self.shields,
-            )
-        }
-    }
-
-    #[doc(hidden)]
-    pub fn trace_mission_notice(&self) -> Option<&'static str> {
-        self.display_notice
-    }
-
-    #[doc(hidden)]
-    pub fn trace_mission_death_texts(&self) -> Vec<ClassicTextCall> {
-        let mut calls = Vec::new();
-        if self.display_death {
-            calls.push(classic_text(0, 0, 1, false, "Game Over".to_owned()));
-        }
-        if self.display_restart_prompt {
-            calls.push(classic_text(
-                0,
-                32,
-                1,
-                false,
-                "Press ENTER to restart".to_owned(),
-            ));
-        }
-        calls
-    }
-
-    #[doc(hidden)]
-    pub fn trace_mission_radar(&self) -> Vec<[i16; 6]> {
-        let mut trace = Vec::new();
-        if self.shields > 0 {
-            self.mission_radar_inner(
-                &Viewport::new(640.0, 350.0),
-                &mut RenderBuffer::new(),
-                Some(&mut trace),
-            );
-        }
-        trace
-    }
-
-    #[doc(hidden)]
-    pub fn trace_mission_instruments(&self) -> Vec<[i16; 5]> {
-        if self.shields <= 0 {
-            return Vec::new();
-        }
-        let active = self.ticks > 0;
-        mission_instrument_lines(
-            if active {
-                self.display_state.throttle
-            } else {
-                self.state.throttle
-            },
-            if active {
-                self.display_shields
-            } else {
-                self.shields
-            },
-            self.display_velocity,
-            if active {
-                self.display_gun_power
-            } else {
-                self.gun_power
-            },
-            if active {
-                self.display_boost
-            } else {
-                self.boost
-            },
-        )
-    }
-
-    fn mission_radar_inner(
-        &self,
-        vp: &Viewport,
-        buffer: &mut RenderBuffer,
-        mut trace: Option<&mut Vec<[i16; 6]>>,
-    ) {
-        let cx = 232i16;
-        let cy = 110i16;
-        for (x1, y1, x2, y2) in [
-            (-80, 32, 80, 32),
-            (-50, -28, 50, -28),
-            (-80, 32, -50, -28),
-            (80, 32, 50, -28),
-            (0, 32, 0, -28),
-            (-64, 0, 64, 0),
-            (-40, 32, -25, -28),
-            (40, 32, 25, -28),
-            (-72, 16, 72, 16),
-            (-57, -15, 57, -15),
-        ] {
-            radar_line(
-                vp,
-                buffer,
-                &mut trace,
-                cx + x1,
-                cy + y1,
-                cx + x2,
-                cy + y2,
-                4,
-            );
-        }
-        let observer = if self.ticks > 0 {
-            &self.display_state
-        } else {
-            &self.state
-        };
-        let mut draw = |body: &Enemy, model_exponent: i16, color: u8| {
-            let view = netwars_spatial::model_view(observer, body.pos, body.basis, model_exponent);
-            if let Some(blip) = netwars_spatial::radar_blip(
-                view.center,
-                view.scale.wrapping_sub(model_exponent),
-                self.radar_level,
-            ) {
-                radar_line(
-                    vp,
-                    buffer,
-                    &mut trace,
-                    blip.x,
-                    blip.base_y,
-                    blip.x,
-                    blip.y,
-                    color,
-                );
-                if let Some(trace) = trace.as_deref_mut() {
-                    trace.push([1, blip.x, blip.y, 0, 0, i16::from(color)]);
-                }
-                draw_classic_marker(blip.x, blip.y, ega_color(color), vp, buffer);
-            }
-        };
-        for (i, current) in self.enemies.iter().enumerate() {
-            if current.active > 0 && current.phase >= 0 {
-                draw(
-                    if self.ticks > 0 {
-                        &self.enemy_display[i]
-                    } else {
-                        current
-                    },
-                    1,
-                    10,
-                );
-            }
-        }
-        for (i, current) in self.hostile_missiles.iter().enumerate() {
-            if current.active > 0 && current.phase >= 0 {
-                draw(
-                    if self.ticks > 0 {
-                        &self.hostile_missile_display[i]
-                    } else {
-                        current
-                    },
-                    0,
-                    14,
-                );
-            }
-        }
-        for (i, current) in self.linked_objects.iter().enumerate() {
-            if current.active > 0 && current.phase >= 0 {
-                draw(
-                    if self.ticks > 0 {
-                        &self.linked_display[i]
-                    } else {
-                        current
-                    },
-                    1,
-                    13,
-                );
-            }
-        }
-        if self.pickup.active > 0 {
-            draw(
-                if self.ticks > 0 {
-                    &self.pickup_display
-                } else {
-                    &self.pickup
-                },
-                0,
-                15,
-            );
-        }
-    }
-
-    fn radar(&self, vp: &Viewport, buffer: &mut RenderBuffer) {
-        let center = Point2D::new(vp.width - 125.0, vp.height - 105.0);
-        buffer.add_circle(center, 85.0, Color::DARK_GREEN, false);
-        buffer.add_line(
-            Point2D::new(center.x - 85.0, center.y),
-            Point2D::new(center.x + 85.0, center.y),
-            Color::DARK_GREEN,
-            1.0,
-        );
-        if self.mode != EncounterMode::Mission {
-            for pos in landmarks(self.state.pos) {
-                let r = radar_contact(self.state.pos, self.state.basis, pos);
-                let distance = (r.x * r.x + r.y * r.y + r.z * r.z).sqrt();
-                if distance > self.radar_range {
-                    continue;
-                }
-                let scale = 75.0 / self.radar_range;
-                let base = Point2D::new(center.x + r.x * scale, center.y - r.z * scale * 0.5);
-                let raised = Point2D::new(base.x, base.y - r.y * scale);
-                buffer.add_line(base, raised, Color::GREEN, 1.0);
-                buffer.add_circle(raised, 2.5, Color::CYAN, true);
-            }
-        }
-        for target in self
-            .targets
-            .iter()
-            .filter(|t| t.active > 0 && t.phase != -1)
-        {
-            let p = radar_contact(self.state.pos, self.state.basis, target.pos);
-            let scale = 75.0 / self.radar_range;
-            if p.x * p.x + p.y * p.y + p.z * p.z > self.radar_range * self.radar_range {
-                continue;
-            }
-            let base = Point2D::new(center.x + p.x * scale, center.y - p.z * scale * 0.5);
-            let raised = Point2D::new(base.x, base.y - p.y * scale);
-            buffer.add_line(base, raised, Color::RED, 1.5);
-            buffer.add_circle(raised, 3.5, Color::RED, true);
-        }
-        for object in self
-            .linked_objects
-            .iter()
-            .filter(|o| o.active > 0 && o.phase != -1)
-        {
-            let p = radar_contact(self.state.pos, self.state.basis, object.pos);
-            let scale = 75.0 / self.radar_range;
-            if p.x * p.x + p.y * p.y + p.z * p.z > self.radar_range * self.radar_range {
-                continue;
-            }
-            let base = Point2D::new(center.x + p.x * scale, center.y - p.z * scale * 0.5);
-            let raised = Point2D::new(base.x, base.y - p.y * scale);
-            buffer.add_line(base, raised, Color::WHITE, 1.0);
-            buffer.add_circle(raised, 3.0, Color::WHITE, false);
-        }
-        if self.mode == EncounterMode::Mission && self.pickup.active > 0 {
-            let p = radar_contact(self.state.pos, self.state.basis, self.pickup.pos);
-            if p.x * p.x + p.y * p.y + p.z * p.z <= self.radar_range * self.radar_range {
-                let scale = 75.0 / self.radar_range;
-                let base = Point2D::new(center.x + p.x * scale, center.y - p.z * scale * 0.5);
-                let raised = Point2D::new(base.x, base.y - p.y * scale);
-                buffer.add_line(base, raised, Color::YELLOW, 1.0);
-                buffer.add_circle(raised, 3.0, Color::YELLOW, false);
-            }
-        }
-        buffer.add_circle(center, 3.0, Color::WHITE, true);
-        buffer.add_text(
-            format!("3D RADAR / {:.0}", self.radar_range),
-            Point2D::new(center.x - 82.0, center.y + 99.0),
-            14.0,
-            Color::GREEN,
-        );
-    }
-}
-
-#[allow(clippy::too_many_arguments)]
-fn radar_line(
-    vp: &Viewport,
-    buffer: &mut RenderBuffer,
-    trace: &mut Option<&mut Vec<[i16; 6]>>,
-    x1: i16,
-    y1: i16,
-    x2: i16,
-    y2: i16,
-    color: u8,
-) {
-    if let Some(trace) = trace.as_deref_mut() {
-        trace.push([0, x1, y1, x2, y2, i16::from(color)]);
-    }
-    draw_direct_classic_line(x1, y1, x2, y2, ega_color(color), vp, buffer);
-}
-
-fn translate(a: Point3D, b: Point3D) -> Point3D {
-    Point3D::new(a.x + b.x, a.y + b.y, a.z + b.z)
-}
-
-// The original stores model coordinates in right/up/forward order, while the
-// preview mesh uses forward/left/up. Runtime model exponents 1 and 0 scale
-// enemy/linked and projectile/pickup geometry respectively.
-fn classic_vertex(v: [i16; 3], basis: Basis, scale: f32) -> Point3D {
-    transform(
-        Point3D::new(
-            f32::from(v[2]) * scale,
-            -f32::from(v[0]) * scale,
-            f32::from(v[1]) * scale,
-        ),
-        basis,
-    )
-}
-
-/// Text calls made by the normal-color DOS mission HUD, in center-relative pixels.
-#[doc(hidden)]
-pub fn mission_status_texts(
-    score: i32,
-    ammo: i16,
-    gun: i16,
-    boost: i16,
-    shields: i16,
-) -> Vec<(i16, i16, String)> {
-    let mut lines = vec![(160, -160, format!("SCORE: {score:6}"))];
-    if shields > 0 {
-        if ammo > 0 {
-            lines.push((160, -144, format!("MISSILES: {ammo}")));
-        }
-        if gun > 0 {
-            lines.push((160, -128, "EXTRA FIRE POWER".to_owned()));
-        }
-        if boost > 0 {
-            lines.push((160, -112, "EXTRA THRUST".to_owned()));
-        }
-    }
-    lines
-}
-
-/// Original text calls, before the DOS bitmap/vector font rasterizers.
-#[doc(hidden)]
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct ClassicTextCall {
-    pub x: i16,
-    pub y: i16,
-    pub color: i16,
-    pub centered: i16,
-    pub vector: bool,
-    pub text: String,
-}
-
-fn classic_text(x: i16, y: i16, centered: i16, vector: bool, text: String) -> ClassicTextCall {
-    ClassicTextCall {
-        x,
-        y,
-        color: 12,
-        centered,
-        vector,
-        text,
-    }
-}
-
-#[doc(hidden)]
-pub fn postgame_text_calls(
-    postgame: &PostGame,
-    scores: &[i32; 10],
-    names: &[[u8; 4]; 10],
-) -> Vec<ClassicTextCall> {
-    match postgame.screen {
-        PostGameScreen::Title => {
-            let mut calls = vec![
-                classic_text(0, -150, 1, false, "PROTECT PODS".to_owned()),
-                classic_text(0, -64, 1, false, "DESTROY ALIENS".to_owned()),
-                classic_text(0, 48, 1, false, "COLLECT SATELLITES".to_owned()),
-            ];
-            for (i, (enemy, pickup)) in [
-                ("Pirate", "Extra SHIELDS"),
-                ("Fighter", "Extra MISSILES"),
-                ("Guardian", "Extra THRUST"),
-                ("Commander", "Extra FIRE POWER"),
-            ]
-            .into_iter()
-            .enumerate()
-            {
-                let x = i as i16 * 128 - 192;
-                calls.push(classic_text(x, 16, 1, false, enemy.to_owned()));
-                calls.push(classic_text(x, 108, 1, false, pickup.to_owned()));
-            }
-            calls.push(classic_text(
-                0,
-                150,
-                1,
-                false,
-                "Press ENTER to start".to_owned(),
-            ));
-            calls
-        }
-        PostGameScreen::Initials => {
-            let mut input = classic_text(
-                0,
-                0,
-                1,
-                false,
-                String::from_utf8_lossy(&postgame.initials).into_owned(),
-            );
-            input.color = 15;
-            vec![
-                input,
-                classic_text(0, -64, 1, false, "Congratulations!".to_owned()),
-                classic_text(
-                    0,
-                    -32,
-                    1,
-                    false,
-                    format!(
-                        "Your score is ranked {}",
-                        10 - postgame.score_slot.expect("score slot")
-                    ),
-                ),
-                classic_text(0, 64, 1, false, "Enter your initials".to_owned()),
-            ]
-        }
-        PostGameScreen::Scores => {
-            let mut calls = vec![classic_text(
-                0,
-                -136,
-                1,
-                false,
-                "High Score Table".to_owned(),
-            )];
-            for i in 0..10 {
-                let y = 112 - i as i16 * 24;
-                for x in [-160, -161] {
-                    calls.push(classic_text(x, y, 0, true, format!("{:8}", scores[i])));
-                }
-                calls.push(classic_text(
-                    0,
-                    y - 4,
-                    1,
-                    false,
-                    "................".to_owned(),
-                ));
-                let end = names[i].iter().position(|&c| c == 0).unwrap_or(4);
-                calls.push(classic_text(
-                    100,
-                    y - 4,
-                    0,
-                    false,
-                    String::from_utf8_lossy(&names[i][..end]).into_owned(),
-                ));
-            }
-            calls.push(classic_text(
-                0,
-                136,
-                1,
-                false,
-                "Press ENTER to start".to_owned(),
-            ));
-            calls
-        }
-        PostGameScreen::SelectLevel => {
-            let mut calls = vec![classic_text(
-                0,
-                -136,
-                1,
-                false,
-                "Select Start Level".to_owned(),
-            )];
-            for i in 0..8 {
-                for x in [0, 1] {
-                    calls.push(classic_text(x, -110 + i * 32, 0, true, (i + 1).to_string()));
-                }
-            }
-            calls.push(classic_text(
-                0,
-                136,
-                1,
-                false,
-                "Press ENTER to start".to_owned(),
-            ));
-            calls
+            self.presentation.interstage_basis =
+                step_interstage_model(self.presentation.interstage_basis);
         }
     }
 }
 
-#[doc(hidden)]
-pub fn stage_intro_texts(stage: i16, quotas: [i16; 4], pirate_speed: i16) -> Vec<ClassicTextCall> {
-    let mut calls = vec![classic_text(
-        0,
-        -150,
-        1,
-        false,
-        format!("Level {}", stage.wrapping_add(1)),
-    )];
-    let names = ["Pirate", "Fighter", "Guardian", "Commander"];
-    let speeds = [pirate_speed, 700, 1100, 900];
-    let turns = [24, 24, 32, 32];
-    let shields = [2, 2, 4, 8];
-    for i in 0..4 {
-        let y = -108 + i as i16 * 64;
-        calls.push(classic_text(
-            64,
-            y,
-            0,
-            false,
-            format!("Speed Factor    {}", speeds[i]),
-        ));
-        calls.push(classic_text(
-            64,
-            y + 10,
-            0,
-            false,
-            format!("Turn Factor     {}", turns[i]),
-        ));
-        calls.push(classic_text(
-            64,
-            y + 20,
-            0,
-            false,
-            format!("Shield Strength {}", shields[i]),
-        ));
-        for x in [-128, -129] {
-            calls.push(classic_text(x, y + 12, 0, true, format!("{}", quotas[i])));
-        }
-        calls.push(classic_text(-256, y + 8, 0, false, names[i].to_owned()));
-    }
-    calls.push(classic_text(
-        0,
-        136,
-        1,
-        false,
-        "Press ENTER to continue".to_owned(),
-    ));
-    calls
-}
+mod presentation;
+mod presentation_backdrop;
+mod presentation_entities;
+mod presentation_hud;
+mod presentation_projectiles;
+mod presentation_screens;
+mod presentation_world;
+use presentation_world::WorldRender;
 
-#[doc(hidden)]
-pub fn interstage_texts(stage: i16, linked: i16, score: i32) -> Vec<ClassicTextCall> {
-    let level = stage.wrapping_add(1);
-    vec![
-        classic_text(160, -160, 0, false, format!("SCORE: {score:6}")),
-        classic_text(
-            0,
-            48,
-            1,
-            false,
-            format!("Bonus {linked} x {}", level.wrapping_mul(1000)),
-        ),
-        classic_text(0, -64, 1, false, format!("Level {level} Completed")),
-        classic_text(0, 136, 1, false, "Press ENTER to continue".to_owned()),
-    ]
-}
-
-fn vector_scale(value: i16, scale: i16) -> i16 {
-    if scale < 0 {
-        value.wrapping_shl((-i32::from(scale)) as u32)
-    } else {
-        value.wrapping_shr(scale as u32)
-    }
-}
-
-/// Original 6a2a calls to the line renderer, before viewport mapping.
-#[doc(hidden)]
-pub fn classic_vector_glyph_lines(
-    models: &ClassicModels,
-    x: i16,
-    y: i16,
-    color: i16,
-    scale: i16,
-    character: u8,
-) -> Vec<[i16; 5]> {
-    let Some(points) = models.vector_glyph(character) else {
-        return Vec::new();
-    };
-    vector_glyph_segments(points, x, y, color, scale)
-}
-
-fn vector_glyph_segments(
-    points: &[(i16, i16)],
-    x: i16,
-    y: i16,
-    color: i16,
-    scale: i16,
-) -> Vec<[i16; 5]> {
-    points
-        .windows(2)
-        .map(|p| {
-            [
-                x.wrapping_add(vector_scale(p[0].0, scale)),
-                y.wrapping_add(vector_scale(p[0].1, scale)),
-                x.wrapping_add(vector_scale(p[1].0, scale)),
-                y.wrapping_add(vector_scale(p[1].1, scale)),
-                color,
-            ]
-        })
-        .collect()
-}
-
-/// Original 6b37 centered vector text calls, before viewport mapping.
-#[doc(hidden)]
-pub fn classic_vector_text_lines(
-    models: &ClassicModels,
-    x: i16,
-    y: i16,
-    color: i16,
-    scale: i16,
-    text: &[u8],
-) -> Vec<[i16; 5]> {
-    vector_text_positions(x, y, scale, text)
-        .into_iter()
-        .flat_map(|(character, cursor, top)| {
-            classic_vector_glyph_lines(models, cursor, top, color, scale, character)
-        })
-        .collect()
-}
-
-fn vector_text_positions(x: i16, y: i16, scale: i16, text: &[u8]) -> Vec<(u8, i16, i16)> {
-    let text = &text[..text.iter().position(|&b| b == 0).unwrap_or(text.len())];
-    let advance = vector_scale(16, scale).wrapping_add(4).wrapping_sub(scale);
-    let mut cursor = x.wrapping_sub((text.len() as i16).wrapping_mul(advance) >> 1);
-    let top = y.wrapping_sub(advance >> 1);
-    let mut positions = Vec::with_capacity(text.len());
-    for &character in text {
-        positions.push((character, cursor, top));
-        cursor = cursor.wrapping_add(advance);
-    }
-    positions
-}
-
-fn draw_classic_vector_lines(vp: &Viewport, buffer: &mut RenderBuffer, lines: Vec<[i16; 5]>) {
-    for [x1, y1, x2, y2, color] in lines {
-        draw_direct_classic_line(x1, y1, x2, y2, ega_color(color as u8), vp, buffer);
-    }
-}
-
-fn draw_classic_text_calls(
-    vp: &Viewport,
-    buffer: &mut RenderBuffer,
-    models: Option<&ClassicModels>,
-    calls: Vec<ClassicTextCall>,
-) {
-    for call in calls {
-        if call.vector {
-            if let Some(models) = models {
-                draw_classic_vector_lines(
-                    vp,
-                    buffer,
-                    classic_vector_text_lines(
-                        models,
-                        call.x,
-                        call.y,
-                        call.color,
-                        call.centered,
-                        call.text.as_bytes(),
-                    ),
-                );
-                continue;
-            }
-            let (x, y, size) = (
-                320.0 + f32::from(call.x) - call.text.len() as f32 * 10.0,
-                175.0 + f32::from(call.y) + 7.0,
-                20.0,
-            );
-            buffer.add_text(
-                call.text,
-                Point2D::new(x * vp.width / 640.0, y * vp.height / 350.0),
-                size * vp.height / 350.0,
-                ega_color(call.color as u8),
-            );
-        } else {
-            let x = (320 + i32::from(call.x)).div_euclid(8) * 8
-                - if call.centered != 0 {
-                    (call.text.len().div_ceil(2) * 8) as i32
-                } else {
-                    0
-                };
-            buffer.add_classic_bitmap_text(
-                call.text,
-                Point2D::new(
-                    x as f32 * vp.width / 640.0,
-                    (175.0 + f32::from(call.y)) * vp.height / 350.0,
-                ),
-                vp.width / 640.0,
-                vp.height / 350.0,
-                ega_color(call.color as u8),
-            );
-        }
-    }
-}
-
-fn ega_color(index: u8) -> Color {
-    const PALETTE: [[u8; 3]; 16] = [
-        [0, 0, 0],
-        [0, 0, 170],
-        [0, 170, 0],
-        [0, 170, 170],
-        [170, 0, 0],
-        [170, 0, 170],
-        [170, 85, 0],
-        [170, 170, 170],
-        [85, 85, 85],
-        [85, 85, 255],
-        [85, 255, 85],
-        [85, 255, 255],
-        [255, 85, 85],
-        [255, 85, 255],
-        [255, 255, 85],
-        [255, 255, 255],
-    ];
-    let c = PALETTE[usize::from(index)];
-    Color::rgb(
-        f32::from(c[0]) / 255.0,
-        f32::from(c[1]) / 255.0,
-        f32::from(c[2]) / 255.0,
-    )
-}
-
-/// Recovered color-mode 250f line calls after the central reticle. The inputs
-/// are the displayed controller values, not the post-correction velocity.
-#[doc(hidden)]
-pub fn mission_instrument_lines(
-    throttle: i32,
-    shields: i16,
-    velocity: Axis3,
-    gun: i16,
-    boost: i16,
-) -> Vec<[i16; 5]> {
-    mission_instrument_lines_mode(throttle, shields, velocity, gun, boost, false)
-}
-
-fn mission_instrument_lines_mode(
-    throttle: i32,
-    shields: i16,
-    velocity: Axis3,
-    gun: i16,
-    boost: i16,
-    wireframe: bool,
-) -> Vec<[i16; 5]> {
-    let mut lines = Vec::new();
-    let mut line = |x1, y1, x2, y2, color| lines.push([x1, y1, x2, y2, color]);
-    let (vx, vy) = (-288i16, 118i16);
-    let throttle = (throttle as i16) >> 1;
-    line(vx - 16, vy - 72, vx - 16, vy + 56, 4);
-    line(vx - 16, vy, vx + 16, vy, 4);
-    if throttle != 0 {
-        let start = if throttle > 0 { vy - 1 } else { vy + 1 };
-        let end = vy.wrapping_sub(throttle);
-        line(vx + 8, start, vx + 8, end, 10);
-        line(vx - 8, start, vx - 8, end, 10);
-        line(vx - 8, start, vx + 8, start, 10);
-        line(vx - 8, end, vx + 8, end, 10);
-    }
-    let (sx, sy) = (-240i16, 46i16);
-    let health = shields.wrapping_mul(4);
-    line(sx - 16, sy, sx - 16, sy + 128, 4);
-    line(sx - 16, sy + 128, sx + 16, sy + 128, 4);
-    if health > 0 {
-        let start = sy + 127;
-        let end = (sy + 128).wrapping_sub(health);
-        line(sx + 8, start, sx + 8, end, 10);
-        line(sx - 8, start, sx - 8, end, 10);
-        line(sx - 8, start, sx + 8, start, 10);
-        line(sx - 8, end, sx + 8, end, 10);
-    }
-    if !wireframe {
-        let (x, y) = (-232i16, -100i16);
-        line(x - 72, y, x + 72, y, 4);
-        line(x, y - 64, x, y + 64, 4);
-        line(x - 64, y + 32, x + 64, y - 32, 4);
-        line(x, y, x + (velocity.x >> 2), y, 10);
-        line(x, y, x, y + (velocity.y >> 2), 10);
-        let forward = velocity.z >> 3;
-        line(x, y, x + forward * 2, y - forward, 10);
-    }
-    if gun > 0 {
-        let mut y = -118i16;
-        for threshold in [64, 128, 192] {
-            if gun > threshold {
-                line(160, y, 288, y, 10);
-                y += 1;
-            }
-        }
-        let part = gun & 63;
-        line(160, y, 160 + if part == 0 { 128 } else { part * 2 }, y, 10);
-    }
-    if boost > 0 {
-        let mut y = -102i16;
-        for threshold in [1024, 2048, 3072] {
-            if boost > threshold {
-                line(160, y, 288, y, 10);
-                y += 1;
-            }
-        }
-        let part = boost & 1023;
-        line(160, y, 160 + if part == 0 { 128 } else { part >> 3 }, y, 10);
-    }
-    lines
-}
-
-/// Original V and S instrument glyphs, before line rasterization.
-#[doc(hidden)]
-pub fn mission_instrument_glyph_lines(models: &ClassicModels) -> Vec<[i16; 5]> {
-    [(-314, b'V'), (-266, b'S')]
-        .into_iter()
-        .flat_map(|(x, character)| classic_vector_glyph_lines(models, x, 46, 4, 1, character))
-        .collect()
-}
-
-fn draw_mission_instruments(
-    vp: &Viewport,
-    buffer: &mut RenderBuffer,
-    models: Option<&ClassicModels>,
-    throttle: i32,
-    shields: i16,
-    (velocity, wireframe): (Axis3, bool),
-    (gun, boost): (i16, i16),
-) {
-    let screen = |x: i16, y: i16| {
-        Point2D::new(
-            vp.width * (0.5 + f32::from(x) / 640.0),
-            vp.height * (0.5 + f32::from(y) / 350.0),
-        )
-    };
-    for [x1, y1, x2, y2, color] in
-        mission_instrument_lines_mode(throttle, shields, velocity, gun, boost, wireframe)
-    {
-        draw_direct_classic_line(x1, y1, x2, y2, ega_color(color as u8), vp, buffer);
-    }
-    if let Some(models) = models {
-        draw_classic_vector_lines(vp, buffer, mission_instrument_glyph_lines(models));
-    } else {
-        for (text, x, y) in [("V", -314, 46), ("S", -266, 46)] {
-            buffer.add_text(
-                text.to_owned(),
-                screen(x, y),
-                12.0 * vp.height / 350.0,
-                ega_color(4),
-            );
-        }
-    }
-}
-
-#[doc(hidden)]
-pub fn mission_reticle_lines(locked: bool) -> Vec<[i16; 5]> {
-    const NORMAL: [(i16, i16, i16, i16); 4] = [
-        (0, -40, 0, -12),
-        (0, 40, 0, 12),
-        (48, 0, 16, 0),
-        (-48, 0, -16, 0),
-    ];
-    const LOCKED: [(i16, i16, i16, i16); 12] = [
-        (-40, -15, -20, -30),
-        (-40, -15, -10, -7),
-        (-20, -30, -10, -7),
-        (40, -15, 20, -30),
-        (40, -15, 10, -7),
-        (20, -30, 10, -7),
-        (-40, 15, -20, 30),
-        (-40, 15, -10, 7),
-        (-20, 30, -10, 7),
-        (40, 15, 20, 30),
-        (40, 15, 10, 7),
-        (20, 30, 10, 7),
-    ];
-    let segments = if locked { &LOCKED[..] } else { &NORMAL[..] };
-    let color = if locked { 10 } else { 12 };
-    segments
-        .iter()
-        .map(|&(x1, y1, x2, y2)| [x1, y1, x2, y2, color])
-        .collect()
-}
-
-fn draw_mission_reticle(vp: &Viewport, buffer: &mut RenderBuffer, locked: bool) {
-    for [x1, y1, x2, y2, color] in mission_reticle_lines(locked) {
-        draw_direct_classic_line(x1, y1, x2, y2, ega_color(color as u8), vp, buffer);
-    }
-}
-
-fn draw_mission_mouse_indicator(vp: &Viewport, buffer: &mut RenderBuffer, x: i16, y: i16) {
-    let x = x - 320;
-    let y = y - 175;
-    for [x1, y1, x2, y2] in [
-        [x - 32, y - 8, x - 24, y - 16],
-        [x + 40, y - 8, x + 32, y - 16],
-        [x + 40, y + 16, x + 32, y + 24],
-        [x - 32, y + 16, x - 24, y + 24],
-    ] {
-        draw_direct_classic_line(x1, y1, x2, y2, ega_color(12), vp, buffer);
-    }
-}
-
-fn fallback_classic_model() -> ClassicModel {
-    ClassicModel {
-        vertices: vec![
-            [0, 0, 160],
-            [0, 0, -160],
-            [160, 0, 0],
-            [-160, 0, 0],
-            [0, 160, 0],
-            [0, -160, 0],
-        ],
-        faces: [
-            (2, 4, 0),
-            (4, 3, 0),
-            (3, 5, 0),
-            (5, 2, 0),
-            (4, 2, 1),
-            (3, 4, 1),
-            (5, 3, 1),
-            (2, 5, 1),
-        ]
-        .into_iter()
-        .map(|(a, b, c)| crate::classic_models::Face {
-            color: 14,
-            vertices: vec![a, b, c],
-        })
-        .collect(),
-    }
-}
-
-struct QueuedFace {
-    depth: i32,
-    order: u64,
-    points: Vec<Point2D>,
-    color: Color,
-    projectile: Option<QueuedProjectile>,
-}
-
-struct QueuedProjectile {
-    center: Point2D,
-    pixel: Point2D,
-    kind: i16,
-    radius: i16,
-    inner_radius: i16,
-    x: i16,
-    y: i16,
-}
-
-/// Project local vertices and order visible faces using generated DOS rules.
-#[cfg(test)]
-fn queue_classic_model(
-    observer: &Flight,
-    vp: &Viewport,
-    (buffer, faces, priority): (&mut RenderBuffer, &mut Vec<QueuedFace>, u8),
-    (pos, basis): (Vec3, Basis),
-    model: &ClassicModel,
-    exponent: i16,
-) {
-    queue_classic_model_mode(
-        observer,
-        vp,
-        (buffer, faces, priority),
-        (pos, basis),
-        model,
-        exponent,
-        false,
-    );
-}
-
-fn queue_classic_model_mode(
-    observer: &Flight,
-    vp: &Viewport,
-    (buffer, faces, priority): (&mut RenderBuffer, &mut Vec<QueuedFace>, u8),
-    (pos, basis): (Vec3, Basis),
-    model: &ClassicModel,
-    exponent: i16,
-    wireframe: bool,
-) {
-    let view = netwars_spatial::model_view(observer, pos, basis, exponent);
-    if view.mode == 0 {
-        return;
-    }
-    let screen = |x: i16, y: i16| {
-        Point2D::new(
-            vp.width * (0.5 + f32::from(x) / 640.0),
-            vp.height * (0.5 + f32::from(y) / 350.0),
-        )
-    };
-    if view.mode == 1 {
-        draw_distant_marker(view.center_screen.0, view.center_screen.1, vp, buffer);
-        return;
-    }
-    let projected: Vec<_> = model
-        .vertices
-        .iter()
-        .map(|&v| {
-            netwars_spatial::model_vertex(
-                &view,
-                Axis3 {
-                    x: v[0],
-                    y: v[1],
-                    z: v[2],
-                },
-                exponent,
-            )
-        })
-        .collect();
-    let mut edges = std::collections::HashSet::new();
-    for face in &model.faces {
-        let Some(vertices) = face
-            .vertices
-            .iter()
-            .map(|&i| projected[i])
-            .collect::<Option<Vec<_>>>()
-        else {
-            continue;
-        };
-        if vertices.len() >= 3
-            && !netwars_spatial::face_visible([
-                (vertices[0].x, vertices[0].y),
-                (vertices[1].x, vertices[1].y),
-                (vertices[2].x, vertices[2].y),
-            ])
-        {
-            continue;
-        }
-        if wireframe && vertices.len() >= 3 {
-            let color = match face.color {
-                0 | 8 => 7,
-                1..=7 => face.color + 8,
-                value => value,
-            };
-            for i in 0..vertices.len() {
-                let next = (i + 1) % vertices.len();
-                let a = face.vertices[i];
-                let b = face.vertices[next];
-                if !edges.insert((a.min(b), a.max(b))) {
-                    continue;
-                }
-                faces.push(QueuedFace {
-                    depth: vertices[i].depth_key,
-                    order: (u64::from(priority) << 32) | faces.len() as u64,
-                    points: vec![
-                        screen(vertices[i].x, vertices[i].y),
-                        screen(vertices[next].x, vertices[next].y),
-                    ],
-                    color: ega_color(color),
-                    projectile: None,
-                });
-            }
-            continue;
-        }
-        faces.push(QueuedFace {
-            depth: vertices.iter().map(|v| v.depth_key).max().unwrap_or(0),
-            order: (u64::from(priority) << 32) | faces.len() as u64,
-            points: vertices.iter().map(|v| screen(v.x, v.y)).collect(),
-            color: ega_color(face.color),
-            projectile: None,
-        });
-    }
-}
-
-/// Original distant-object marker, in center-relative DOS pixel coordinates.
-#[doc(hidden)]
-pub fn distant_marker_pixels(x: i16, y: i16) -> Vec<(i16, i16)> {
-    if !netwars_spatial::distant_marker_visible(x, y) {
-        return Vec::new();
-    }
-    vec![(x, y - 1), (x - 1, y), (x, y), (x + 1, y), (x, y + 1)]
-}
-
-/// Draw the five logical pixels rather than GPU lines with ambiguous endpoints.
-#[doc(hidden)]
-pub fn draw_distant_marker(x: i16, y: i16, vp: &Viewport, buffer: &mut RenderBuffer) {
-    draw_classic_marker(x, y, Color::WHITE, vp, buffer);
-}
-
-#[doc(hidden)]
-pub fn draw_classic_marker(x: i16, y: i16, color: Color, vp: &Viewport, buffer: &mut RenderBuffer) {
-    for (x, y) in distant_marker_pixels(x, y) {
-        draw_classic_pixel(x, y, color, vp, buffer);
-    }
-}
-
-fn draw_classic_pixel(x: i16, y: i16, color: Color, vp: &Viewport, buffer: &mut RenderBuffer) {
-    let sx = vp.width / 640.0;
-    let sy = vp.height / 350.0;
-    let x = (320.0 + f32::from(x)) * sx;
-    let y = (175.0 + f32::from(y)) * sy;
-    buffer.add_polygon(
-        vec![
-            Point2D::new(x, y),
-            Point2D::new(x + sx, y),
-            Point2D::new(x + sx, y + sy),
-            Point2D::new(x, y + sy),
-        ],
-        color,
-    );
-}
-
-/// Original star pixels in center-relative DOS coordinates, clipped separately.
-#[doc(hidden)]
-pub fn classic_star_pixels(x: i16, y: i16, index: i16) -> Vec<(i16, i16)> {
-    let mask = netwars_spatial::star_pixel_mask(x, y, index);
-    let mut pixels = Vec::with_capacity(2);
-    if mask & 1 != 0 {
-        pixels.push((x, y));
-    }
-    if mask & 2 != 0 {
-        pixels.push((x.wrapping_add(1), y));
-    }
-    pixels
-}
-
-#[doc(hidden)]
-pub fn draw_classic_star(x: i16, y: i16, index: i16, vp: &Viewport, buffer: &mut RenderBuffer) {
-    for (x, y) in classic_star_pixels(x, y, index) {
-        draw_classic_pixel(x, y, Color::WHITE, vp, buffer);
-    }
-}
-
-fn queue_projectile(
-    observer: &Flight,
-    pos: Vec3,
-    ttl: i16,
-    vp: &Viewport,
-    faces: &mut Vec<QueuedFace>,
-    priority: u8,
-) {
-    let Some(p) = netwars_spatial::projectile_primitive(observer, pos, ttl) else {
-        return;
-    };
-    queue_disc(p, vp, faces, priority);
-}
-
-fn queue_explosion(
-    observer: &Flight,
-    pos: Vec3,
-    age: i16,
-    directions: &[Axis3],
-    vp: &Viewport,
-    faces: &mut Vec<QueuedFace>,
-    priority: u8,
-) {
-    let Some(view) = netwars_spatial::explosion_view(observer, pos, age) else {
-        return;
-    };
-    for (index, &direction) in directions.iter().enumerate() {
-        if let Some(fragment) =
-            netwars_spatial::explosion_fragment(observer, &view, direction, index as i16)
-        {
-            queue_disc(fragment, vp, faces, priority);
-        }
-    }
-}
-
-fn queue_disc(
-    p: netwars_spatial::ProjectilePrimitive,
-    vp: &Viewport,
-    faces: &mut Vec<QueuedFace>,
-    priority: u8,
-) {
-    let center = Point2D::new(
-        vp.width * (0.5 + f32::from(p.x) / 640.0),
-        vp.height * (0.5 + f32::from(p.y) / 350.0),
-    );
-    let scale = |radius: i16| {
-        Point2D::new(
-            f32::from(radius) * vp.width / 640.0,
-            f32::from(radius) * vp.height / 350.0,
-        )
-    };
-    faces.push(QueuedFace {
-        depth: i32::from(p.depth),
-        order: (u64::from(priority) << 32) | faces.len() as u64,
-        points: Vec::new(),
-        color: ega_color(p.color as u8),
-        projectile: Some(QueuedProjectile {
-            center,
-            pixel: scale(1),
-            kind: p.kind,
-            radius: p.outer,
-            inner_radius: p.inner,
-            x: p.x,
-            y: p.y,
-        }),
-    });
-}
-
-fn draw_queued_projectile(buffer: &mut RenderBuffer, p: &QueuedProjectile, color: Color) {
-    let vp = Viewport::new(p.pixel.x * 640.0, p.pixel.y * 350.0);
-    let spans = classic_projectile_spans(p.kind, p.x, p.y, p.radius, p.inner_radius);
-    draw_classic_spans(&spans, color, &vp, buffer);
-}
-
-fn draw_direct_classic_line(
-    x1: i16,
-    y1: i16,
-    x2: i16,
-    y2: i16,
-    color: Color,
-    vp: &Viewport,
-    buffer: &mut RenderBuffer,
-) {
-    let spans = crate::line::classic_direct_line_spans(x1, y1, x2, y2);
-    draw_classic_spans(&spans, color, vp, buffer);
-}
-
-#[doc(hidden)]
-pub fn draw_classic_spans(
-    spans: &[(i16, i16, i16)],
-    color: Color,
-    vp: &Viewport,
-    buffer: &mut RenderBuffer,
-) {
-    let sx = vp.width / 640.0;
-    let sy = vp.height / 350.0;
-    for &(x1, x2, y) in spans {
-        let left = (320.0 + f32::from(x1)) * sx;
-        let right = (321.0 + f32::from(x2)) * sx;
-        let top = (175.0 + f32::from(y)) * sy;
-        let bottom = top + sy;
-        buffer.add_polygon(
-            vec![
-                Point2D::new(left, top),
-                Point2D::new(right, top),
-                Point2D::new(right, bottom),
-                Point2D::new(left, bottom),
-            ],
-            color,
-        );
-    }
-}
-
-/// DOS 139e/1496 circle and ring scanlines, clipped to the normal viewport.
-#[doc(hidden)]
-pub fn classic_projectile_spans(
-    kind: i16,
-    x: i16,
-    y: i16,
-    outer: i16,
-    inner: i16,
-) -> Vec<(i16, i16, i16)> {
-    let mut spans = Vec::new();
-    if outer > 128 || y.wrapping_sub(outer) > 174 || y.wrapping_add(outer) < -175 {
-        return spans;
-    }
-    if kind == 0 && outer <= 1 {
-        if netwars_spatial::distant_marker_visible(x, y) {
-            spans.extend([(x, x, y - 1), (x - 1, x + 1, y), (x, x, y + 1)]);
-        }
-        return spans;
-    }
-    let width = |radius: i16, dy: i16| {
-        let value = radius
-            .wrapping_mul(radius)
-            .wrapping_sub(dy.wrapping_mul(dy)) as u16;
-        netwars_spatial::circle_width_lookup(i64::from(value))
-    };
-    let mut add = |a: i16, b: i16, row: i16| {
-        if !(-175..=174).contains(&row) {
-            return;
-        }
-        let (left, right) = if a <= b { (a, b) } else { (b, a) };
-        if left <= 319 && right >= -320 {
-            spans.push((left.max(-320), right.min(319), row));
-        }
-    };
-    for dy in (1..=outer).rev() {
-        let w = width(outer, dy);
-        for row in [y.wrapping_add(dy), y.wrapping_sub(dy)] {
-            if kind == 0 || dy >= inner {
-                add(x.wrapping_sub(w), x.wrapping_add(w), row);
-            } else {
-                let inside = width(inner, dy);
-                add(x.wrapping_sub(w), x.wrapping_sub(inside), row);
-                add(x.wrapping_add(w), x.wrapping_add(inside), row);
-            }
-        }
-    }
-    let w = width(outer, 0);
-    if kind == 0 {
-        add(x.wrapping_sub(w), x.wrapping_add(w), y);
-    } else {
-        let inside = width(inner, 0);
-        add(x.wrapping_sub(w), x.wrapping_sub(inside), y);
-        add(x.wrapping_add(w), x.wrapping_add(inside), y);
-    }
-    spans
-}
-
-#[cfg(test)]
-fn draw_queued_faces(buffer: &mut RenderBuffer, faces: &mut [QueuedFace], vp: &Viewport) {
-    draw_queued_faces_mode(buffer, faces, vp, false);
-}
-
-fn draw_queued_faces_mode(
-    buffer: &mut RenderBuffer,
-    faces: &mut [QueuedFace],
-    vp: &Viewport,
-    wireframe: bool,
-) {
-    sort_queued_faces_mode(faces, wireframe);
-    for face in faces {
-        if let Some(projectile) = &face.projectile {
-            draw_queued_projectile(buffer, projectile, face.color);
-        } else {
-            let points: Vec<_> = face
-                .points
-                .iter()
-                .map(|p| {
-                    (
-                        (p.x * 640.0 / vp.width - 320.0).round() as i16,
-                        (p.y * 350.0 / vp.height - 175.0).round() as i16,
-                    )
-                })
-                .collect();
-            let spans = if points.len() == 2 {
-                crate::line::classic_line_spans(points[0].0, points[0].1, points[1].0, points[1].1)
-            } else {
-                crate::polygon::classic_polygon_spans(&points)
-            };
-            draw_classic_spans(&spans, face.color, vp, buffer);
-        }
-    }
-}
-
-fn sort_queued_faces(faces: &mut [QueuedFace]) {
-    sort_queued_faces_mode(faces, false);
-}
-
-fn sort_queued_faces_mode(faces: &mut [QueuedFace], wireframe: bool) {
-    if wireframe {
-        faces.sort_unstable_by(|a, b| b.order.cmp(&a.order));
-    } else {
-        faces.sort_unstable_by(|a, b| b.depth.cmp(&a.depth).then(a.order.cmp(&b.order)));
-    }
-}
-
-/// Exposes a model queue for the local DOS CPU oracle.
-#[doc(hidden)]
-pub struct ClassicQueueFace {
-    pub depth: i32,
-    pub color: u8,
-    pub kind: i16,
-    pub points: Vec<(i16, i16)>,
-}
-
-fn trace_queue_face(face: &QueuedFace) -> ClassicQueueFace {
-    let color = (0..16)
-        .find(|&index| ega_color(index) == face.color)
-        .unwrap();
-    let points = if let Some(p) = &face.projectile {
-        vec![
-            (
-                (p.center.x - 320.0).round() as i16,
-                (p.center.y - 175.0).round() as i16,
-            ),
-            (p.radius, if p.kind == 1 { p.inner_radius } else { 0 }),
-        ]
-    } else {
-        face.points
-            .iter()
-            .map(|p| ((p.x - 320.0).round() as i16, (p.y - 175.0).round() as i16))
-            .collect()
-    };
-    let kind = face
-        .projectile
-        .as_ref()
-        .map_or(face.points.len() as i16, |p| p.kind);
-    ClassicQueueFace {
-        depth: face.depth,
-        color,
-        kind,
-        points,
-    }
-}
-
-/// Exposes the mission explosion queue for comparison with a local DOS image.
-#[doc(hidden)]
-pub fn trace_explosion_queue(
-    observer: &Flight,
-    position: Vec3,
-    age: i16,
-    directions: &[Axis3],
-) -> Vec<ClassicQueueFace> {
-    let mut faces = Vec::new();
-    queue_explosion(
-        observer,
-        position,
-        age,
-        directions,
-        &Viewport::new(640.0, 350.0),
-        &mut faces,
-        0,
-    );
-    sort_queued_faces(&mut faces);
-    faces
-        .into_iter()
-        .map(|face| {
-            let projectile = face.projectile.unwrap();
-            ClassicQueueFace {
-                depth: face.depth,
-                color: (0..16)
-                    .find(|&index| ega_color(index) == face.color)
-                    .unwrap(),
-                kind: projectile.kind,
-                points: vec![
-                    (
-                        (projectile.center.x - 320.0).round() as i16,
-                        (projectile.center.y - 175.0).round() as i16,
-                    ),
-                    (projectile.radius, 0),
-                ],
-            }
-        })
-        .collect()
-}
-
-#[doc(hidden)]
-pub fn trace_classic_model_queue(
-    observer: &Flight,
-    models: &[(Vec3, Basis, &ClassicModel, i16)],
-) -> Vec<ClassicQueueFace> {
-    trace_classic_model_queue_mode(observer, models, false)
-}
-
-#[doc(hidden)]
-pub fn trace_classic_model_queue_mode(
-    observer: &Flight,
-    models: &[(Vec3, Basis, &ClassicModel, i16)],
-    wireframe: bool,
-) -> Vec<ClassicQueueFace> {
-    let mut buffer = RenderBuffer::new();
-    let mut faces = Vec::new();
-    let viewport = Viewport::new(640.0, 350.0);
-    for &(position, basis, model, exponent) in models {
-        queue_classic_model_mode(
-            observer,
-            &viewport,
-            (&mut buffer, &mut faces, 0),
-            (position, basis),
-            model,
-            exponent,
-            wireframe,
-        );
-    }
-    sort_queued_faces_mode(&mut faces, wireframe);
-    faces
-        .into_iter()
-        .map(|face| {
-            let color = (0..16)
-                .find(|&index| ega_color(index) == face.color)
-                .unwrap();
-            let points: Vec<_> = face
-                .points
-                .into_iter()
-                .map(|p| ((p.x - 320.0).round() as i16, (p.y - 175.0).round() as i16))
-                .collect();
-            ClassicQueueFace {
-                depth: face.depth,
-                color,
-                kind: points.len() as i16,
-                points,
-            }
-        })
-        .collect()
-}
-
-fn draw_classic_model(
-    camera: &Camera,
-    vp: &Viewport,
-    buffer: &mut RenderBuffer,
-    center: Point3D,
-    basis: Basis,
-    model: &ClassicModel,
-    scale: f32,
-) {
-    for face in &model.faces {
-        let edge_count = if face.vertices.len() == 2 {
-            1
-        } else {
-            face.vertices.len()
-        };
-        for i in 0..edge_count {
-            let a = model.vertices[face.vertices[i]];
-            let b = model.vertices[face.vertices[(i + 1) % face.vertices.len()]];
-            line(
-                camera,
-                vp,
-                buffer,
-                translate(center, classic_vertex(a, basis, scale)),
-                translate(center, classic_vertex(b, basis, scale)),
-                ega_color(face.color),
-            );
-        }
-    }
-}
-
-fn draw_preview_enemy(
-    camera: &Camera,
-    vp: &Viewport,
-    buffer: &mut RenderBuffer,
-    center: Point3D,
-    basis: Basis,
-    mesh: &WireframeMesh,
-    (locked, kind): (bool, i16),
-) {
-    for &(a, b) in &mesh.edges {
-        let p = translate(center, transform(mesh.vertices[a], basis));
-        let q = translate(center, transform(mesh.vertices[b], basis));
-        let color = if locked {
-            Color::YELLOW
-        } else if kind == 4 {
-            Color::rgb(1.0, 0.55, 0.05)
-        } else if kind == 1 {
-            Color::rgb(0.9, 0.3, 0.25)
-        } else if kind == 3 {
-            Color::rgb(1.0, 0.35, 0.85)
-        } else {
-            Color::RED
-        };
-        line(camera, vp, buffer, p, q, color);
-    }
-}
-
-fn burst(camera: &Camera, vp: &Viewport, buffer: &mut RenderBuffer, center: Point3D, size: f32) {
-    for i in 0..12 {
-        let angle = i as f32 * std::f32::consts::TAU / 12.0;
-        let tip = Point3D::new(
-            center.x + size * angle.cos(),
-            center.y + size * angle.sin(),
-            center.z + size * (angle * 2.0).sin(),
-        );
-        line(camera, vp, buffer, center, tip, Color::YELLOW);
-    }
-}
-
-fn practice_targets() -> [Target; 8] {
-    [
-        (0, 0, 4500),
-        (800, 700, 6500),
-        (-1500, -600, 5500),
-        (2300, 1400, 7000),
-        (-2800, 2100, 9000),
-        (3500, -1800, 8000),
-        (0, 3200, 6000),
-        (-4000, -2600, 11000),
-    ]
-    .map(|(x, y, z)| Target {
-        pos: Vec3 {
-            x: x * 65536,
-            y: y * 65536,
-            z: z * 65536,
-        },
-        active: 1,
-        phase: 0,
-        hp: 32,
-    })
-}
-
-pub fn units(raw: i64) -> f64 {
-    raw as f64 / 65536.0
-}
-
-// Player-relative subtraction occurs before conversion, preserving local precision.
-pub fn relative_point(pos: Vec3, origin: Vec3) -> Point3D {
-    Point3D::new(
-        units(pos.z.wrapping_sub(origin.z)) as f32,
-        -units(pos.x.wrapping_sub(origin.x)) as f32,
-        units(pos.y.wrapping_sub(origin.y)) as f32,
-    )
-}
-fn direction(a: Axis3) -> Point3D {
-    Point3D::new(
-        f32::from(a.z) / 16384.0,
-        -f32::from(a.x) / 16384.0,
-        f32::from(a.y) / 16384.0,
-    )
-}
-fn transform(v: Point3D, basis: Basis) -> Point3D {
-    let f = direction(basis.forward);
-    let r = direction(basis.right);
-    let u = direction(basis.up);
-    Point3D::new(
-        v.x * f.x - v.y * r.x + v.z * u.x,
-        v.x * f.y - v.y * r.y + v.z * u.y,
-        v.x * f.z - v.y * r.z + v.z * u.z,
-    )
-}
-fn line(
-    camera: &Camera,
-    vp: &Viewport,
-    buf: &mut RenderBuffer,
-    a: Point3D,
-    b: Point3D,
-    color: Color,
-) {
-    if let Some((p, q)) = camera.project_line(a, b, vp) {
-        buf.add_line(p, q, color, 1.0);
-    }
-}
-
-/// Ship-local contact coordinates: right, up (height), forward.
-pub fn radar_contact(origin: Vec3, basis: Basis, pos: Vec3) -> Point3D {
-    let delta = [
-        units(pos.x.wrapping_sub(origin.x)),
-        units(pos.y.wrapping_sub(origin.y)),
-        units(pos.z.wrapping_sub(origin.z)),
-    ];
-    let dot = |a: Axis3| {
-        ((delta[0] * f64::from(a.x) + delta[1] * f64::from(a.y) + delta[2] * f64::from(a.z))
-            / 16384.0) as f32
-    };
-    Point3D::new(dot(basis.right), dot(basis.up), dot(basis.forward))
-}
-
-pub fn landmarks(origin: Vec3) -> impl Iterator<Item = Vec3> {
-    // A fixed world lattice, culled around the observer. Moving between cells
-    // reveals more landmarks; it does not move or wrap the ship or world.
-    const SPACING: i64 = 3000 * 65536;
-    let cells = [
-        origin.x.div_euclid(SPACING),
-        origin.y.div_euclid(SPACING),
-        origin.z.div_euclid(SPACING),
-    ];
-    (-2i64..=2).flat_map(move |x| {
-        (-2i64..=2).flat_map(move |y| {
-            (-2i64..=2).map(move |z| Vec3 {
-                x: (cells[0] + x)
-                    .wrapping_mul(SPACING)
-                    .wrapping_add(SPACING / 2),
-                y: (cells[1] + y)
-                    .wrapping_mul(SPACING)
-                    .wrapping_add(SPACING / 2),
-                z: (cells[2] + z)
-                    .wrapping_mul(SPACING)
-                    .wrapping_add(SPACING / 2),
-            })
-        })
-    })
-}
+mod geometry;
+mod geometry_hud;
+mod geometry_models;
+mod geometry_primitives;
+mod geometry_text;
+use geometry::*;
+pub use geometry::{landmarks, radar_contact, relative_point, units};
+use geometry_hud::*;
+pub use geometry_hud::{
+    mission_instrument_glyph_lines, mission_instrument_lines, mission_reticle_lines,
+};
+use geometry_models::*;
+pub use geometry_models::{
+    trace_classic_model_queue, trace_classic_model_queue_mode, trace_explosion_queue,
+    ClassicQueueFace,
+};
+use geometry_primitives::*;
+pub use geometry_primitives::{
+    classic_projectile_spans, classic_star_pixels, distant_marker_pixels, draw_classic_marker,
+    draw_classic_spans, draw_classic_star, draw_distant_marker,
+};
+use geometry_text::*;
+pub use geometry_text::{
+    classic_vector_glyph_lines, classic_vector_text_lines, interstage_texts, mission_status_texts,
+    postgame_text_calls, stage_intro_texts, ClassicTextCall,
+};
 
 #[cfg(test)]
 mod classic_render_tests {
@@ -3991,7 +1448,7 @@ mod classic_render_tests {
         let viewport = Viewport::new(640.0, 350.0);
         let mut normal = RenderBuffer::new();
         scene.render_completed_mission_frame(&viewport, &mut normal);
-        scene.damage_flash = 6;
+        scene.presentation.damage_flash = 6;
         let mut hit = RenderBuffer::new();
         scene.render_completed_mission_frame(&viewport, &mut hit);
         assert_eq!(hit.commands, normal.commands);
@@ -4013,7 +1470,7 @@ mod classic_render_tests {
         scene.tick(Input::default());
         assert_eq!(scene.state, expected.output.state);
         scene.restart();
-        assert_eq!(scene.mouse_aim, Some((639, 0)));
+        assert_eq!(scene.presentation.mouse_aim, Some((639, 0)));
         scene.shields = 0;
         let expected = step_mouse_dead_pilot(
             &scene.state,
@@ -4025,7 +1482,7 @@ mod classic_render_tests {
         scene.tick(Input::default());
         assert_eq!(scene.state, expected.state);
         scene.set_mouse_aim(None);
-        assert_eq!(scene.mouse_aim, None);
+        assert_eq!(scene.presentation.mouse_aim, None);
     }
 
     #[test]
@@ -4120,17 +1577,19 @@ mod classic_render_tests {
                 &Viewport::new(640.0, 350.0),
                 &mut buffer,
                 None,
-                w[0],
-                w[1] as i16,
-                (
-                    Axis3 {
+                MissionInstrumentState {
+                    throttle: w[0],
+                    shields: w[1] as i16,
+                    velocity: Axis3 {
                         x: w[2] as i16,
                         y: w[3] as i16,
                         z: w[4] as i16,
                     },
-                    false,
-                ),
-                (w[5] as i16, w[6] as i16),
+                    gun: w[5] as i16,
+                    boost: w[6] as i16,
+                    wireframe: false,
+                    smooth: false,
+                },
             );
             let mut actual = BTreeMap::new();
             for command in buffer.commands {
@@ -4197,11 +1656,14 @@ mod classic_render_tests {
     #[test]
     fn stage_intro_draws_four_enemy_records_and_advances_both_bases() {
         let mut scene = FlightScene::mission();
-        scene.classic_models = None;
+        scene.render.classic_models = None;
         let before = scene.state;
         scene.stage_intro_frame();
         assert_eq!(scene.state, step_stage_intro(&before));
-        assert_eq!(scene.intro_basis, step_interstage_model(Basis::default()));
+        assert_eq!(
+            scene.presentation.intro_basis,
+            step_interstage_model(Basis::default())
+        );
         assert_eq!(scene.ticks, 0);
         let queues = scene.trace_stage_intro_queues();
         assert_eq!(queues.len(), 4);
@@ -4228,7 +1690,7 @@ mod classic_render_tests {
     #[test]
     fn interstage_renders_one_rotating_model_per_surviving_object() {
         let mut scene = FlightScene::mission();
-        scene.classic_models = None;
+        scene.render.classic_models = None;
         scene.linked_remaining = 3;
         scene.mission.as_mut().unwrap().remaining = 1;
         scene.enemies[0] = Enemy {
@@ -4241,7 +1703,7 @@ mod classic_render_tests {
         assert_eq!(scene.battle_status(), BattleStatus::Victory);
         let player = scene.state;
         scene.interstage_frame();
-        assert_ne!(scene.interstage_basis, Basis::default());
+        assert_ne!(scene.presentation.interstage_basis, Basis::default());
         assert_eq!(scene.state, player);
         let queues = scene.trace_interstage_queues();
         assert_eq!(queues.len(), 3);
@@ -4290,7 +1752,7 @@ mod classic_render_tests {
         scene.tick(Input::default());
         assert!(scene.game_over);
         assert_eq!(scene.shields, 32);
-        assert_eq!(scene.display_shields, 0);
+        assert_eq!(scene.presentation.display_shields, 0);
         assert_eq!(scene.trace_mission_death_texts().len(), 2);
         assert_eq!(scene.trace_mission_status().len(), 1);
 
@@ -4415,11 +1877,11 @@ mod classic_render_tests {
         scene.tick(Input::default());
         assert_eq!(scene.battle_status(), BattleStatus::Victory);
         assert_eq!(scene.state.pos, Vec3::default());
-        assert_eq!(scene.display_state.pos, last_position);
-        assert!(scene.score > scene.display_score);
+        assert_eq!(scene.presentation.display_state.pos, last_position);
+        assert!(scene.score > scene.presentation.display_score);
         let mut buffer = RenderBuffer::new();
         scene.render_completed_mission_frame(&Viewport::new(640.0, 350.0), &mut buffer);
-        assert!(buffer.commands.iter().any(|cmd| matches!(cmd, crate::draw::DrawCommand::Text { text, .. } if text == &format!("SCORE: {:6}", scene.display_score))));
+        assert!(buffer.commands.iter().any(|cmd| matches!(cmd, crate::draw::DrawCommand::Text { text, .. } if text == &format!("SCORE: {:6}", scene.presentation.display_score))));
         assert!(buffer.commands.iter().any(|cmd| matches!(cmd, crate::draw::DrawCommand::Text { text, pos, style: crate::draw::TextStyle::ClassicBitmap { .. }, .. } if text.starts_with("SCORE:") && *pos == Point2D::new(480.0, 15.0))));
         assert!(buffer.commands.iter().any(|cmd| matches!(cmd, crate::draw::DrawCommand::Text { text, .. } if text == "MISSILES: 3")));
         assert!(!buffer.commands.iter().any(|cmd| matches!(cmd, crate::draw::DrawCommand::Text { text, .. } if text.starts_with("NETWARS / MISSION"))));
@@ -4432,11 +1894,11 @@ mod classic_render_tests {
         scene.linked_objects[0].visual_scale = 63;
         scene.tick(Input::default());
         assert_eq!(scene.linked_objects[0].active, 0);
-        assert_eq!(scene.linked_display[0].active, 1);
-        assert_eq!(scene.linked_display[0].phase, -1);
-        assert_eq!(scene.linked_display[0].visual_scale, 64);
+        assert_eq!(scene.presentation.linked_display[0].active, 1);
+        assert_eq!(scene.presentation.linked_display[0].phase, -1);
+        assert_eq!(scene.presentation.linked_display[0].visual_scale, 64);
         scene.tick(Input::default());
-        assert_eq!(scene.linked_display[0].active, 0);
+        assert_eq!(scene.presentation.linked_display[0].active, 0);
     }
 
     #[test]
@@ -4463,12 +1925,12 @@ mod classic_render_tests {
         };
         scene.tick(Input::default());
         assert_eq!(scene.enemies[0].phase, -1);
-        assert_eq!(scene.enemy_display[0].phase, 0);
-        assert_eq!(scene.missile_display[0].phase, -1);
-        assert_eq!(scene.missile_display[0].visual_scale, 2);
+        assert_eq!(scene.presentation.enemy_display[0].phase, 0);
+        assert_eq!(scene.presentation.missile_display[0].phase, -1);
+        assert_eq!(scene.presentation.missile_display[0].visual_scale, 2);
         scene.tick(Input::default());
-        assert_eq!(scene.enemy_display[0].phase, -1);
-        assert_eq!(scene.enemy_display[0].visual_scale, 2);
+        assert_eq!(scene.presentation.enemy_display[0].phase, -1);
+        assert_eq!(scene.presentation.enemy_display[0].visual_scale, 2);
     }
 
     #[test]
@@ -4491,22 +1953,22 @@ mod classic_render_tests {
         scene.tick_with_controls(PilotInput::default());
         assert_eq!(scene.bullets[0].remaining, 0);
         assert_eq!(scene.hostile_shots[0].ttl, 0);
-        assert_eq!(scene.player_shot_display[0].unwrap().1, 0);
-        assert_eq!(scene.hostile_shot_display[0].unwrap().1, 0);
+        assert_eq!(scene.presentation.player_shot_display[0].unwrap().1, 0);
+        assert_eq!(scene.presentation.hostile_shot_display[0].unwrap().1, 0);
         scene.tick_with_controls(PilotInput::default());
-        assert!(scene.player_shot_display[0].is_none());
-        assert!(scene.hostile_shot_display[0].is_none());
+        assert!(scene.presentation.player_shot_display[0].is_none());
+        assert!(scene.presentation.hostile_shot_display[0].is_none());
         scene.bullets[0] = Bullet {
             shot,
             remaining: 0,
             impact_remaining: 8,
         };
         scene.tick_with_controls(PilotInput::default());
-        assert_eq!(scene.player_shot_display[0].unwrap().1, -7);
+        assert_eq!(scene.presentation.player_shot_display[0].unwrap().1, -7);
         for _ in 0..7 {
             scene.tick_with_controls(PilotInput::default());
         }
-        assert!(scene.player_shot_display[0].is_none());
+        assert!(scene.presentation.player_shot_display[0].is_none());
     }
 
     #[test]
@@ -4742,7 +2204,7 @@ mod classic_render_tests {
                 .map(|(i, depth)| QueuedFace {
                     depth: depth.parse().unwrap(),
                     order: i as u64,
-                    points: vec![Point2D::new(i as f32, 0.0), Point2D::new(i as f32, 1.0)],
+                    points: vec![Point2D::new(i as f32, 0.0), Point2D::new(i as f32, 1.0)].into(),
                     color: Color::WHITE,
                     projectile: None,
                 })
@@ -4777,7 +2239,8 @@ mod classic_render_tests {
                 Point2D::new(640.0, 350.0),
                 Point2D::new(648.0, 350.0),
                 Point2D::new(640.0, 358.0),
-            ],
+            ]
+            .into(),
             color: Color::WHITE,
             projectile: None,
         }];

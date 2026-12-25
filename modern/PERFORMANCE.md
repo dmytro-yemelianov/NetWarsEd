@@ -101,7 +101,7 @@ sample. These independent runs are not a controlled speedup measurement; use
 The review also removed the unused `futures` umbrella dependency in favor of
 its executor, retained speaker-event allocation, cached the model handle, fixed
 the elapsed-time clamp, and made occluded windows wait instead of polling.
-The full legacy reference is retained as a verification source; its presence
+The full classic client is retained as a verification source; its presence
 does not imply that every exported legacy module is used by the modern binary.
 
 `cargo audit` reported no vulnerability advisory for the lockfile, but did

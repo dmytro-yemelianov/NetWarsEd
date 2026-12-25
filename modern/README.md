@@ -1,8 +1,8 @@
 # NetWars Modern
 
 An independent desktop version of the reconstructed single-player game. Its
-simulation and screen rules are copied from the frozen classic snapshot into
-`reference/`; it does not depend on the live classic source tree. The new shell
+simulation and screen rules come from the shared `../crates/netwars-client` and
+`../crates/netwars-spatial`, which the classic client also uses. The new shell
 uses winit for desktop input, wgpu for batched GPU presentation, and cpal for
 real-time sound. The simulation still runs the recovered Lean-generated Rust
 rules and the scene retains the classic 3D projection and presentation; this
@@ -28,12 +28,12 @@ cargo run --release --manifest-path modern/Cargo.toml -- --classic-visual
 Host defaults such as the window size, MSAA sample count and catch-up limit
 are named in `src/properties.rs` and are compile-time values. The logical
 viewport and pixel aspect describe the recovered projection and must stay in
-sync with the reference renderer. Simulation constants generated from Lean
+sync with the classic renderer. Simulation constants generated from Lean
 remain in their Lean source rather than being changed in generated Rust.
 
-The executable enables only the `spatial-only` feature of the copied
+The executable enables only the `spatial-only` feature of
 `netwars-client`. The old planar `netwars-ir`, recording layer and
-`netwars-kernel` remain available to reference tests but are not runtime
+`netwars-kernel` remain available to the classic client and its tests but are not runtime
 dependencies of `netwars-modern`.
 
 An experimental fixed-target preview uses real 60 Hz simulation updates:
