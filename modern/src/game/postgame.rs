@@ -95,6 +95,11 @@ impl Game {
             if !self.touch {
                 self.scene
                     .render_classic_menu(&self.menu, viewport, &mut self.buffer);
+                // Continue its nine-row bar to the edges of a wide view.
+                let red = Color::rgb(170.0 / 255.0, 0.0, 0.0);
+                for x in [-self.spread, crate::properties::LOGICAL_WIDTH] {
+                    crate::hud60::add_rect(&mut self.buffer, x, 0.0, self.spread, 9.0, red);
+                }
             }
             if self.help {
                 self.buffer.add_text(

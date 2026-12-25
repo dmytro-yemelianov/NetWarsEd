@@ -14,7 +14,7 @@ impl Game {
         let before = self.scene.battle_status();
         let flow = self.handle_active_input(input, click, before, animation_steps);
         self.update_banner(dt);
-        let mut frame = input.frame(window);
+        let mut frame = input.frame(window, self.wide);
         if let Some(pointer) = input.touch.pointer(self.steering) {
             frame.cursor = pointer;
         }
@@ -374,6 +374,7 @@ impl Game {
                             4 => crate::ship_models::ShipKind::Carrier,
                             _ => crate::ship_models::ShipKind::Fighter,
                         };
+                        let first = self.buffer.commands.len();
                         crate::ship_models::render_target_scanner(
                             &mut self.buffer,
                             name,
@@ -383,6 +384,7 @@ impl Game {
                             kind,
                             target.active as u32 * 0x1337,
                         );
+                        self.buffer.spread_from(first, 0.0, self.spread);
                     }
                 }
             }

@@ -1,5 +1,6 @@
 //! Classic model projection, face queues, sorting, and tracing.
 use super::*;
+use netwars_spatial::ModelView;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) struct SmallPoints {
@@ -105,6 +106,35 @@ pub(super) struct QueuedProjectile {
     pub(super) smooth_radius: Option<f32>,
 }
 
+/// `model_view` without the DOS limits at the sides, which are close to the edges of
+/// a wide view, so that a large object there does not disappear at once.
+fn wide_model_view(observer: &Flight, pos: Vec3, basis: Basis, exponent: i16) -> ModelView {
+    let mut view = netwars_spatial::model_view(observer, pos, basis, exponent);
+    let [x, y, z] = [view.center.x, view.center.y, view.center.z].map(i32::from);
+    if view.mode != 0 || z <= 512 || x.abs() > 3 * z || y.abs() > 2 * z {
+        return view;
+    }
+    let dot = |a: Axis3, b: Axis3| {
+        ((i32::from(a.x) * i32::from(b.x)
+            + i32::from(a.y) * i32::from(b.y)
+            + i32::from(a.z) * i32::from(b.z))
+            >> 14) as i16
+    };
+    view.rows = [
+        observer.basis.right,
+        observer.basis.up,
+        observer.basis.forward,
+    ]
+    .map(|axis| Axis3 {
+        x: dot(axis, basis.right),
+        y: dot(axis, basis.up),
+        z: dot(axis, basis.forward),
+    });
+    view.mode = if view.scale < 0 { 1 } else { 2 };
+    view.center_screen = ((x * 512 / z) as i16, (y * 384 / z) as i16);
+    view
+}
+
 /// Project local vertices and order visible faces using generated DOS rules.
 #[cfg(test)]
 pub(super) fn queue_classic_model(
@@ -135,7 +165,11 @@ pub(super) fn queue_classic_model_mode(
     exponent: i16,
     (wireframe, smooth): (bool, bool),
 ) {
-    let view = netwars_spatial::model_view(observer, pos, basis, exponent);
+    let view = if smooth {
+        wide_model_view(observer, pos, basis, exponent)
+    } else {
+        netwars_spatial::model_view(observer, pos, basis, exponent)
+    };
     if view.mode == 0 {
         return;
     }
@@ -146,7 +180,14 @@ pub(super) fn queue_classic_model_mode(
         )
     };
     if view.mode == 1 {
-        draw_distant_marker(view.center_screen.0, view.center_screen.1, vp, buffer);
+        let (x, y) = view.center_screen;
+        if smooth {
+            for (x, y) in [(x, y - 1), (x - 1, y), (x, y), (x + 1, y), (x, y + 1)] {
+                draw_classic_pixel(x, y, Color::WHITE, vp, buffer);
+            }
+        } else {
+            draw_distant_marker(x, y, vp, buffer);
+        }
         return;
     }
     let mut projected = [None; MAX_VERTICES];
@@ -572,5 +613,82 @@ pub(super) fn draw_preview_enemy(
             Color::RED
         };
         line(camera, vp, buffer, p, q, color);
+    }
+}
+
+#[cfg(test)]
+mod wide_tests {
+    use super::*;
+
+    const AXES: Basis = Basis {
+        right: Axis3 {
+            x: 16_384,
+            y: 0,
+            z: 0,
+        },
+        up: Axis3 {
+            x: 0,
+            y: 16_384,
+            z: 0,
+        },
+        forward: Axis3 {
+            x: 0,
+            y: 0,
+            z: 16_384,
+        },
+    };
+
+    fn observer() -> Flight {
+        let mut flight = FlightScene::mission().state;
+        (flight.pos, flight.basis) = (Vec3 { x: 0, y: 0, z: 0 }, AXES);
+        flight
+    }
+
+    fn at(x: i64, y: i64, z: i64) -> Vec3 {
+        Vec3 {
+            x: x << 16,
+            y: y << 16,
+            z: z << 16,
+        }
+    }
+
+    /// The hand-written view must agree with the DOS one wherever both show an object.
+    #[test]
+    fn the_wide_view_continues_the_original_one() {
+        let observer = observer();
+        let (mut both, mut wide_only) = (0, 0);
+        for z in [600, 2_000, 9_000] {
+            for step in -28..=28 {
+                let pos = at(z * step / 10, z * step / 60, z);
+                let original = netwars_spatial::model_view(&observer, pos, AXES, 0);
+                let wide = wide_model_view(&observer, pos, AXES, 0);
+                assert_ne!(wide.mode, 0, "{step} {z}");
+                let expected = 512 * step as i32 / 10;
+                assert!((i32::from(wide.center_screen.0) - expected).abs() <= 2);
+                if original.mode == 0 {
+                    wide_only += 1;
+                    let ahead = netwars_spatial::model_view(&observer, at(0, 0, z), AXES, 0);
+                    // Like in DOS, the largest coordinate decides what is distant.
+                    assert_eq!(wide.mode, if wide.scale < 0 { 1 } else { 2 });
+                    assert_eq!(wide.rows, ahead.rows);
+                } else {
+                    both += 1;
+                    assert_eq!(wide.center_screen, original.center_screen);
+                }
+            }
+        }
+        assert!(both > 30 && wide_only > 30, "{both} {wide_only}");
+        let behind = wide_model_view(&observer, at(0, 0, -2_000), AXES, 0);
+        assert_eq!(behind.mode, 0);
+    }
+
+    #[test]
+    fn shots_stay_visible_past_the_original_edge() {
+        let (observer, vp) = (observer(), Viewport::new(640.0, 350.0));
+        for x in [900, 1_100, 1_900] {
+            let mut faces = Vec::new();
+            queue_projectile_smooth(&observer, at(x, 0, 1_000), 20, &vp, &mut faces, 0);
+            assert_eq!(faces.len(), 1, "{x}");
+        }
     }
 }

@@ -73,9 +73,11 @@ The scene construction and projection are still from the classic core.
 [Initial CPU measurements](PERFORMANCE.md) include their scope and limitations.
 
 The logical 640×350 view uses 3:4 pixel proportions, following the original
-renderer’s circle geometry, and is letterboxed when the window has a different
-aspect ratio; the mouse is mapped into the same view and clicks in the bars are
-ignored. The default mission runs its simulation at 60 Hz and interpolates
+renderer’s circle geometry. The world continues beyond it on every side, so the picture
+fills the window at any usual shape, and the instruments move to the edges. The size of
+objects depends only on the view, not on the extra width. Menus stay in the middle and
+ignore clicks beside them. `--legacy18` and `--classic-visual` keep the original 4:3
+picture with bars. The default mission runs its simulation at 60 Hz and interpolates
 presentation between updates. Original action periods are converted into real
 time. Continuous trajectories and collision opportunities can differ from DOS;
 see [migration status](TICK60.md) for verification and limitations. The older

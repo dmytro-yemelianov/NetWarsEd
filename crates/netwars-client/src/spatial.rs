@@ -479,6 +479,11 @@ impl FlightScene {
     }
 
     /// Draw model faces as GPU geometry rather than DOS pixel spans.
+    /// Move the mission instruments apart for a view wider than the DOS screen.
+    pub fn set_instrument_spread(&mut self, logical_pixels: f32) {
+        self.render.instrument_spread = logical_pixels;
+    }
+
     pub fn set_smooth_geometry(&mut self, enabled: bool) {
         self.render.smooth_geometry = enabled;
     }

@@ -4,6 +4,8 @@ mod body_motion60;
 pub mod clock60;
 pub mod combat60;
 pub mod control60;
+pub mod control_editor;
+pub mod controls;
 pub mod enemy60;
 mod explosion_age;
 pub mod flight60;

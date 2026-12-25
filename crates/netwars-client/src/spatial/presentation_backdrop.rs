@@ -22,13 +22,12 @@ impl FlightScene {
                 STAR_DIRECTIONS.len()
             };
             for (i, star) in STAR_DIRECTIONS.iter().copied().take(star_count).enumerate() {
-                if let Some((x, y)) = project_star(view_state.basis, star) {
-                    if self.render.smooth_geometry {
-                        let offset = smooth_star_offset(view_state.basis, star);
-                        draw_smooth_star((x, y), offset, i as i16, vp, buffer);
-                    } else {
-                        draw_classic_star(x, y, i as i16, vp, buffer);
+                if self.render.smooth_geometry {
+                    if let Some(offset) = smooth_star_offset(view_state.basis, star) {
+                        draw_smooth_star(offset, i as i16, vp, buffer);
                     }
+                } else if let Some((x, y)) = project_star(view_state.basis, star) {
+                    draw_classic_star(x, y, i as i16, vp, buffer);
                 }
             }
         } else {

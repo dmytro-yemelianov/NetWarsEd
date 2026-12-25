@@ -1,8 +1,5 @@
 //! Batch the classic scene command stream into one reusable GPU vertex array.
-use crate::{
-    properties::{LOGICAL_HEIGHT, LOGICAL_WIDTH},
-    view::ViewRect,
-};
+use crate::properties::{LOGICAL_HEIGHT, LOGICAL_WIDTH};
 use bytemuck::{Pod, Zeroable};
 use font8x8::{UnicodeFonts, BASIC_FONTS};
 use netwars_client::{
@@ -64,8 +61,6 @@ const CIRCLE_SEGMENTS: usize = 32;
 #[derive(Default)]
 pub struct Batch {
     pub vertices: Vec<Vertex>,
-    /// Vertices that belong to the game view; the rest cover the whole window.
-    pub scene: usize,
 }
 
 impl Batch {
@@ -93,22 +88,11 @@ impl Batch {
         self.vertices.clear();
         self.vertices.reserve(estimate);
         self.append(commands, models);
-        self.scene = self.vertices.len();
     }
 
-    /// Add commands that may reach into the bars around the game view. They use the
-    /// same logical positions, and their vertices are relative to the whole window.
-    pub fn build_overlay(&mut self, commands: &RenderBuffer, window: (f32, f32)) {
-        let first = self.vertices.len();
+    /// Add commands drawn on top, in the same logical positions.
+    pub fn build_overlay(&mut self, commands: &RenderBuffer) {
         self.append(commands, None);
-        let view = ViewRect::fit(window.0, window.1);
-        for vertex in &mut self.vertices[first..] {
-            let [x, y] = vertex.position;
-            vertex.position = [
-                (view.x + (x + 1.0) * 0.5 * view.width) / window.0 * 2.0 - 1.0,
-                1.0 - (view.y + (1.0 - y) * 0.5 * view.height) / window.1 * 2.0,
-            ];
-        }
     }
 
     fn append(&mut self, commands: &RenderBuffer, models: Option<&ClassicModels>) {
@@ -312,35 +296,6 @@ mod tests {
         }
         assert_eq!(actual, expected);
         assert!(batch.vertices.len() / 6 < expected.len());
-    }
-
-    #[test]
-    fn overlay_reaches_the_bars_and_lines_up_with_the_view() {
-        let window = (874.0, 402.0);
-        let view = ViewRect::fit(window.0, window.1);
-        let mut commands = RenderBuffer::new();
-        let edge = -view.x * LOGICAL_WIDTH / view.width;
-        commands.add_polygon(
-            vec![
-                Point2D::new(edge, 0.0),
-                Point2D::new(320.0, 175.0),
-                Point2D::new(0.0, LOGICAL_HEIGHT),
-            ],
-            Color::RED,
-        );
-        let mut batch = Batch::default();
-        batch.build(&RenderBuffer::new(), None);
-        batch.build_overlay(&commands, window);
-        assert_eq!(batch.scene, 0);
-        let left = view.x / window.0 * 2.0 - 1.0;
-        for (vertex, want) in batch
-            .vertices
-            .iter()
-            .zip([[-1.0, 1.0], [0.0, 0.0], [left, -1.0]])
-        {
-            assert!((vertex.position[0] - want[0]).abs() < 1e-4);
-            assert!((vertex.position[1] - want[1]).abs() < 1e-4);
-        }
     }
 
     #[test]

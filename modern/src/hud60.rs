@@ -454,6 +454,11 @@ pub(crate) mod tests {
 
     /// Every text must stay on screen and clear of every other text.
     pub(crate) fn assert_text_is_clear(buffer: &RenderBuffer, screen: &str) {
+        assert_wide_text_is_clear(buffer, 0.0, screen);
+    }
+
+    /// The same for a view with this many more logical pixels on both sides.
+    pub(crate) fn assert_wide_text_is_clear(buffer: &RenderBuffer, margin: f32, screen: &str) {
         use netwars_client::draw::{DrawCommand, TextStyle};
         let boxes: Vec<_> = buffer
             .commands
@@ -481,7 +486,10 @@ pub(crate) mod tests {
         assert!(!boxes.is_empty(), "{screen}: no text");
         for (i, &(text, x, y, w, h)) in boxes.iter().enumerate() {
             assert!(
-                x >= 0.0 && y >= 0.0 && x + w <= LOGICAL_WIDTH && y + h <= LOGICAL_HEIGHT,
+                x >= -margin
+                    && y >= 0.0
+                    && x + w <= LOGICAL_WIDTH + margin
+                    && y + h <= LOGICAL_HEIGHT,
                 "{screen}: {text:?} leaves the screen"
             );
             for &(other, ox, oy, ow, oh) in &boxes[i + 1..] {

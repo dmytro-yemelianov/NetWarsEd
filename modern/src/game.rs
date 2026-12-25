@@ -58,6 +58,10 @@ pub struct Game {
     session: Session,
     animation: Animation,
     touch: bool,
+    /// Whether the picture fills the window instead of keeping the DOS shape.
+    wide: bool,
+    /// How far the instruments move outwards in a wide view.
+    spread: f32,
     missile: MissileState,
 }
 
@@ -80,11 +84,13 @@ impl Game {
         let mut game = Self::new_legacy18(persist_scores);
         game.session = Session::Mission(Box::default());
         game.scene.set_smooth_geometry(true);
+        game.wide = true;
         game
     }
 
     pub fn set_smooth_geometry(&mut self, enabled: bool) {
         self.scene.set_smooth_geometry(enabled);
+        self.wide = enabled;
     }
 
     /// Independent compatibility path used for DOS verification.
@@ -141,6 +147,8 @@ impl Game {
             session: Session::Legacy,
             animation: Animation::default(),
             touch: false,
+            wide: false,
+            spread: 0.0,
             missile: MissileState::default(),
         }
     }
@@ -156,6 +164,7 @@ impl Game {
             ticks: 0,
         }));
         game.postgame = None;
+        game.wide = true;
         game
     }
 
@@ -167,6 +176,10 @@ impl Game {
         self.session
             .mission()
             .and_then(|session| session.world.as_ref())
+    }
+
+    pub fn is_wide(&self) -> bool {
+        self.wide
     }
 
     pub fn needs_text(&self) -> bool {
@@ -257,20 +270,27 @@ impl Game {
             self.start_touch();
         }
         self.touch = input.touch.is_active();
+        // The touch controls take the sides, so there the instruments stay together.
+        self.spread = if self.wide && !self.touch {
+            ViewRect::margins(window.0, window.1).0
+        } else {
+            0.0
+        };
+        self.scene.set_instrument_spread(self.spread);
         self.scene_frame(dt, input, window);
         self.overlay.clear();
         if self.touch {
-            let screen = self.touch_screen();
+            let screen = input.touch.screen(self.touch_screen());
             crate::touch::reword_hints(&mut self.buffer);
             crate::touch::render(&mut self.overlay, &input.touch, screen, self.missile);
             if screen == TouchScreen::Title {
-                crate::touch::render_menu(&mut self.overlay, &self.menu);
+                crate::touch::render_menu(&mut self.overlay, &input.touch, &self.menu);
             }
         }
         &self.buffer
     }
 
-    /// Touch controls of the last frame. On a wide screen they are beside the view.
+    /// Touch controls of the last frame, to draw on top of it.
     pub fn overlay(&self) -> &RenderBuffer {
         &self.overlay
     }
@@ -432,7 +452,8 @@ mod tests {
                 !matches!(command, netwars_client::draw::DrawCommand::Text { text, .. }
                     if text.starts_with('T') && text.contains(" / "))
             });
-            crate::hud60::tests::assert_text_is_clear(&hud, screen);
+            let margin = ViewRect::margins(640.0, 350.0).0;
+            crate::hud60::tests::assert_wide_text_is_clear(&hud, margin, screen);
         };
         let mut input = Input::default();
         input.cursor = (320.0, 175.0);
@@ -457,6 +478,35 @@ mod tests {
                 netwars_client::draw::DrawCommand::Text { text, .. } if text == "PAUSED"
             )));
         }
+    }
+
+    #[test]
+    fn instruments_move_to_the_edges_unless_touch_controls_are_there() {
+        let score_x = |touch: bool, window: (f32, f32)| {
+            let mut input = Input::default();
+            let mut game = Game::new_mission60(false);
+            start_mission60(&mut game, &mut input);
+            input.touch.set_active(touch);
+            game.frame(1.0 / 60.0, &input, window);
+            game.buffer
+                .commands
+                .iter()
+                .find_map(|command| match command {
+                    netwars_client::draw::DrawCommand::Text { text, pos, .. }
+                        if text.starts_with("SCORE") =>
+                    {
+                        Some(pos.x)
+                    }
+                    _ => None,
+                })
+                .unwrap()
+        };
+        let classic = score_x(false, (800.0, 600.0));
+        let window = (874.0, 402.0);
+        let margin = ViewRect::margins(window.0, window.1).0;
+        assert!(margin > 100.0);
+        assert!((score_x(false, window) - classic - margin).abs() < 0.01);
+        assert_eq!(score_x(true, window), classic);
     }
 
     #[test]

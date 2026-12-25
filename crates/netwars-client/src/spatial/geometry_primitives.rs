@@ -66,32 +66,32 @@ pub fn draw_classic_star(x: i16, y: i16, index: i16, vp: &Viewport, buffer: &mut
     }
 }
 
-/// `project_star` without rounding to whole pixels, for stars it accepts.
-pub(super) fn smooth_star_offset(basis: Basis, star: Axis3) -> (f32, f32) {
+/// `project_star` without rounding to whole pixels. It also accepts the stars that
+/// only a view wider than the DOS screen shows; the display clips the others.
+pub(super) fn smooth_star_offset(basis: Basis, star: Axis3) -> Option<(f32, f32)> {
+    const MIN_DEPTH: f32 = 0.3 * 16_384.0 * 16_384.0;
     let dot = |a: Axis3| {
         f32::from(a.x) * f32::from(star.x)
             + f32::from(a.y) * f32::from(star.y)
             + f32::from(a.z) * f32::from(star.z)
     };
     let depth = dot(basis.forward);
-    (
-        dot(basis.right) * 512.0 / depth,
-        dot(basis.up) * 384.0 / depth,
-    )
+    (depth > MIN_DEPTH).then(|| {
+        (
+            dot(basis.right) * 512.0 / depth,
+            dot(basis.up) * 384.0 / depth,
+        )
+    })
 }
 
-/// The original pixel decides visibility and size; `offset` places the star.
+/// The original star pixels decide the size; `offset` places the star.
 pub(super) fn draw_smooth_star(
-    (x, y): (i16, i16),
     offset: (f32, f32),
     index: i16,
     vp: &Viewport,
     buffer: &mut RenderBuffer,
 ) {
-    let mask = netwars_spatial::star_pixel_mask(x, y, index);
-    if mask == 0 {
-        return;
-    }
+    let mask = netwars_spatial::star_pixel_mask(0, 0, index);
     let center = Point2D::new(
         (320.0 + offset.0) * vp.width / 640.0,
         (175.0 + offset.1) * vp.height / 350.0,
@@ -158,6 +158,39 @@ pub(super) fn queue_projectile(
         return;
     };
     queue_disc(p, vp, faces, priority);
+}
+
+/// Also shows the shots that the original view volume leaves out at the sides.
+pub(super) fn queue_projectile_smooth(
+    observer: &Flight,
+    pos: Vec3,
+    ttl: i16,
+    vp: &Viewport,
+    faces: &mut Vec<QueuedFace>,
+    priority: u8,
+) {
+    if netwars_spatial::projectile_primitive(observer, pos, ttl).is_some() {
+        queue_projectile(observer, pos, ttl, vp, faces, priority);
+        return;
+    }
+    let depth = view_axis(observer, pos, observer.basis.forward);
+    let x = view_axis(observer, pos, observer.basis.right) * 512.0 / depth;
+    let y = view_axis(observer, pos, observer.basis.up) * 384.0 / depth;
+    if depth <= 512.0 || x.abs() > 1_500.0 || y.abs() > 1_000.0 {
+        return;
+    }
+    // The same shot straight ahead has the same depth, size and color.
+    let ahead = |axis: i16| (f64::from(depth) * f64::from(axis) * 4.0) as i64;
+    let forward = observer.basis.forward;
+    let pos = Vec3 {
+        x: observer.pos.x + ahead(forward.x),
+        y: observer.pos.y + ahead(forward.y),
+        z: observer.pos.z + ahead(forward.z),
+    };
+    if let Some(mut p) = netwars_spatial::projectile_primitive(observer, pos, ttl) {
+        (p.x, p.y) = (x as i16, y as i16);
+        queue_disc(p, vp, faces, priority);
+    }
 }
 
 pub(super) fn queue_explosion(

@@ -16,16 +16,30 @@ is taken, change it there to one of your own.
 
 ## Controls
 
-On an iPhone the controls are in the bars beside the picture, clear of the camera. On an
-iPad they lie over the picture.
+The picture fills the screen. On an iPhone the controls are beside the instruments, clear
+of the camera; on an iPad they are in the gaps between them.
 
-- **Left half:** put a thumb anywhere and drag to steer.
+- **Stick:** put a thumb anywhere on its half of the screen and drag to steer.
 - **FIRE, MISSILE:** the missile button turns yellow when a target is locked.
 - **FAST, SLOW:** hold to change speed. The speed stays when you let go.
-- **II:** pause, with sound and restart. Leaving the app also pauses the mission.
+- **II:** pause, with sound, the control editor and restart. Leaving the app also pauses the mission.
 - **Menus:** tap what you want. Initials have an on-screen letter pad.
 
 *Controls > Reversed up/down* in the title menu flips the stick.
+
+### Your own layout
+
+Open **LAYOUT** in the title menu or **EDIT CONTROLS** in the pause menu.
+
+- Drag a control to move it. **SMALLER** and **LARGER** resize the yellow one. A red edge
+  means that two controls overlap.
+- There are four profiles. Each starts as one of the presets: **STANDARD**, **LEFTY**
+  (stick on the right), **BIG**, and **4 FINGERS** (index fingers on speed and missiles).
+  A preset button puts that preset into the current profile.
+- **SAVE** keeps all profiles and uses the current one; **CANCEL** drops the changes.
+
+Profiles are stored in `modern-controls.txt` next to the scores. To try the editor on a
+computer, start the game with `--touch`: the mouse then acts as one finger.
 
 ## Simulator
 

@@ -5,6 +5,9 @@
 //! height in width for those circles to remain round.
 use crate::properties::{DISPLAY_WIDTH, LOGICAL_HEIGHT, LOGICAL_WIDTH};
 
+/// Wider than any phone or 32:9 display; beyond this the edges stretch too much.
+const MAX_MARGIN: (f32, f32) = (520.0, 120.0);
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct ViewRect {
     pub x: f32,
@@ -26,6 +29,31 @@ impl ViewRect {
             width: view_width,
             height: view_height,
         }
+    }
+
+    /// The part of the window that a wide view fills. Only extreme shapes keep bars.
+    pub fn frame(width: f32, height: f32) -> Self {
+        let view = Self::fit(width, height);
+        let (x, y) = Self::margins(width, height);
+        let (x, y) = (
+            x * view.width / LOGICAL_WIDTH,
+            y * view.height / LOGICAL_HEIGHT,
+        );
+        Self {
+            x: view.x - x,
+            y: view.y - y,
+            width: view.width + 2.0 * x,
+            height: view.height + 2.0 * y,
+        }
+    }
+
+    /// Logical pixels that a wide view adds on the left and right, and above and below.
+    pub fn margins(width: f32, height: f32) -> (f32, f32) {
+        let view = Self::fit(width, height);
+        (
+            (view.x * LOGICAL_WIDTH / view.width).min(MAX_MARGIN.0),
+            (view.y * LOGICAL_HEIGHT / view.height).min(MAX_MARGIN.1),
+        )
     }
 
     pub fn contains(self, point: (f32, f32)) -> bool {
@@ -72,6 +100,24 @@ mod tests {
             assert!((logical.1 - 175.0).abs() < 0.001);
             assert!(!rect.contains((rect.x - 1.0, center.1)));
         }
+    }
+
+    #[test]
+    fn a_wide_view_fills_phones_tablets_and_monitors() {
+        for (width, height) in [
+            (874.0, 402.0),
+            (667.0, 375.0),
+            (1024.0, 768.0),
+            (1920.0, 1080.0),
+            (5120.0, 1440.0),
+        ] {
+            let frame = ViewRect::frame(width, height);
+            assert!(frame.x.abs() < 0.01 && frame.y.abs() < 0.01, "{frame:?}");
+            assert!((frame.width - width).abs() < 0.01);
+            assert!((frame.height - height).abs() < 0.01);
+        }
+        let tower = ViewRect::frame(500.0, 1000.0);
+        assert!(tower.y > 0.0 && tower.x.abs() < 0.01);
     }
 
     #[test]

@@ -127,11 +127,14 @@ impl FlightScene {
             } else {
                 self.shields > 0
             } {
+                let spread = self.render.instrument_spread;
+                let first = buffer.commands.len();
                 if visual.is_some() {
                     self.mission_radar_inner(vp, buffer, None, visual);
                 } else {
                     self.mission_radar(vp, buffer);
                 }
+                buffer.spread_from(first, vp.width * 0.5, spread);
                 draw_mission_reticle_mode(
                     vp,
                     buffer,
@@ -141,6 +144,7 @@ impl FlightScene {
                 if let Some((x, y)) = self.presentation.mouse_aim {
                     draw_mission_mouse_indicator(vp, buffer, x, y);
                 }
+                let first = buffer.commands.len();
                 draw_mission_instruments(
                     vp,
                     buffer,
@@ -167,10 +171,12 @@ impl FlightScene {
                         smooth: self.render.smooth_geometry,
                     },
                 );
+                buffer.spread_from(first, vp.width * 0.5, spread);
             }
             if omit_text {
                 return;
             }
+            let first = buffer.commands.len();
             draw_classic_text_calls(
                 vp,
                 buffer,
@@ -180,6 +186,7 @@ impl FlightScene {
                     .map(|(x, y, text)| classic_text(x, y, 0, false, text))
                     .collect(),
             );
+            buffer.spread_from(first, vp.width * 0.5, self.render.instrument_spread);
             if self.presentation.display_death || self.presentation.display_restart_prompt {
                 draw_classic_text_calls(
                     vp,

@@ -67,6 +67,8 @@ pub(super) struct RenderSettings {
     pub(super) wireframe: bool,
     pub(super) smooth_geometry: bool,
     pub(super) compact_text: bool,
+    /// Distance to move the mission instruments out to the sides.
+    pub(super) instrument_spread: f32,
 }
 
 impl RenderSettings {
@@ -94,6 +96,7 @@ impl Default for RenderSettings {
             wireframe: false,
             smooth_geometry: false,
             compact_text: false,
+            instrument_spread: 0.0,
         }
     }
 }

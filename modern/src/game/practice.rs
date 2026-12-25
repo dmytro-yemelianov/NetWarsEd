@@ -86,7 +86,7 @@ impl Game {
             session.ticks = 0;
             self.weapons.suspend();
         }
-        let frame = input.frame(window);
+        let frame = input.frame(window, self.wide);
         frame.sample_weapons(&mut self.weapons, self.paused || self.showcase);
         self.cue = None;
 

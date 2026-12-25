@@ -4,10 +4,11 @@
 //! controls produce, so the game rules do not know about them. All positions are
 //! logical pixels, which are 3/4 as wide as they are high on the display.
 use crate::{
+    control_editor::{Editor, Outcome},
+    controls::{Control, Controls, Insets, Placed, Screen},
     hud60::{add_centered, add_frame, add_rect},
     input::Input,
     properties::{LOGICAL_HEIGHT, LOGICAL_PIXEL_WIDTH, LOGICAL_WIDTH},
-    view::ViewRect,
 };
 use netwars_client::{
     classic_menu::{ClassicMenu, MENU_X},
@@ -30,121 +31,22 @@ pub enum TouchScreen {
     Playing,
     Paused,
     Initials,
+    /// Moving and resizing the controls, over any other screen.
+    Editor,
 }
 
-/// Stick travel for full deflection, as a height; the width is scaled to match.
-const STICK_RADIUS: f32 = 42.0;
-const STICK_REST: (f32, f32) = (170.0, 262.0);
-/// Touches left of this line steer, wherever they start.
-const STICK_AREA: f32 = 320.0;
 /// Pointer position with no pitch and no yaw in the original mouse rules.
 const POINTER_CENTER: (f32, f32) = (316.0, 171.0);
 /// Pointer travel at full deflection. It gives the keyboard's top turn rate.
 const POINTER_TRAVEL: (f32, f32) = (192.0, 96.0);
 
-#[derive(Clone, Copy, Debug)]
-struct Round {
-    key: KeyCode,
-    label: &'static str,
-    center: (f32, f32),
-    radius: f32,
-}
-
-const FLIGHT: [Round; 5] = [
-    Round {
-        key: KeyCode::Space,
-        label: "FIRE",
-        center: (584.0, 208.0),
-        radius: 34.0,
-    },
-    Round {
-        key: KeyCode::Enter,
-        label: "MISSILE",
-        center: (492.0, 206.0),
-        radius: 26.0,
-    },
-    Round {
-        key: KeyCode::ShiftLeft,
-        label: "FAST",
-        center: (432.0, 262.0),
-        radius: 21.0,
-    },
-    Round {
-        key: KeyCode::ControlLeft,
-        label: "SLOW",
-        center: (432.0, 316.0),
-        radius: 21.0,
-    },
-    Round {
-        key: KeyCode::Escape,
-        label: "II",
-        center: (430.0, 24.0),
-        radius: 15.0,
-    },
-];
-
-/// The same buttons in one column for the bar beside the view; `x` is set by `fit`.
-const BESIDE: [((f32, f32), f32); 5] = [
-    ((0.0, 288.0), 36.0),
-    ((0.0, 212.0), 30.0),
-    ((0.0, 104.0), 22.0),
-    ((0.0, 156.0), 22.0),
-    ((0.0, 42.0), 18.0),
-];
-/// Free width that the largest of these buttons needs, in logical pixels.
-const BAR_WIDTH: f32 = 94.0;
-
-/// Window pixels at the left and right edge that controls must not use.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
-pub struct Insets {
-    pub left: f32,
-    pub right: f32,
-}
-
-/// Where the flight controls are. On an iPad they lie over the view, in a wide
-/// window, such as an iPhone, in the bars beside it.
-#[derive(Clone, Debug)]
-struct Layout {
-    flight: [Round; 5],
-    stick: (f32, f32),
-}
-
-impl Default for Layout {
-    fn default() -> Self {
-        Self {
-            flight: FLIGHT,
-            stick: STICK_REST,
-        }
-    }
-}
-
-impl Layout {
-    fn fit(window: (f32, f32), insets: Insets) -> Self {
-        let view = ViewRect::fit(window.0, window.1);
-        let scale = LOGICAL_WIDTH / view.width;
-        let left = (view.x - insets.left) * scale;
-        let right = (view.x - insets.right) * scale;
-        let mut layout = Self::default();
-        if left.min(right) < BAR_WIDTH {
-            return layout;
-        }
-        for (button, (center, radius)) in layout.flight.iter_mut().zip(BESIDE) {
-            button.center = (LOGICAL_WIDTH + right / 2.0, center.1);
-            button.radius = radius;
-        }
-        // Keep the whole stick clear of the edge, even if it touches the view.
-        let half = STICK_RADIUS / LOGICAL_PIXEL_WIDTH;
-        layout.stick = ((-left / 2.0).max(half - left), 236.0);
-        layout
-    }
-}
-
-/// Drawn height of the bar, above the title text; touches count a little lower.
 const MENU_BAR: f32 = 23.0;
 const MENU_BAR_REACH: f32 = 30.0;
-const MENU_CELL: f32 = 110.0;
+const MENU_CELL: f32 = LOGICAL_WIDTH / 6.0;
 const MENU_ROW: (f32, f32) = (220.0, 38.0);
-const MENU_LABELS: [&str; 5] = ["GAME", "CONTROLS", "SOUND", "GRAPHICS", "HELP"];
+const MENU_LABELS: [&str; 6] = ["GAME", "CONTROLS", "SOUND", "GRAPHICS", "LAYOUT", "HELP"];
+/// The cell that opens the control editor; it is not in the original menu.
+const LAYOUT_CELL: usize = 4;
 /// The original menu items that make sense on a touch screen, by their index.
 const MENU_ITEMS: [&[(usize, &str)]; 4] = [
     &[(0, "START NEW GAME")],
@@ -185,16 +87,13 @@ pub fn menu_cursor(point: (f32, f32), menu: &ClassicMenu) -> (f32, f32) {
 }
 
 /// Draw the large title menu in place of the original one.
-pub fn render_menu(buffer: &mut RenderBuffer, menu: &ClassicMenu) {
+pub fn render_menu(buffer: &mut RenderBuffer, touch: &Touch, menu: &ClassicMenu) {
     let bar = Color::rgba(0.55, 0.05, 0.05, 1.0);
-    add_rect(buffer, 0.0, 0.0, LOGICAL_WIDTH, MENU_BAR, bar);
+    let (left, right) = touch.window.edges;
+    add_rect(buffer, left, 0.0, right - left, MENU_BAR, bar);
     for (cell, label) in MENU_LABELS.iter().enumerate() {
         let x = cell as f32 * MENU_CELL;
-        let w = if cell < 4 {
-            MENU_CELL
-        } else {
-            LOGICAL_WIDTH - x
-        };
+        let w = MENU_CELL;
         if menu.open && menu.group == cell {
             add_rect(buffer, x, 0.0, w, MENU_BAR, Color::rgba(0.8, 0.1, 0.1, 1.0));
         }
@@ -238,32 +137,24 @@ impl Rect {
     }
 }
 
-const PAUSE: [Rect; 3] = [
-    Rect {
-        key: KeyCode::Escape,
-        label: "RESUME",
-        x: 180.0,
-        y: 112.0,
-        w: 280.0,
-        h: 38.0,
-    },
-    Rect {
-        key: KeyCode::KeyM,
-        label: "SOUND ON / OFF",
-        x: 180.0,
-        y: 156.0,
-        w: 280.0,
-        h: 38.0,
-    },
-    Rect {
-        key: KeyCode::KeyR,
-        label: "RESTART MISSION",
-        x: 180.0,
-        y: 200.0,
-        w: 280.0,
-        h: 38.0,
-    },
+const PAUSE: [Rect; 4] = [
+    pause_row(KeyCode::Escape, "RESUME", 0),
+    pause_row(KeyCode::KeyM, "SOUND ON / OFF", 1),
+    // No desktop key does this; `began` opens the editor.
+    pause_row(KeyCode::KeyL, "EDIT CONTROLS", 2),
+    pause_row(KeyCode::KeyR, "RESTART MISSION", 3),
 ];
+
+const fn pause_row(key: KeyCode, label: &'static str, index: usize) -> Rect {
+    Rect {
+        key,
+        label,
+        x: 180.0,
+        y: 104.0 + index as f32 * 42.0,
+        w: 280.0,
+        h: 38.0,
+    }
+}
 
 /// Three rows of nine: the letters, then delete. The confirm bar is below.
 const PAD: (f32, f32, f32, f32) = (68.0, 208.0, 56.0, 34.0);
@@ -282,6 +173,8 @@ enum Grip {
     Stick {
         origin: (f32, f32),
         now: (f32, f32),
+        /// Travel for full deflection, in rows.
+        radius: f32,
     },
     Key(KeyCode),
     /// Touched something without a held action, or started on another screen.
@@ -293,7 +186,10 @@ pub struct Touch {
     active: bool,
     screen: TouchScreen,
     fingers: Vec<(u64, Grip)>,
-    layout: Layout,
+    window: Screen,
+    controls: Controls,
+    editor: Option<Editor>,
+    saved: bool,
 }
 
 impl Touch {
@@ -307,20 +203,50 @@ impl Touch {
     }
 
     /// Place the controls for a window in pixels.
-    pub fn set_window(&mut self, window: (f32, f32), insets: Insets) {
-        self.layout = Layout::fit(window, insets);
+    pub fn set_window(&mut self, window: (f32, f32), insets: Insets, wide: bool) {
+        self.window = Screen::new(window, insets, wide);
+    }
+
+    pub fn set_controls(&mut self, controls: Controls) {
+        self.controls = controls;
+    }
+
+    /// The control profiles, once after the player saved them.
+    pub fn take_saved(&mut self) -> Option<&Controls> {
+        std::mem::take(&mut self.saved).then_some(&self.controls)
+    }
+
+    /// The control editor covers the game's own screen.
+    pub fn screen(&self, game: TouchScreen) -> TouchScreen {
+        if self.editor.is_some() {
+            TouchScreen::Editor
+        } else {
+            game
+        }
+    }
+
+    fn placed(&self) -> [Placed; Control::ALL.len()] {
+        let controls = self.editor.as_ref().map_or(&self.controls, |e| &e.controls);
+        controls.place(&self.window)
     }
 
     /// Forget every finger, for example when the app loses focus.
     pub fn release(&mut self) {
         self.fingers.clear();
+        if let Some(editor) = &mut self.editor {
+            editor.release();
+        }
     }
 
     fn deflection(&self) -> Option<(f32, f32)> {
         self.fingers.iter().find_map(|(_, grip)| match grip {
-            Grip::Stick { origin, now } => {
-                let x = (now.0 - origin.0) * LOGICAL_PIXEL_WIDTH / STICK_RADIUS;
-                let y = (now.1 - origin.1) / STICK_RADIUS;
+            Grip::Stick {
+                origin,
+                now,
+                radius,
+            } => {
+                let x = (now.0 - origin.0) * LOGICAL_PIXEL_WIDTH / radius;
+                let y = (now.1 - origin.1) / radius;
                 let length = x.hypot(y).max(1.0);
                 Some((x / length, y / length))
             }
@@ -385,6 +311,7 @@ fn sync_arrows(input: &mut Input) {
 /// Let go of everything when the screen changes, so a held button cannot act on
 /// the next screen. Its finger stays idle until it is lifted.
 pub fn set_screen(input: &mut Input, screen: TouchScreen) {
+    let screen = input.touch.screen(screen);
     if input.touch.screen == screen {
         return;
     }
@@ -409,6 +336,16 @@ pub fn began(input: &mut Input, id: u64, point: (f32, f32), cursor: (f32, f32)) 
     input.touch.active = true;
     ended(input, id);
     let grip = match input.touch.screen {
+        TouchScreen::Title
+            if point.1 < MENU_BAR_REACH && (point.0 / MENU_CELL).floor() == LAYOUT_CELL as f32 =>
+        {
+            open_editor(input);
+            return;
+        }
+        TouchScreen::Editor => {
+            edit(input, id, point);
+            return;
+        }
         TouchScreen::Tap | TouchScreen::Title => {
             input.cursor = cursor;
             input.mouse(MouseButton::Left, ElementState::Pressed);
@@ -416,26 +353,24 @@ pub fn began(input: &mut Input, id: u64, point: (f32, f32), cursor: (f32, f32)) 
             Grip::Idle
         }
         TouchScreen::Playing => {
+            let placed = input.touch.placed();
             // Fingers are wider than the drawn circles; the nearest button wins.
-            let reach = |button: &Round| {
-                let x = (point.0 - button.center.0) * LOGICAL_PIXEL_WIDTH;
-                x.hypot(point.1 - button.center.1) / button.radius
-            };
-            let button = input
-                .touch
-                .layout
-                .flight
+            let button = placed
                 .iter()
-                .copied()
-                .filter(|button| reach(button) <= 1.35)
-                .min_by(|a, b| reach(a).total_cmp(&reach(b)));
-            if let Some(button) = button {
-                key(input, button.key, ElementState::Pressed);
-                Grip::Key(button.key)
-            } else if point.0 < STICK_AREA && input.touch.deflection().is_none() {
+                .filter(|button| button.reach(point) <= 1.35)
+                .filter_map(|button| Some((button.control.key()?, button.reach(point))))
+                .min_by(|a, b| a.1.total_cmp(&b.1));
+            // Anywhere else in the stick's half of the screen steers.
+            let middle = LOGICAL_WIDTH / 2.0;
+            let steers = (point.0 < middle) == (placed[0].center.0 < middle);
+            if let Some((code, _)) = button {
+                key(input, code, ElementState::Pressed);
+                Grip::Key(code)
+            } else if steers && input.touch.deflection().is_none() {
                 Grip::Stick {
                     origin: point,
                     now: point,
+                    radius: placed[0].radius,
                 }
             } else {
                 Grip::Idle
@@ -443,6 +378,10 @@ pub fn began(input: &mut Input, id: u64, point: (f32, f32), cursor: (f32, f32)) 
         }
         TouchScreen::Paused => {
             if let Some(button) = PAUSE.iter().find(|button| button.contains(point)) {
+                if button.key == KeyCode::KeyL {
+                    open_editor(input);
+                    return;
+                }
                 if button.key == KeyCode::KeyR {
                     // Restart and leave the pause in the same frame.
                     tap_key(input, KeyCode::Escape);
@@ -468,7 +407,33 @@ pub fn began(input: &mut Input, id: u64, point: (f32, f32), cursor: (f32, f32)) 
     input.touch.fingers.push((id, grip));
 }
 
+fn open_editor(input: &mut Input) {
+    input.touch.editor = Some(Editor::new(input.touch.controls));
+    set_screen(input, TouchScreen::Editor);
+}
+
+fn edit(input: &mut Input, id: u64, point: (f32, f32)) {
+    let touch = &mut input.touch;
+    let Some(editor) = &mut touch.editor else {
+        return;
+    };
+    match editor.began(&touch.window, id, point) {
+        Outcome::Editing => return,
+        Outcome::Cancelled => {}
+        Outcome::Saved => {
+            touch.controls = editor.controls;
+            touch.saved = true;
+        }
+    }
+    // The next frame sets the screen below; until then touches do nothing.
+    touch.editor = None;
+}
+
 pub fn moved(input: &mut Input, id: u64, point: (f32, f32)) {
+    if let Some(editor) = &mut input.touch.editor {
+        editor.moved(&input.touch.window, id, point);
+        return;
+    }
     for (finger, grip) in &mut input.touch.fingers {
         if let (true, Grip::Stick { now, .. }) = (*finger == id, grip) {
             *now = point;
@@ -478,6 +443,9 @@ pub fn moved(input: &mut Input, id: u64, point: (f32, f32)) {
 }
 
 pub fn ended(input: &mut Input, id: u64) {
+    if let Some(editor) = &mut input.touch.editor {
+        editor.ended(&input.touch.window, id);
+    }
     let Some(index) = input.touch.fingers.iter().position(|(f, _)| *f == id) else {
         return;
     };
@@ -539,81 +507,39 @@ pub fn render(
 ) {
     match screen {
         TouchScreen::Tap | TouchScreen::Title => {}
-        TouchScreen::Playing => {
-            let origin = touch
-                .fingers
-                .iter()
-                .find_map(|(_, grip)| match grip {
-                    Grip::Stick { origin, .. } => Some(*origin),
-                    _ => None,
-                })
-                .unwrap_or(touch.layout.stick);
-            let (x, y) = touch.deflection().unwrap_or_default();
-            let knob = (
-                origin.0 + x * STICK_RADIUS / LOGICAL_PIXEL_WIDTH,
-                origin.1 + y * STICK_RADIUS,
-            );
-            add_round(
+        TouchScreen::Playing => render_controls(buffer, touch, missile),
+        TouchScreen::Editor => {
+            let (left, right) = touch.window.edges;
+            // Enough of the game stays visible to see what the controls would cover.
+            let shade = Color::rgba(0.0, 0.0, 0.0, 0.72);
+            add_rect(
                 buffer,
-                origin,
-                STICK_RADIUS,
-                with_alpha(Color::CYAN, 0.06),
-                with_alpha(Color::CYAN, 0.45),
+                left,
+                -LOGICAL_HEIGHT,
+                right - left,
+                3.0 * LOGICAL_HEIGHT,
+                shade,
             );
-            add_round(
-                buffer,
-                knob,
-                15.0,
-                with_alpha(Color::CYAN, 0.3),
-                with_alpha(Color::CYAN, 0.7),
-            );
-            for button in &touch.layout.flight {
-                let color = match button.key {
-                    KeyCode::Space => Color::RED,
-                    KeyCode::Enter if missile.ammo <= 0 => Color::DIM_GRAY,
-                    KeyCode::Enter if missile.locked => Color::YELLOW,
-                    KeyCode::Enter => Color::WHITE,
-                    _ => Color::CYAN,
-                };
-                let fill = if touch.holds(button.key) { 0.45 } else { 0.12 };
-                add_round(
-                    buffer,
-                    button.center,
-                    button.radius,
-                    with_alpha(color, fill),
-                    with_alpha(color, 0.7),
-                );
-                let (x, y) = button.center;
-                if button.key == KeyCode::Enter {
-                    let status = if missile.ammo <= 0 {
-                        "EMPTY"
-                    } else if missile.locked {
-                        "LOCKED"
-                    } else {
-                        "NO LOCK"
-                    };
-                    add_centered(buffer, button.label, x, y, 7.0, color);
-                    add_centered(buffer, status, x, y + 11.0, 7.0, color);
-                } else {
-                    add_centered(buffer, button.label, x, y + 4.0, 8.0, color);
-                }
+            render_controls(buffer, touch, missile);
+            if let Some(editor) = &touch.editor {
+                editor.render(buffer, &touch.window);
             }
         }
         TouchScreen::Paused => {
             add_rect(
                 buffer,
                 164.0,
-                78.0,
+                70.0,
                 312.0,
-                168.0,
+                208.0,
                 Color::rgba(0.02, 0.05, 0.10, 0.9),
             );
-            add_frame(buffer, 164.0, 78.0, 312.0, 168.0, Color::CYAN);
+            add_frame(buffer, 164.0, 70.0, 312.0, 208.0, Color::CYAN);
             add_centered(
                 buffer,
                 "PAUSED",
                 LOGICAL_WIDTH / 2.0,
-                104.0,
+                95.0,
                 12.0,
                 Color::CYAN,
             );
@@ -660,6 +586,75 @@ pub fn render(
     }
 }
 
+/// Draw the stick and the buttons where the active profile has them.
+fn render_controls(buffer: &mut RenderBuffer, touch: &Touch, missile: MissileState) {
+    for (index, button) in touch.placed().into_iter().enumerate() {
+        let mark = touch
+            .editor
+            .as_ref()
+            .and_then(|editor| editor.mark(&touch.window, index));
+        let Some(key) = button.control.key() else {
+            let origin = touch
+                .fingers
+                .iter()
+                .find_map(|(_, grip)| match grip {
+                    Grip::Stick { origin, .. } => Some(*origin),
+                    _ => None,
+                })
+                .unwrap_or(button.center);
+            let (x, y) = touch.deflection().unwrap_or_default();
+            let knob = (
+                origin.0 + x * button.radius / LOGICAL_PIXEL_WIDTH,
+                origin.1 + y * button.radius,
+            );
+            let edge = mark.unwrap_or(with_alpha(Color::CYAN, 0.45));
+            let fill = with_alpha(Color::CYAN, 0.06);
+            add_round(buffer, origin, button.radius, fill, edge);
+            add_round(
+                buffer,
+                knob,
+                button.radius * 0.36,
+                with_alpha(Color::CYAN, 0.3),
+                with_alpha(Color::CYAN, 0.7),
+            );
+            continue;
+        };
+        let color = match button.control {
+            Control::Fire => Color::RED,
+            Control::Missile if touch.editor.is_some() => Color::WHITE,
+            Control::Missile if missile.ammo <= 0 => Color::DIM_GRAY,
+            Control::Missile if missile.locked => Color::YELLOW,
+            Control::Missile => Color::WHITE,
+            _ => Color::CYAN,
+        };
+        let fill = with_alpha(color, if touch.holds(key) { 0.45 } else { 0.12 });
+        let edge = mark.unwrap_or(with_alpha(color, 0.7));
+        add_round(buffer, button.center, button.radius, fill, edge);
+        let (x, y) = button.center;
+        // Text of at least four letters' width fits inside the circle.
+        let text = |label: &str| (1.9 * button.radius / label.len().max(4) as f32).min(10.0);
+        if button.control == Control::Missile {
+            let status = if missile.ammo <= 0 {
+                "EMPTY"
+            } else if missile.locked {
+                "LOCKED"
+            } else {
+                "NO LOCK"
+            };
+            let size = text("MISSILE");
+            add_centered(buffer, "MISSILE", x, y - 1.0, size, color);
+            add_centered(buffer, status, x, y + size + 3.0, size, color);
+        } else {
+            let label = match button.control {
+                Control::Pause => "II",
+                control => control.name(),
+            };
+            let size = text(label);
+            add_centered(buffer, label, x, y + size / 2.0, size, color);
+        }
+    }
+}
+
 fn add_button(buffer: &mut RenderBuffer, button: &Rect, color: Color) {
     let fill = Color::rgba(0.06, 0.18, 0.32, 0.95);
     add_rect(buffer, button.x, button.y, button.w, button.h, fill);
@@ -679,6 +674,7 @@ mod tests {
     use super::*;
     use crate::{
         control60::ControlRates60,
+        controls::tests::{screen, DEVICES},
         game::Game,
         hud60::tests::{assert_text_is_clear, assert_text_is_inside},
     };
@@ -708,8 +704,11 @@ mod tests {
         (button.x + button.w / 2.0, button.y + button.h / 2.0)
     }
 
+    /// Position of a button in the standard profile on the default screen.
     fn flight(key: KeyCode) -> (f32, f32) {
-        FLIGHT.iter().find(|b| b.key == key).unwrap().center
+        let placed = Touch::default().placed();
+        let button = placed.iter().find(|b| b.control.key() == Some(key));
+        button.unwrap().center
     }
 
     /// From the title to a running mission with taps alone.
@@ -816,7 +815,7 @@ mod tests {
         tap(&mut game, &mut input, center(&PAUSE[0]));
         assert_eq!(game.touch_screen(), TouchScreen::Playing);
         tap(&mut game, &mut input, pause);
-        tap(&mut game, &mut input, center(&PAUSE[2]));
+        tap(&mut game, &mut input, center(&PAUSE[3]));
         assert!(game.intro, "restart shows the stage introduction");
         tap(&mut game, &mut input, (320.0, 175.0));
         assert_eq!(game.touch_screen(), TouchScreen::Playing);
@@ -904,81 +903,91 @@ mod tests {
                 assert_eq!((original.group, original.item), (group, *item));
             }
             let mut buffer = RenderBuffer::new();
-            render_menu(&mut buffer, &menu);
+            render_menu(&mut buffer, &Touch::default(), &menu);
             assert_text_is_clear(&buffer, "menu");
             assert_text_is_inside(&buffer, (0.0, 0.0, LOGICAL_WIDTH, LOGICAL_HEIGHT));
         }
     }
 
-    /// Window size and side insets in points.
-    const PHONES: [(f32, f32, f32); 6] = [
-        (667.0, 375.0, 0.0),
-        (812.0, 375.0, 50.0),
-        (844.0, 390.0, 47.0),
-        (874.0, 402.0, 62.0),
-        (932.0, 430.0, 59.0),
-        (956.0, 440.0, 62.0),
-    ];
-
     #[test]
-    fn iphone_buttons_are_beside_the_view_and_inside_the_safe_area() {
-        for (width, height, inset) in PHONES {
-            let insets = Insets {
-                left: inset,
-                right: inset,
-            };
-            let layout = Layout::fit((width, height), insets);
-            let view = ViewRect::fit(width, height);
-            let point = view.height / LOGICAL_HEIGHT;
-            for (i, a) in layout.flight.iter().enumerate() {
-                let x = view.x + a.center.0 * view.width / LOGICAL_WIDTH;
-                let radius = a.radius * point;
-                assert!(x - radius >= view.x + view.width - 0.5, "{width}: {a:?}");
-                assert!(x + radius <= width - inset + 0.5, "{width}: {a:?}");
-                assert!(a.center.1 + a.radius < LOGICAL_HEIGHT - 20.0);
-                // Apple asks for touch targets of 44 points; the reach is larger.
-                assert!(radius * 2.0 * 1.35 >= 44.0, "{width}: {a:?}");
-                for b in &layout.flight[i + 1..] {
-                    assert!((a.center.1 - b.center.1).abs() > a.radius + b.radius);
-                }
-            }
-            let stick = view.x + layout.stick.0 * view.width / LOGICAL_WIDTH;
-            assert!(stick - STICK_RADIUS * point >= inset - 0.5);
-            assert!(MENU_ROW.1 * point >= 40.0);
-        }
-    }
-
-    #[test]
-    fn ipads_keep_the_controls_over_the_view() {
-        for window in [(1024.0, 768.0), (1133.0, 744.0), (1210.0, 834.0)] {
-            let layout = Layout::fit(window, Insets::default());
-            assert_eq!(layout.stick, STICK_REST);
-        }
-    }
-
-    #[test]
-    fn iphone_controls_work_from_the_bars() {
+    fn iphone_controls_work_beside_the_instruments() {
         let (mut game, mut input) = playing();
-        let (width, height, inset) = PHONES[3];
-        let insets = Insets {
-            left: inset,
-            right: inset,
-        };
-        input.touch.set_window((width, height), insets);
-        let stick = input.touch.layout.stick;
-        down(&mut input, 1, stick);
-        let fire = input.touch.layout.flight[0].center;
-        assert!(fire.0 > LOGICAL_WIDTH);
-        down(&mut input, 2, fire);
+        input.touch.window = screen(DEVICES[3]);
+        let [stick, fire, ..] = input.touch.placed();
+        assert!(fire.center.0 > LOGICAL_WIDTH && stick.center.0 < 0.0);
+        down(&mut input, 1, stick.center);
+        down(&mut input, 2, fire.center);
         assert!(input.is_held(KeyCode::Space) && input.touch.deflection().is_some());
         // After the mission a tap on the old fire button must not skip the result.
         ended(&mut input, 2);
         input.end_frame();
         set_screen(&mut input, TouchScreen::Tap);
-        down(&mut input, 2, fire);
+        down(&mut input, 2, fire.center);
         let before = game.touch_screen();
         draw(&mut game, &mut input);
         assert_eq!(game.touch_screen(), before);
+    }
+
+    #[test]
+    fn a_left_handed_profile_steers_on_the_right() {
+        let (_, mut input) = playing();
+        input.touch.controls.active = 1;
+        down(&mut input, 1, (20.0, 330.0));
+        assert_eq!(input.touch.deflection(), None);
+        down(&mut input, 2, (560.0, 330.0));
+        moved(&mut input, 2, (600.0, 330.0));
+        assert!(input.touch.deflection().unwrap().0 > 0.5);
+    }
+
+    #[test]
+    fn the_editor_opens_from_the_pause_and_changes_the_mission_controls() {
+        let (mut game, mut input) = playing();
+        tap(&mut game, &mut input, flight(KeyCode::Escape));
+        for save in [false, true] {
+            tap(&mut game, &mut input, center(&PAUSE[2]));
+            assert_eq!(input.touch.screen, TouchScreen::Editor);
+            let fire = input.touch.placed()[1].center;
+            down(&mut input, 1, fire);
+            moved(&mut input, 1, (fire.0 - 20.0, fire.1 + 30.0));
+            ended(&mut input, 1);
+            draw(&mut game, &mut input);
+            assert!(game.touch_screen() == TouchScreen::Paused);
+            assert!(!input.is_held(KeyCode::Space));
+            let label = if save { "SAVE" } else { "CANCEL" };
+            let button = input.touch.editor.as_ref().unwrap().button(label);
+            tap(&mut game, &mut input, button);
+            assert_eq!(input.touch.screen, TouchScreen::Paused);
+            let now = input.touch.placed()[1].center;
+            if save {
+                assert!((now.0 - (fire.0 - 20.0)).abs() < 0.01, "{now:?}");
+                assert!(input.touch.take_saved().is_some());
+            } else {
+                assert_eq!(now, fire);
+            }
+            assert!(input.touch.take_saved().is_none());
+        }
+        tap(&mut game, &mut input, center(&PAUSE[0]));
+        let moved_fire = input.touch.placed()[1].center;
+        down(&mut input, 1, moved_fire);
+        assert!(input.is_held(KeyCode::Space));
+    }
+
+    #[test]
+    fn the_editor_opens_from_the_title_without_starting_a_game() {
+        let (mut game, mut input) = (Game::new(false), Input::default());
+        input.touch.set_active(true);
+        draw(&mut game, &mut input);
+        tap(&mut game, &mut input, (4.5 * MENU_CELL, 10.0));
+        assert_eq!(input.touch.screen, TouchScreen::Editor);
+        // Leaving the app during a drag lets go of the control.
+        let fire = input.touch.placed()[1].center;
+        down(&mut input, 1, fire);
+        input.focus_lost();
+        moved(&mut input, 1, (300.0, 300.0));
+        assert_eq!(input.touch.placed()[1].center, fire);
+        let cancel = input.touch.editor.as_ref().unwrap().button("CANCEL");
+        tap(&mut game, &mut input, cancel);
+        assert_eq!(input.touch.screen, TouchScreen::Title);
     }
 
     #[test]
@@ -996,14 +1005,6 @@ mod tests {
                     assert_text_is_clear(&buffer, "touch");
                     assert_text_is_inside(&buffer, (0.0, 0.0, LOGICAL_WIDTH, LOGICAL_HEIGHT));
                 }
-            }
-        }
-        for (i, a) in FLIGHT.iter().enumerate() {
-            assert!(a.center.0 - a.radius / LOGICAL_PIXEL_WIDTH > STICK_AREA);
-            assert!(a.center.0 + a.radius / LOGICAL_PIXEL_WIDTH < LOGICAL_WIDTH);
-            for b in &FLIGHT[i + 1..] {
-                let x = (a.center.0 - b.center.0) * LOGICAL_PIXEL_WIDTH;
-                assert!(x.hypot(a.center.1 - b.center.1) > a.radius + b.radius);
             }
         }
     }
