@@ -1,4 +1,5 @@
-use netwars_modern::{batch::Vertex, properties, view::ViewRect};
+use netwars_client::spatial::ViewRays;
+use netwars_modern::{batch::Vertex, properties, sky::Sky, view::ViewRect};
 use std::sync::Arc;
 use winit::window::Window;
 
@@ -11,6 +12,7 @@ pub struct Gpu {
     queue: wgpu::Queue,
     config: wgpu::SurfaceConfiguration,
     pipeline: wgpu::RenderPipeline,
+    sky: Sky,
     vertices: wgpu::Buffer,
     capacity: u64,
     samples: u32,
@@ -102,6 +104,7 @@ impl Gpu {
             multiview: None,
             cache: None,
         });
+        let sky = Sky::new(&device, &queue, config.format, samples);
         let capacity = properties::INITIAL_VERTEX_BUFFER_BYTES;
         let vertices = Self::buffer(&device, capacity);
         let multisample =
@@ -115,6 +118,7 @@ impl Gpu {
             queue,
             config,
             pipeline,
+            sky,
             vertices,
             capacity,
             samples,
@@ -220,8 +224,6 @@ impl Gpu {
             timestamp_writes: None,
             occlusion_query_set: None,
         });
-        pass.set_pipeline(&self.pipeline);
-        pass.set_vertex_buffer(0, self.vertices.slice(..));
         let rect = ViewRect::fit(width as f32, height as f32);
         pass.set_viewport(rect.x, rect.y, rect.width, rect.height, 0.0, 1.0);
         // Fractional viewport edges may cover a pixel whose center is just
@@ -232,11 +234,19 @@ impl Gpu {
         let bottom = (rect.y + rect.height).floor() as u32;
         if right > left && bottom > top {
             pass.set_scissor_rect(left, top, right - left, bottom - top);
+            self.sky.draw(&mut pass);
+            pass.set_pipeline(&self.pipeline);
+            pass.set_vertex_buffer(0, self.vertices.slice(..));
             pass.draw(0..count as u32, 0..1);
         }
     }
 
-    pub fn render(&mut self, vertices: &[Vertex]) -> Result<(), wgpu::SurfaceError> {
+    pub fn render(
+        &mut self,
+        vertices: &[Vertex],
+        sky: Option<ViewRays>,
+    ) -> Result<(), wgpu::SurfaceError> {
+        self.sky.set_view(&self.queue, sky);
         let bytes = bytemuck::cast_slice(vertices);
         if bytes.len() as u64 > self.capacity {
             self.capacity = (bytes.len() as u64).next_power_of_two();

@@ -265,17 +265,10 @@ impl Game {
             }
         }
 
-        // 1. Celestial Skybox with 3-axis rotation (pitch, yaw, and roll)
-        if !self.intro && before != BattleStatus::Victory {
-            let basis = if let Some(session) = self.session.mission() {
-                session.world.as_ref().map_or(self.scene.state.basis, |m| {
-                    m.combat.player.flight.state.basis
-                })
-            } else {
-                self.scene.state.basis
-            };
-            self.skybox
-                .render(&mut self.buffer, basis, self.elapsed_time as f32);
+        // 1. Sky behind the scene, using the same view
+        let sky_visible = !self.intro && before != BattleStatus::Victory;
+        if sky_visible {
+            self.sky = Some(self.scene.view_rays(None));
         }
 
         // 2. Mission 3D visual rendering
@@ -293,13 +286,17 @@ impl Game {
                     .session
                     .mission()
                     .map_or(0, |session| session.clock.phase());
-                self.scene.render_interpolated_at(
-                    previous,
-                    phase as f64 / crate::clock60::NANOS_PER_SECOND as f64,
-                    viewport,
-                    &mut self.buffer,
-                );
+                let fraction = phase as f64 / crate::clock60::NANOS_PER_SECOND as f64;
+                if sky_visible {
+                    self.sky = Some(self.scene.view_rays(Some((previous, fraction))));
+                }
+                self.scene
+                    .render_interpolated_at(previous, fraction, viewport, &mut self.buffer);
             } else {
+                if sky_visible {
+                    let fraction = self.scene.visual_fraction();
+                    self.sky = Some(self.scene.view_rays(Some((previous, fraction))));
+                }
                 self.scene
                     .render_interpolated(previous, viewport, &mut self.buffer);
             }

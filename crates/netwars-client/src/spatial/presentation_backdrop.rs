@@ -24,7 +24,8 @@ impl FlightScene {
             for (i, star) in STAR_DIRECTIONS.iter().copied().take(star_count).enumerate() {
                 if let Some((x, y)) = project_star(view_state.basis, star) {
                     if self.render.smooth_geometry {
-                        draw_smooth_star(x, y, i as i16, vp, buffer);
+                        let offset = smooth_star_offset(view_state.basis, star);
+                        draw_smooth_star((x, y), offset, i as i16, vp, buffer);
                     } else {
                         draw_classic_star(x, y, i as i16, vp, buffer);
                     }

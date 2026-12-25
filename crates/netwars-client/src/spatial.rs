@@ -245,7 +245,7 @@ pub struct FlightScene {
 mod state;
 use state::{PresentationState, RenderSettings};
 mod visual;
-pub use visual::VisualFrame;
+pub use visual::{ViewRays, VisualFrame};
 
 impl Default for FlightScene {
     fn default() -> Self {

@@ -17,6 +17,53 @@ pub struct VisualFrame {
     pub(super) explosion_ages: Option<ExplosionAges>,
 }
 
+/// World directions through the middle of the view and from there to its edges.
+/// The view point `(x, y)`, each from -1 to 1 with y down, looks along
+/// `center + x * right_edge + y * bottom_edge`.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct ViewRays {
+    pub center: [f32; 3],
+    pub right_edge: [f32; 3],
+    pub bottom_edge: [f32; 3],
+}
+
+impl FlightScene {
+    /// View rays of the frame drawn by `render`, or by `render_interpolated_at`
+    /// when given the same previous frame and fraction.
+    pub fn view_rays(&self, interpolation: Option<(VisualFrame, f64)>) -> ViewRays {
+        let mission = self.mode == EncounterMode::Mission;
+        let basis = match interpolation {
+            _ if !mission || self.ticks == 0 => self.state.basis,
+            Some((previous, fraction)) => {
+                VisualFrame::between(previous, self.visual_frame(), fraction)
+                    .state
+                    .basis
+            }
+            None => self.presentation.display_state.basis,
+        };
+        let axis = |a: Axis3| [a.x, a.y, a.z].map(|v| f32::from(v) / 16384.0);
+        let (forward, right, up) = (axis(basis.forward), axis(basis.right), axis(basis.up));
+        let mix = |a: f32, b: f32| std::array::from_fn(|i| forward[i] * a + up[i] * b);
+        if mission {
+            // Inverse of the DOS star projection: 512 and 384 units, screen y along up.
+            return ViewRays {
+                center: forward,
+                right_edge: right.map(|v| v * 320.0 / 512.0),
+                bottom_edge: up.map(|v| v * 175.0 / 384.0),
+            };
+        }
+        // The practice chase camera looks 600 units ahead and 180 down.
+        let (ahead, below) = (600.0f32, 180.0f32);
+        let length = ahead.hypot(below);
+        let scale = 30.0f32.to_radians().tan();
+        ViewRays {
+            center: mix(ahead / length, -below / length),
+            right_edge: right.map(|v| v * scale * 640.0 / 350.0),
+            bottom_edge: mix(-below / length * scale, -ahead / length * scale),
+        }
+    }
+}
+
 fn visual_lerp_i64(old: i64, new: i64, fraction: f64) -> i64 {
     let delta = new.wrapping_sub(old);
     old.wrapping_add((delta as f64 * fraction).round() as i64)
@@ -197,6 +244,88 @@ mod visual_interpolation_tests {
                 .unwrap();
             assert!(b.x > a.x && b.x - a.x < 1.0);
         }
+    }
+
+    fn turned() -> Basis {
+        // Yaw, pitch and roll together, so a flipped or swapped axis shows.
+        let (yaw, pitch, roll) = (0.4f64, 0.3f64, 0.5f64);
+        let (sy, cy) = yaw.sin_cos();
+        let (sp, cp) = pitch.sin_cos();
+        let (sr, cr) = roll.sin_cos();
+        let axis = |v: [f64; 3]| {
+            let [x, y, z] = v.map(|c| (c * 16384.0).round() as i16);
+            Axis3 { x, y, z }
+        };
+        let (right, up) = ([cy, 0.0, -sy], [-sy * sp, cp, -cy * sp]);
+        Basis {
+            forward: axis([sy * cp, sp, cy * cp]),
+            right: axis(std::array::from_fn(|i| right[i] * cr + up[i] * sr)),
+            up: axis(std::array::from_fn(|i| up[i] * cr - right[i] * sr)),
+        }
+    }
+
+    fn along(rays: ViewRays, x: f32, y: f32) -> [f32; 3] {
+        let v: [f32; 3] = std::array::from_fn(|i| {
+            rays.center[i] + x * rays.right_edge[i] + y * rays.bottom_edge[i]
+        });
+        let length = v.iter().map(|c| c * c).sum::<f32>().sqrt();
+        v.map(|c| c / length)
+    }
+
+    #[test]
+    fn view_rays_meet_the_stars_where_the_mission_draws_them() {
+        let mut scene = FlightScene::mission();
+        scene.state.basis = turned();
+        let mut checked = 0;
+        for star in STAR_DIRECTIONS {
+            let Some((x, y)) = project_star(turned(), star) else {
+                continue;
+            };
+            let (fx, fy) = smooth_star_offset(turned(), star);
+            assert!((fx - f32::from(x)).abs() < 1.1 && (fy - f32::from(y)).abs() < 1.1);
+            let ray = along(scene.view_rays(None), fx / 320.0, fy / 175.0);
+            for (a, b) in ray.into_iter().zip([star.x, star.y, star.z]) {
+                assert!((a - f32::from(b) / 16384.0).abs() < 0.001, "{star:?}");
+            }
+            checked += 1;
+        }
+        assert!(checked > 10);
+    }
+
+    #[test]
+    fn view_rays_match_the_practice_camera() {
+        let mut scene = FlightScene::practice();
+        scene.state.basis = turned();
+        let camera = scene.camera_for(&scene.state);
+        let vp = Viewport::new(640.0, 350.0);
+        for (x, y) in [(0.0, 0.0), (0.8, 0.1), (-0.3, 0.9), (0.5, -0.7)] {
+            let [dx, dy, dz] = along(scene.view_rays(None), x, y).map(|v| v * 1000.0);
+            // Same axis order as `direction`.
+            let point = Point3D::new(camera.eye.x + dz, camera.eye.y - dx, camera.eye.z + dy);
+            let screen = camera.camera_to_screen(camera.world_to_camera(point), &vp);
+            assert!(
+                (screen.x - 320.0 * (1.0 + x)).abs() < 0.2,
+                "{x} {y} {screen:?}"
+            );
+            assert!(
+                (screen.y - 175.0 * (1.0 + y)).abs() < 0.2,
+                "{x} {y} {screen:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn view_rays_follow_the_interpolated_view() {
+        let mut scene = FlightScene::mission();
+        scene.ticks = 11;
+        let mut previous = scene.visual_frame();
+        previous.ticks = 10;
+        scene.presentation.display_state.basis = turned();
+        let start = scene.view_rays(Some((previous, 0.0)));
+        let middle = scene.view_rays(Some((previous, 0.5)));
+        let end = scene.view_rays(Some((previous, 1.0)));
+        assert_eq!(end, scene.view_rays(None));
+        assert!(start.center != middle.center && middle.center != end.center);
     }
 
     #[test]

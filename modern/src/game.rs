@@ -9,7 +9,9 @@ use netwars_client::{
     postgame::{PostGame, PostGameScreen},
     postgame_controls::{self, AppliedAction, PostGameInput},
     scores::{default_score_path, ScoreBoard, ScoreStore},
-    spatial::{BattleStatus, BiosPhase, FlightScene, SpeakerCue, VisualFrame, WeaponControls},
+    spatial::{
+        BattleStatus, BiosPhase, FlightScene, SpeakerCue, ViewRays, VisualFrame, WeaponControls,
+    },
     spatial_controls::{ControlFrame, SteeringMode},
 };
 use winit::keyboard::KeyCode;
@@ -39,7 +41,8 @@ pub struct Game {
     help: bool,
     pub quit: bool,
     pub cue: Option<SpeakerCue>,
-    pub skybox: crate::skybox60::Skybox60,
+    /// View for the backdrop behind the current frame, if it has one.
+    pub sky: Option<ViewRays>,
     pub showcase: bool,
     pub showcase_kind: crate::ship_models::ShipKind,
     pub showcase_seed: u32,
@@ -105,7 +108,7 @@ impl Game {
             help: false,
             quit: false,
             cue: None,
-            skybox: crate::skybox60::Skybox60::new(),
+            sky: None,
             showcase: false,
             showcase_kind: crate::ship_models::ShipKind::Fighter,
             showcase_seed: 0x42,
@@ -191,6 +194,7 @@ impl Game {
     pub fn frame(&mut self, dt: f64, input: &Input, window: (f32, f32)) -> &RenderBuffer {
         let dt = if dt.is_finite() && dt >= 0.0 { dt } else { 0.0 };
         self.elapsed_time += dt;
+        self.sky = None;
         if self.session.is_practice() {
             return self.practice60_frame(dt, input, window);
         }
@@ -330,6 +334,23 @@ mod tests {
         assert_eq!(game.scene.ticks, 61);
         assert_ne!(game.scene.state.pos, netwars_spatial::Vec3::default());
         assert!(game.postgame.is_none());
+    }
+
+    #[test]
+    fn sky_appears_in_flight_and_turns_with_the_view() {
+        let mut game = Game::new_mission60(false);
+        let mut input = Input::default();
+        input.cursor = (320.0, 175.0);
+        draw(&mut game, &mut input);
+        assert!(game.sky.is_none(), "the title screen has no sky");
+        start_mission60(&mut game, &mut input);
+        let start = game.sky.expect("sky in flight");
+        key(&mut input, KeyCode::ArrowUp, true);
+        for _ in 0..60 {
+            game.frame(1.0 / 60.0, &input, (640.0, 350.0));
+            input.end_frame();
+        }
+        assert_ne!(game.sky.unwrap().center, start.center);
     }
 
     #[test]
