@@ -1,4 +1,7 @@
+import hashlib
+import json
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -40,6 +43,29 @@ class ClaimStatus(unittest.TestCase):
             g.parse_bindings(BINDING.replace("      axioms", "      status: pass\n      axioms"))
         with self.assertRaises(ValueError):
             g.parse_bindings('\n  - id: NW-X-002\n    statement: "Empty."\n')
+
+    def test_manifest_must_be_clean_and_current(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "seen.txt").write_text("dos")
+            record = {"mismatches": 0, "files": {
+                "observations": {"seen.txt": hashlib.sha256(b"dos").hexdigest()}}}
+            manifest = root / "manifest.json"
+
+            def problems(value):
+                manifest.write_text(json.dumps(value))
+                return g.manifest_problems(manifest, root)
+
+            self.assertEqual(problems(record), [])
+            self.assertTrue(problems({**record, "mismatches": 1}))
+            self.assertTrue(problems({**record, "files": {"observations": {}}}))
+            self.assertTrue(problems({"files": record["files"]}))
+            (root / "seen.txt").write_text("edited")
+            self.assertTrue(problems(record))
+            (root / "seen.txt").unlink()
+            self.assertTrue(problems(record))
+            manifest.unlink()
+            self.assertTrue(g.manifest_problems(manifest, root))
 
 
 if __name__ == "__main__":
