@@ -14,7 +14,14 @@ impl Game {
         let before = self.scene.battle_status();
         let flow = self.handle_active_input(input, click, before, animation_steps);
         self.update_banner(dt);
-        let frame = input.frame(window);
+        let mut frame = input.frame(window, self.wide);
+        if let Some(pointer) = input.touch.pointer(self.steering) {
+            frame.cursor = pointer;
+        }
+        // The 18.2 Hz simulation changes the throttle by eight in each step.
+        if let Some(speed) = input.touch.speed_keys(self.scene.state.throttle, 8) {
+            (frame.shift, frame.control) = speed;
+        }
         self.sample_active_controls(frame, flow);
         self.advance_active_simulation(dt, input, frame, flow);
         self.render_active_frame(viewport, before, flow.skip, animation_steps)
@@ -205,7 +212,15 @@ impl Game {
                 let mission = session.world.as_mut().expect("initialized mission");
                 for _ in 0..batch.steps {
                     let before_update = self.scene.visual_frame();
-                    let controls = frame.pilot_input(&mut self.weapons);
+                    let mut controls = frame.pilot_input(&mut self.weapons);
+                    let ship = &mut mission.combat.player.flight;
+                    let step = crate::control60::ControlRates60::THROTTLE_STEP;
+                    if let Some(speed) = input.touch.speed_keys(ship.state.throttle, step) {
+                        (controls.flight.accelerate, controls.flight.decelerate) = speed;
+                    }
+                    if let Some(throttle) = input.touch.throttle() {
+                        ship.settle_throttle(throttle);
+                    }
                     let event = mission.step_with_roll(
                         controls.flight,
                         controls.missile,
@@ -326,7 +341,21 @@ impl Game {
             } else {
                 false
             };
-            crate::hud60::render_weapons_hud(&mut self.buffer, missile_ammo, locked, false, false);
+            self.status = ShipStatus {
+                ammo: missile_ammo,
+                locked,
+                throttle: self.scene.state.throttle,
+            };
+            // The missile button shows the same state on a touch screen.
+            if !self.touch {
+                crate::hud60::render_weapons_hud(
+                    &mut self.buffer,
+                    missile_ammo,
+                    locked,
+                    false,
+                    false,
+                );
+            }
 
             // Tactical Target Scanner HUD preview for tracked enemy
             if let Some(session) = self.session.mission() {
@@ -358,6 +387,7 @@ impl Game {
                             4 => crate::ship_models::ShipKind::Carrier,
                             _ => crate::ship_models::ShipKind::Fighter,
                         };
+                        let first = self.buffer.commands.len();
                         crate::ship_models::render_target_scanner(
                             &mut self.buffer,
                             name,
@@ -367,6 +397,7 @@ impl Game {
                             kind,
                             target.active as u32 * 0x1337,
                         );
+                        self.buffer.spread_from(first, 0.0, self.spread);
                     }
                 }
             }
@@ -382,7 +413,7 @@ impl Game {
             );
         } else if self.help && !self.intro && self.scene.battle_status() != BattleStatus::Victory {
             crate::hud60::render_help_modal(&mut self.buffer);
-        } else if self.paused {
+        } else if self.paused && !self.touch {
             crate::hud60::render_pause(&mut self.buffer);
         }
 

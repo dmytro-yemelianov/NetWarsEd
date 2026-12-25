@@ -85,6 +85,11 @@ impl Orientation60 {
         (pitch, yaw)
     }
 
+    /// See `ControlRates60::settle_throttle`.
+    pub fn settle_throttle(&mut self, throttle: i32) -> bool {
+        self.controls.settle_throttle(throttle)
+    }
+
     pub fn throttle(&self) -> i64 {
         self.controls.throttle()
     }

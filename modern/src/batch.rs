@@ -87,6 +87,15 @@ impl Batch {
         }
         self.vertices.clear();
         self.vertices.reserve(estimate);
+        self.append(commands, models);
+    }
+
+    /// Add commands drawn on top, in the same logical positions.
+    pub fn build_overlay(&mut self, commands: &RenderBuffer) {
+        self.append(commands, None);
+    }
+
+    fn append(&mut self, commands: &RenderBuffer, models: Option<&ClassicModels>) {
         for command in &commands.commands {
             match command {
                 DrawCommand::Line(line) => {

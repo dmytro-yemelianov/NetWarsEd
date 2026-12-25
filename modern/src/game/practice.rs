@@ -86,7 +86,7 @@ impl Game {
             session.ticks = 0;
             self.weapons.suspend();
         }
-        let frame = input.frame(window);
+        let frame = input.frame(window, self.wide);
         frame.sample_weapons(&mut self.weapons, self.paused || self.showcase);
         self.cue = None;
 
@@ -109,7 +109,15 @@ impl Game {
                 .clock
                 .advance(elapsed, crate::properties::MAX_CATCH_UP_STEPS);
             for _ in 0..batch.steps {
-                let controls = frame.pilot_input(&mut self.weapons);
+                let mut controls = frame.pilot_input(&mut self.weapons);
+                let ship = &mut session.world.flight;
+                let step = crate::control60::ControlRates60::THROTTLE_STEP;
+                if let Some(speed) = input.touch.speed_keys(ship.state.throttle, step) {
+                    (controls.flight.accelerate, controls.flight.decelerate) = speed;
+                }
+                if let Some(throttle) = input.touch.throttle() {
+                    ship.settle_throttle(throttle);
+                }
                 let event = session.world.step_controls_with_roll(
                     controls.flight,
                     controls.missile,
@@ -153,6 +161,11 @@ impl Game {
                 && netwars_spatial::target_contact(&session.world.flight.state, target.pos).lock
         });
         crate::hud60::render_reticle(&mut self.buffer, locked);
+        self.status = crate::touch::ShipStatus {
+            ammo: session.world.missile_ammo,
+            locked,
+            throttle: session.world.flight.state.throttle,
+        };
 
         let live = session.world.targets.iter();
         crate::hud60::render_practice_status(

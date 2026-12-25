@@ -1,6 +1,11 @@
 use crate::{
-    clock60::FixedClock60, flight60::Flight60, input::Input, mission60::Mission60,
-    practice60::Practice60, view::ViewRect,
+    clock60::FixedClock60,
+    flight60::Flight60,
+    input::Input,
+    mission60::Mission60,
+    practice60::Practice60,
+    touch::{ShipStatus, TouchScreen},
+    view::ViewRect,
 };
 use netwars_client::{
     classic_menu::ClassicMenu,
@@ -48,9 +53,16 @@ pub struct Game {
     pub showcase_seed: u32,
     pub elapsed_time: f64,
     buffer: RenderBuffer,
+    overlay: RenderBuffer,
     previous_visual: Option<VisualFrame>,
     session: Session,
     animation: Animation,
+    touch: bool,
+    /// Whether the picture fills the window instead of keeping the DOS shape.
+    wide: bool,
+    /// How far the instruments move outwards in a wide view.
+    spread: f32,
+    status: ShipStatus,
 }
 
 /// The practice scene without its full-size status text; `hud60` draws that here.
@@ -72,11 +84,13 @@ impl Game {
         let mut game = Self::new_legacy18(persist_scores);
         game.session = Session::Mission(Box::default());
         game.scene.set_smooth_geometry(true);
+        game.wide = true;
         game
     }
 
     pub fn set_smooth_geometry(&mut self, enabled: bool) {
         self.scene.set_smooth_geometry(enabled);
+        self.wide = enabled;
     }
 
     /// Independent compatibility path used for DOS verification.
@@ -128,9 +142,14 @@ impl Game {
             showcase_seed: 0x42,
             elapsed_time: 0.0,
             buffer: RenderBuffer::new(),
+            overlay: RenderBuffer::new(),
             previous_visual: None,
             session: Session::Legacy,
             animation: Animation::default(),
+            touch: false,
+            wide: false,
+            spread: 0.0,
+            status: ShipStatus::default(),
         }
     }
 
@@ -145,6 +164,7 @@ impl Game {
             ticks: 0,
         }));
         game.postgame = None;
+        game.wide = true;
         game
     }
 
@@ -156,6 +176,10 @@ impl Game {
         self.session
             .mission()
             .and_then(|session| session.world.as_ref())
+    }
+
+    pub fn is_wide(&self) -> bool {
+        self.wide
     }
 
     pub fn needs_text(&self) -> bool {
@@ -205,7 +229,73 @@ impl Game {
         }
     }
 
+    /// What a touch means for the frame that was just shown.
+    pub fn touch_screen(&self) -> TouchScreen {
+        if let Some(post) = &self.postgame {
+            match post.screen {
+                PostGameScreen::Initials => TouchScreen::Initials,
+                PostGameScreen::Title | PostGameScreen::Scores => TouchScreen::Title,
+                PostGameScreen::SelectLevel => TouchScreen::Tap,
+            }
+        } else if self.scene.game_over || self.intro {
+            TouchScreen::Tap
+        } else if self.paused {
+            TouchScreen::Paused
+        } else if self.scene.battle_status() == BattleStatus::Playing {
+            TouchScreen::Playing
+        } else {
+            TouchScreen::Tap
+        }
+    }
+
+    /// Pause a running mission, for example when the app leaves the screen.
+    pub fn pause(&mut self) {
+        if self.touch_screen() == TouchScreen::Playing {
+            self.paused = true;
+            self.session.reset_mission_clock();
+            self.animation.reset_clock();
+        }
+    }
+
+    /// The stick drives the original mouse steering.
+    fn start_touch(&mut self) {
+        self.steering = SteeringMode::Mouse;
+        self.menu.mouse_enabled = true;
+        self.menu.mouse_reversed = false;
+        self.menu.selected[1] = [false, true, false];
+    }
+
     pub fn frame(&mut self, dt: f64, input: &Input, window: (f32, f32)) -> &RenderBuffer {
+        if input.touch.is_active() && !self.touch {
+            self.start_touch();
+        }
+        self.touch = input.touch.is_active();
+        // The touch controls take the sides, so there the instruments stay together.
+        self.spread = if self.wide && !self.touch {
+            ViewRect::margins(window.0, window.1).0
+        } else {
+            0.0
+        };
+        self.scene.set_instrument_spread(self.spread);
+        self.scene_frame(dt, input, window);
+        self.overlay.clear();
+        if self.touch {
+            let screen = input.touch.screen(self.touch_screen());
+            crate::touch::reword_hints(&mut self.buffer);
+            crate::touch::render(&mut self.overlay, &input.touch, screen, self.status);
+            if screen == TouchScreen::Title {
+                crate::touch::render_menu(&mut self.overlay, &input.touch, &self.menu);
+            }
+        }
+        &self.buffer
+    }
+
+    /// Touch controls of the last frame, to draw on top of it.
+    pub fn overlay(&self) -> &RenderBuffer {
+        &self.overlay
+    }
+
+    fn scene_frame(&mut self, dt: f64, input: &Input, window: (f32, f32)) -> &RenderBuffer {
         let dt = if dt.is_finite() && dt >= 0.0 { dt } else { 0.0 };
         self.elapsed_time += dt;
         self.sky = None;
@@ -225,7 +315,10 @@ impl Game {
         self.buffer.clear();
         self.cue = None;
         let view = ViewRect::fit(window.0, window.1);
-        let click = input.click() && view.contains(input.cursor);
+        // Beside the view, thumbs may start the game but not choose a level or
+        // skip a result while they still press the fire button.
+        let anywhere = self.touch && (self.intro || self.touch_screen() == TouchScreen::Title);
+        let click = input.click() && (anywhere || view.contains(input.cursor));
         if self.scene.game_over || self.postgame.is_some() {
             return self.postgame_frame(dt, input, &view, &viewport, click, animation_steps);
         }
@@ -359,7 +452,8 @@ mod tests {
                 !matches!(command, netwars_client::draw::DrawCommand::Text { text, .. }
                     if text.starts_with('T') && text.contains(" / "))
             });
-            crate::hud60::tests::assert_text_is_clear(&hud, screen);
+            let margin = ViewRect::margins(640.0, 350.0).0;
+            crate::hud60::tests::assert_wide_text_is_clear(&hud, margin, screen);
         };
         let mut input = Input::default();
         input.cursor = (320.0, 175.0);
@@ -384,6 +478,35 @@ mod tests {
                 netwars_client::draw::DrawCommand::Text { text, .. } if text == "PAUSED"
             )));
         }
+    }
+
+    #[test]
+    fn instruments_move_to_the_edges_unless_touch_controls_are_there() {
+        let score_x = |touch: bool, window: (f32, f32)| {
+            let mut input = Input::default();
+            let mut game = Game::new_mission60(false);
+            start_mission60(&mut game, &mut input);
+            input.touch.set_active(touch);
+            game.frame(1.0 / 60.0, &input, window);
+            game.buffer
+                .commands
+                .iter()
+                .find_map(|command| match command {
+                    netwars_client::draw::DrawCommand::Text { text, pos, .. }
+                        if text.starts_with("SCORE") =>
+                    {
+                        Some(pos.x)
+                    }
+                    _ => None,
+                })
+                .unwrap()
+        };
+        let classic = score_x(false, (800.0, 600.0));
+        let window = (874.0, 402.0);
+        let margin = ViewRect::margins(window.0, window.1).0;
+        assert!(margin > 100.0);
+        assert!((score_x(false, window) - classic - margin).abs() < 0.01);
+        assert_eq!(score_x(true, window), classic);
     }
 
     #[test]

@@ -127,11 +127,14 @@ impl FlightScene {
             } else {
                 self.shields > 0
             } {
+                let spread = self.render.instrument_spread;
+                let first = buffer.commands.len();
                 if visual.is_some() {
                     self.mission_radar_inner(vp, buffer, None, visual);
                 } else {
                     self.mission_radar(vp, buffer);
                 }
+                buffer.spread_from(first, vp.width * 0.5, spread);
                 draw_mission_reticle_mode(
                     vp,
                     buffer,
@@ -141,36 +144,44 @@ impl FlightScene {
                 if let Some((x, y)) = self.presentation.mouse_aim {
                     draw_mission_mouse_indicator(vp, buffer, x, y);
                 }
-                draw_mission_instruments(
-                    vp,
-                    buffer,
-                    self.render.classic_models.as_deref(),
-                    MissionInstrumentState {
-                        throttle: view_state.throttle,
-                        shields: if mission_frame {
-                            self.presentation.display_shields
-                        } else {
-                            self.shields
-                        },
-                        velocity: self.presentation.display_velocity,
-                        gun: if mission_frame {
-                            self.presentation.display_gun_power
-                        } else {
-                            self.gun_power
-                        },
-                        boost: if mission_frame {
-                            self.presentation.display_boost
-                        } else {
-                            self.boost
-                        },
-                        wireframe: self.render.wireframe,
-                        smooth: self.render.smooth_geometry,
+                let first = buffer.commands.len();
+                let state = MissionInstrumentState {
+                    throttle: view_state.throttle,
+                    shields: if mission_frame {
+                        self.presentation.display_shields
+                    } else {
+                        self.shields
                     },
-                );
+                    velocity: self.presentation.display_velocity,
+                    gun: if mission_frame {
+                        self.presentation.display_gun_power
+                    } else {
+                        self.gun_power
+                    },
+                    boost: if mission_frame {
+                        self.presentation.display_boost
+                    } else {
+                        self.boost
+                    },
+                    wireframe: self.render.wireframe,
+                    smooth: self.render.smooth_geometry,
+                };
+                if state.smooth {
+                    draw_modern_instruments(vp, buffer, state);
+                } else {
+                    draw_mission_instruments(
+                        vp,
+                        buffer,
+                        self.render.classic_models.as_deref(),
+                        state,
+                    );
+                }
+                buffer.spread_from(first, vp.width * 0.5, spread);
             }
             if omit_text {
                 return;
             }
+            let first = buffer.commands.len();
             draw_classic_text_calls(
                 vp,
                 buffer,
@@ -180,6 +191,7 @@ impl FlightScene {
                     .map(|(x, y, text)| classic_text(x, y, 0, false, text))
                     .collect(),
             );
+            buffer.spread_from(first, vp.width * 0.5, self.render.instrument_spread);
             if self.presentation.display_death || self.presentation.display_restart_prompt {
                 draw_classic_text_calls(
                     vp,

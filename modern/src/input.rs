@@ -1,4 +1,4 @@
-use crate::view::ViewRect;
+use crate::{touch::Touch, view::ViewRect};
 use netwars_client::spatial_controls::{Button, ControlFrame};
 use std::collections::HashSet;
 use winit::{
@@ -14,6 +14,7 @@ pub struct Input {
     right: Button,
     pub cursor: (f32, f32),
     pub characters: Vec<char>,
+    pub touch: Touch,
 }
 
 impl Input {
@@ -102,10 +103,15 @@ impl Input {
         .find_map(|(key, code)| self.is_pressed(key).then_some(code))
     }
 
-    pub fn frame(&self, viewport: (f32, f32)) -> ControlFrame {
+    /// `wide` when the picture fills the window, so that clicks count beside the view.
+    pub fn frame(&self, viewport: (f32, f32), wide: bool) -> ControlFrame {
         let rect = ViewRect::fit(viewport.0, viewport.1);
         let point = rect.logical(self.cursor);
-        let inside = rect.contains(self.cursor);
+        let inside = if wide {
+            ViewRect::frame(viewport.0, viewport.1).contains(self.cursor)
+        } else {
+            rect.contains(self.cursor)
+        };
         let button = |key| Button {
             held: self.is_held(key),
             pressed: self.is_pressed(key),
@@ -147,6 +153,7 @@ impl Input {
     }
 
     pub fn focus_lost(&mut self) {
+        self.touch.release();
         self.held.clear();
         self.pressed.clear();
         self.left = Button::default();
@@ -170,7 +177,7 @@ mod tests {
         input.mouse(MouseButton::Left, ElementState::Released);
         input.mouse(MouseButton::Right, ElementState::Pressed);
         input.mouse(MouseButton::Right, ElementState::Released);
-        let frame = input.frame((640.0, 350.0));
+        let frame = input.frame((640.0, 350.0), false);
         let mut weapons = WeaponControls::default();
         frame.sample_weapons(&mut weapons, false);
         assert_eq!(weapons.next_tick(), (true, true));
@@ -189,7 +196,7 @@ mod tests {
         );
         input.mouse(MouseButton::Left, ElementState::Pressed);
         input.focus_lost();
-        let frame = input.frame((640.0, 350.0));
+        let frame = input.frame((640.0, 350.0), false);
         assert!(!frame.shift);
         assert!(!frame.left_mouse.held && !frame.left_mouse.pressed);
     }
@@ -201,7 +208,7 @@ mod tests {
         input.key(KeyCode::KeyS, ElementState::Pressed, false, None, false);
         input.key(KeyCode::KeyA, ElementState::Pressed, false, None, false);
         input.key(KeyCode::KeyD, ElementState::Pressed, false, None, false);
-        let frame = input.frame((640.0, 350.0));
+        let frame = input.frame((640.0, 350.0), false);
         assert!(frame.shift);
         assert!(frame.control);
         assert!(frame.left);

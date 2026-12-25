@@ -281,7 +281,7 @@ mod visual_interpolation_tests {
             let Some((x, y)) = project_star(turned(), star) else {
                 continue;
             };
-            let (fx, fy) = smooth_star_offset(turned(), star);
+            let (fx, fy) = smooth_star_offset(turned(), star).unwrap();
             assert!((fx - f32::from(x)).abs() < 1.1 && (fy - f32::from(y)).abs() < 1.1);
             let ray = along(scene.view_rays(None), fx / 320.0, fy / 175.0);
             for (a, b) in ray.into_iter().zip([star.x, star.y, star.z]) {

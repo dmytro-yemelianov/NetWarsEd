@@ -479,6 +479,11 @@ impl FlightScene {
     }
 
     /// Draw model faces as GPU geometry rather than DOS pixel spans.
+    /// Move the mission instruments apart for a view wider than the DOS screen.
+    pub fn set_instrument_spread(&mut self, logical_pixels: f32) {
+        self.render.instrument_spread = logical_pixels;
+    }
+
     pub fn set_smooth_geometry(&mut self, enabled: bool) {
         self.render.smooth_geometry = enabled;
     }
@@ -1357,6 +1362,7 @@ use presentation_world::WorldRender;
 
 mod geometry;
 mod geometry_hud;
+mod geometry_instruments;
 mod geometry_models;
 mod geometry_primitives;
 mod geometry_text;
@@ -1366,6 +1372,7 @@ use geometry_hud::*;
 pub use geometry_hud::{
     mission_instrument_glyph_lines, mission_instrument_lines, mission_reticle_lines,
 };
+use geometry_instruments::*;
 use geometry_models::*;
 pub use geometry_models::{
     trace_classic_model_queue, trace_classic_model_queue_mode, trace_explosion_queue,

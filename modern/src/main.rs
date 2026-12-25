@@ -7,12 +7,23 @@ use netwars_client::{
     classic_models::{local_models, ClassicModels},
     spatial::DISPLAY_STEP,
 };
-use netwars_modern::{batch::Batch, game::Game, input::Input, properties, view::ViewRect};
+use netwars_modern::{
+    batch::Batch,
+    controls::{Controls, Insets},
+    game::Game,
+    input::Input,
+    touch,
+    view::ViewRect,
+};
 use std::{sync::Arc, time::Instant};
+#[cfg(not(target_os = "ios"))]
+use winit::dpi::LogicalSize;
+#[cfg(target_os = "ios")]
+use winit::window::WindowAttributes;
 use winit::{
     application::ApplicationHandler,
-    dpi::LogicalSize,
-    event::{ElementState, WindowEvent},
+    dpi::PhysicalSize,
+    event::{ElementState, MouseButton, TouchPhase, WindowEvent},
     event_loop::{ActiveEventLoop, ControlFlow, EventLoop},
     keyboard::{KeyCode, PhysicalKey},
     window::{Fullscreen, Window, WindowId},
@@ -38,10 +49,54 @@ struct App {
     practice60: bool,
     smooth_visual: bool,
     cursor_hidden: bool,
+    /// The mouse acts as a finger, to try the touch controls on a computer.
+    mouse_touch: bool,
+    controls_file: Option<std::path::PathBuf>,
+}
+
+/// The drawable size. On iOS the inner size leaves out the safe area, but the
+/// surface and the touch positions cover the whole window.
+fn surface_size(window: &Window) -> PhysicalSize<u32> {
+    if cfg!(target_os = "ios") {
+        window.outer_size()
+    } else {
+        window.inner_size()
+    }
+}
+
+/// Space next to the window edges that the camera, the rounded corners and the
+/// home indicator need.
+fn safe_insets(window: &Window) -> Insets {
+    let (Ok(inner), Ok(outer)) = (window.inner_position(), window.outer_position()) else {
+        return Insets::default();
+    };
+    if !cfg!(target_os = "ios") {
+        return Insets::default();
+    }
+    let left = (inner.x - outer.x) as f32;
+    let top = (inner.y - outer.y) as f32;
+    let width = window.outer_size().width as f32 - window.inner_size().width as f32;
+    let height = window.outer_size().height as f32 - window.inner_size().height as f32;
+    Insets {
+        left,
+        right: width - left,
+        bottom: height - top,
+    }
+}
+
+#[cfg(target_os = "ios")]
+fn ios_attributes(attributes: WindowAttributes) -> WindowAttributes {
+    use winit::platform::ios::{ScreenEdge, ValidOrientations, WindowAttributesExtIOS};
+    attributes
+        .with_valid_orientations(ValidOrientations::Landscape)
+        .with_prefers_status_bar_hidden(true)
+        // Swipes near the edge belong to the stick first, then to the system.
+        .with_preferred_screen_edges_deferring_system_gestures(ScreenEdge::ALL)
 }
 
 impl App {
     fn new(smoke: bool, audio_smoke: bool, practice60: bool, legacy18: bool) -> Self {
+        let input = Input::default();
         Self {
             window: None,
             gpu: None,
@@ -52,7 +107,7 @@ impl App {
             } else {
                 Game::new(!smoke)
             },
-            input: Input::default(),
+            input,
             batch: Batch::default(),
             audio: None,
             models: local_models(),
@@ -69,6 +124,43 @@ impl App {
             practice60,
             smooth_visual: !legacy18 && !practice60,
             cursor_hidden: false,
+            mouse_touch: false,
+            controls_file: None,
+        }
+    }
+
+    /// Use the saved control profiles, and save later changes there.
+    fn enable_touch(&mut self, mouse: bool) {
+        self.mouse_touch = mouse;
+        self.input.touch.set_active(true);
+        if self.smoke {
+            return;
+        }
+        let path = std::env::var_os("NETWARS_MODERN_CONTROLS_FILE").map_or_else(
+            || netwars_client::scores::default_score_path().with_file_name("modern-controls.txt"),
+            std::path::PathBuf::from,
+        );
+        self.input.touch.set_controls(Controls::load(&path));
+        self.controls_file = Some(path);
+    }
+
+    fn touch_event(&mut self, window: &Window, phase: TouchPhase, id: u64, cursor: (f32, f32)) {
+        let size = surface_size(window);
+        let view = ViewRect::fit(size.width as f32, size.height as f32);
+        let point = view.logical_unclamped(cursor);
+        match phase {
+            TouchPhase::Started => {
+                touch::set_screen(&mut self.input, self.game.touch_screen());
+                touch::began(&mut self.input, id, point, cursor);
+            }
+            TouchPhase::Moved => touch::moved(&mut self.input, id, point),
+            TouchPhase::Ended | TouchPhase::Cancelled => touch::ended(&mut self.input, id),
+        }
+        if let (Some(controls), Some(path)) = (self.input.touch.take_saved(), &self.controls_file) {
+            if let Err(error) = controls.save(path) {
+                eprintln!("Could not save the control profiles: {error}");
+                self.game.set_banner("CONTROLS NOT SAVED");
+            }
         }
     }
 
@@ -91,18 +183,23 @@ impl App {
 impl ApplicationHandler for App {
     fn resumed(&mut self, event_loop: &ActiveEventLoop) {
         if self.window.is_some() {
+            // Back in the foreground: do not count the time away.
+            self.previous = Instant::now();
             return;
         }
-        let attributes = Window::default_attributes()
-            .with_title(if self.practice60 {
-                "NetWars Modern — 60 Hz Practice Range"
-            } else {
-                "NetWars Modern"
-            })
-            .with_inner_size(LogicalSize::new(
-                properties::DEFAULT_WINDOW_WIDTH,
-                properties::DEFAULT_WINDOW_HEIGHT,
-            ));
+        let attributes = Window::default_attributes().with_title(if self.practice60 {
+            "NetWars Modern — 60 Hz Practice Range"
+        } else {
+            "NetWars Modern"
+        });
+        // Without a requested size the window fills the iOS screen.
+        #[cfg(target_os = "ios")]
+        let attributes = ios_attributes(attributes);
+        #[cfg(not(target_os = "ios"))]
+        let attributes = attributes.with_inner_size(LogicalSize::new(
+            netwars_modern::properties::DEFAULT_WINDOW_WIDTH,
+            netwars_modern::properties::DEFAULT_WINDOW_HEIGHT,
+        ));
         let window = match event_loop.create_window(attributes) {
             Ok(window) => Arc::new(window),
             Err(error) => {
@@ -111,7 +208,11 @@ impl ApplicationHandler for App {
                 return;
             }
         };
-        match futures_executor::block_on(Gpu::new(window.clone(), self.smooth_visual)) {
+        match futures_executor::block_on(Gpu::new(
+            window.clone(),
+            surface_size(&window),
+            self.smooth_visual,
+        )) {
             Ok(gpu) => {
                 self.gpu = Some(gpu);
                 self.window = Some(window);
@@ -131,6 +232,15 @@ impl ApplicationHandler for App {
                 self.failure = Some(format!("Could not initialize GPU: {error}"));
                 event_loop.exit();
             }
+        }
+    }
+
+    /// iOS calls this before the app leaves the screen, also for a phone call.
+    fn suspended(&mut self, _event_loop: &ActiveEventLoop) {
+        self.input.focus_lost();
+        self.game.pause();
+        if let Some(audio) = &mut self.audio {
+            audio.stop();
         }
     }
 
@@ -190,11 +300,35 @@ impl ApplicationHandler for App {
                 }
             }
             WindowEvent::CursorMoved { position, .. } => {
-                self.input.cursor = (position.x as f32, position.y as f32)
+                let cursor = (position.x as f32, position.y as f32);
+                if self.mouse_touch {
+                    self.touch_event(&window, TouchPhase::Moved, 0, cursor);
+                } else {
+                    self.input.touch.set_active(cfg!(target_os = "ios"));
+                }
+                self.input.cursor = cursor;
+            }
+            WindowEvent::Touch(event) => {
+                let cursor = (event.location.x as f32, event.location.y as f32);
+                self.touch_event(&window, event.phase, event.id, cursor);
+            }
+            WindowEvent::MouseInput { state, button, .. } if self.mouse_touch => {
+                if button == MouseButton::Left {
+                    let phase = match state {
+                        ElementState::Pressed => TouchPhase::Started,
+                        ElementState::Released => TouchPhase::Ended,
+                    };
+                    self.touch_event(&window, phase, 0, self.input.cursor);
+                }
             }
             WindowEvent::MouseInput { state, button, .. } => {
-                let size = window.inner_size();
-                let view = ViewRect::fit(size.width as f32, size.height as f32);
+                let size = surface_size(&window);
+                let (width, height) = (size.width as f32, size.height as f32);
+                let view = if self.game.is_wide() {
+                    ViewRect::frame(width, height)
+                } else {
+                    ViewRect::fit(width, height)
+                };
                 if state == ElementState::Released || view.contains(self.input.cursor) {
                     self.input.mouse(button, state);
                 }
@@ -237,9 +371,15 @@ impl ApplicationHandler for App {
                 if self.occluded {
                     return;
                 }
-                let size = window.inner_size();
+                let size = surface_size(&window);
                 if size.width == 0 || size.height == 0 {
                     return;
+                }
+                // Follow a rotation or a resized iPad window even without an event.
+                if let Some(gpu) = &mut self.gpu {
+                    if gpu.size() != size {
+                        gpu.resize(size.width, size.height);
+                    }
                 }
                 let now = Instant::now();
                 let interval = now.duration_since(self.previous).as_secs_f64();
@@ -252,6 +392,10 @@ impl ApplicationHandler for App {
                 if self.smoke {
                     self.smoke_input();
                 }
+                let extent = (size.width as f32, size.height as f32);
+                self.input
+                    .touch
+                    .set_window(extent, safe_insets(&window), self.game.is_wide());
                 let is_mission = self.game.postgame.is_none() && !self.game.intro;
                 let should_hide = self.game.should_hide_cursor();
                 if self.cursor_hidden != should_hide {
@@ -259,13 +403,12 @@ impl ApplicationHandler for App {
                     self.cursor_hidden = should_hide;
                 }
                 let scene_start = self.profile.as_ref().map(|_| Instant::now());
-                let commands =
-                    self.game
-                        .frame(dt, &self.input, (size.width as f32, size.height as f32));
+                let commands = self.game.frame(dt, &self.input, extent);
                 let scene_elapsed =
                     scene_start.map_or(std::time::Duration::ZERO, |start| start.elapsed());
                 let batch_start = self.profile.as_ref().map(|_| Instant::now());
                 self.batch.build(commands, self.models.as_deref());
+                self.batch.build_overlay(self.game.overlay());
                 let batch_elapsed =
                     batch_start.map_or(std::time::Duration::ZERO, |start| start.elapsed());
                 if let Some(audio) = &mut self.audio {
@@ -279,9 +422,10 @@ impl ApplicationHandler for App {
                     );
                 }
                 self.input.end_frame();
+                touch::set_screen(&mut self.input, self.game.touch_screen());
                 let submit_start = self.profile.as_ref().map(|_| Instant::now());
                 if let Some(gpu) = &mut self.gpu {
-                    match gpu.render(&self.batch.vertices, self.game.sky) {
+                    match gpu.render(&self.batch.vertices, self.game.sky, self.game.is_wide()) {
                         Ok(()) => {}
                         Err(wgpu::SurfaceError::Lost) => {
                             if let Err(error) = gpu.recover_surface() {
@@ -351,7 +495,8 @@ impl ApplicationHandler for App {
                     );
                 }
                 self.frames += 1;
-                if self.game.quit {
+                // iOS apps have no quit of their own; "Exit this mode" does nothing there.
+                if self.game.quit && !cfg!(target_os = "ios") {
                     event_loop.exit();
                 }
                 if self.smoke && self.frames >= smoke_frames {
@@ -402,6 +547,7 @@ Game Modes:\n  \
   --legacy18        Compatibility 18.2 Hz DOS flight mode for comparison\n\n\
 Visual & Testing Flags:\n  \
   --classic-visual  Disable geometry interpolation and run discrete visual steps\n  \
+  --touch           Use the mouse as a finger on the touch controls\n  \
   --smoke           Headless test: run 100 frames and exit 0 if healthy\n  \
   --audio-smoke     Verify audio backend during smoke test\n\n\
 Controls:\n  \
@@ -431,6 +577,7 @@ Controls:\n  \
             && *arg != "--mission60"
             && *arg != "--legacy18"
             && *arg != "--classic-visual"
+            && *arg != "--touch"
     }) {
         return Err(format!("unknown argument {argument:?}; use --help").into());
     }
@@ -451,6 +598,10 @@ Controls:\n  \
     if args.iter().any(|arg| arg == "--classic-visual") {
         app.game.set_smooth_geometry(false);
         app.smooth_visual = false;
+    }
+    let mouse = args.iter().any(|arg| arg == "--touch");
+    if mouse || cfg!(target_os = "ios") {
+        app.enable_touch(mouse);
     }
     event_loop.run_app(&mut app)?;
     if let Some(error) = app.failure {

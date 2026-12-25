@@ -25,6 +25,9 @@ cargo run --release --manifest-path modern/Cargo.toml          # modern
 cargo run --release -p netwars-client --features gui           # classic
 ```
 
+To play the modern client on an iPad or iPhone with touch controls, build it with Xcode: see
+[modern/ios/README.md](modern/ios/README.md).
+
 Pushing a tag such as `v0.1.0` builds the packages and prepares a draft release;
 `tools/release/package.sh 0.1.0` builds one locally.
 

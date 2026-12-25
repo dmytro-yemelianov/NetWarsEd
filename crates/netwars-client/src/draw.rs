@@ -154,6 +154,29 @@ pub struct RenderBuffer {
 }
 
 impl RenderBuffer {
+    /// Move the commands from index `first` on: those left of `middle` by `-dx`, the
+    /// others by `dx`. It takes centered instruments to the edges of a wide view.
+    pub fn spread_from(&mut self, first: usize, middle: f32, dx: f32) {
+        let side = |x: f32| if x < middle { -dx } else { dx };
+        for command in &mut self.commands[first..] {
+            match command {
+                DrawCommand::Line(line) => {
+                    let dx = side((line.start.x + line.end.x) * 0.5);
+                    line.start.x += dx;
+                    line.end.x += dx;
+                }
+                DrawCommand::Polygon { points, .. } => {
+                    let dx = side(points.first().map_or(middle, |point| point.x));
+                    for point in points {
+                        point.x += dx;
+                    }
+                }
+                DrawCommand::Circle { center, .. } => center.x += side(center.x),
+                DrawCommand::Text { pos, .. } => pos.x += side(pos.x),
+            }
+        }
+    }
+
     pub fn new() -> Self {
         Self {
             commands: Vec::new(),

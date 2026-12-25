@@ -5,6 +5,32 @@
 use crate::properties::{LOGICAL_HEIGHT, LOGICAL_WIDTH};
 use netwars_client::draw::{Color, Point2D, RenderBuffer};
 
+/// Panel colors: the EGA reds of the original instruments and title menu.
+pub const TITLE: Color = Color {
+    r: 1.0,
+    g: 1.0 / 3.0,
+    b: 1.0 / 3.0,
+    a: 1.0,
+};
+pub const FRAME: Color = Color {
+    r: 2.0 / 3.0,
+    g: 0.0,
+    b: 0.0,
+    a: 1.0,
+};
+pub const PANEL: Color = Color {
+    r: 0.05,
+    g: 0.0,
+    b: 0.0,
+    a: 0.92,
+};
+pub const BUTTON: Color = Color {
+    r: 0.22,
+    g: 0.0,
+    b: 0.0,
+    a: 0.95,
+};
+
 /// Width of host text: the renderer advances one `size` per character.
 pub fn text_width(text: &str, size: f32) -> f32 {
     text.len() as f32 * size
@@ -30,7 +56,7 @@ pub fn render_reticle(buffer: &mut RenderBuffer, locked: bool) {
     let cx = LOGICAL_WIDTH / 2.0;
     let cy = LOGICAL_HEIGHT / 2.0;
     let size = 10.0;
-    let color = if locked { Color::GREEN } else { Color::CYAN };
+    let color = if locked { Color::GREEN } else { TITLE };
     buffer.add_line(
         Point2D::new(cx - size, cy),
         Point2D::new(cx - 2.0, cy),
@@ -149,7 +175,7 @@ pub fn render_status_bar(
         format!("SCORE: {score}"),
         Point2D::new(x + 215.0, y - 9.0),
         8.0,
-        Color::CYAN,
+        TITLE,
     );
 
     // Stage.
@@ -172,16 +198,11 @@ pub fn render_weapons_hud(
     let (x, w) = (112.0, 304.0);
     let h = if is_practice { 25.0 } else { 14.0 };
     let y = LOGICAL_HEIGHT - 6.0 - h;
-    add_rect(buffer, x, y, w, h, Color::rgba(0.02, 0.05, 0.1, 0.7));
-    add_frame(buffer, x, y, w, h, Color::rgba(0.15, 0.45, 0.65, 0.6));
+    add_rect(buffer, x, y, w, h, PANEL);
+    add_frame(buffer, x, y, w, h, FRAME);
 
     let row = y + 10.5;
-    buffer.add_text(
-        "LASER SPACE/LMB",
-        Point2D::new(x + 6.0, row),
-        7.0,
-        Color::CYAN,
-    );
+    buffer.add_text("LASER SPACE/LMB", Point2D::new(x + 6.0, row), 7.0, TITLE);
     let (missile_status, missile_color) = if missile_ammo <= 0 {
         ("MISSILE EMPTY", Color::RED)
     } else if target_locked {
@@ -222,7 +243,7 @@ pub fn render_practice_status(
     throttle: i32,
 ) {
     for (row, text, color) in [
-        (0.0, "FLIGHT TRAINING".to_owned(), Color::CYAN),
+        (0.0, "FLIGHT TRAINING".to_owned(), TITLE),
         (1.0, format!("TARGETS  {targets}"), Color::WHITE),
         (2.0, format!("MISSILES {missiles}"), Color::WHITE),
         (3.0, format!("THROTTLE {throttle:+}"), Color::WHITE),
@@ -235,16 +256,9 @@ pub fn render_practice_status(
 pub fn render_pause(buffer: &mut RenderBuffer) {
     let cx = LOGICAL_WIDTH / 2.0;
     let (w, h, y) = (300.0, 38.0, 86.0);
-    add_rect(
-        buffer,
-        cx - w / 2.0,
-        y,
-        w,
-        h,
-        Color::rgba(0.02, 0.05, 0.10, 0.9),
-    );
-    add_frame(buffer, cx - w / 2.0, y, w, h, Color::CYAN);
-    add_centered(buffer, "PAUSED", cx, y + 19.0, 12.0, Color::CYAN);
+    add_rect(buffer, cx - w / 2.0, y, w, h, PANEL);
+    add_frame(buffer, cx - w / 2.0, y, w, h, FRAME);
+    add_centered(buffer, "PAUSED", cx, y + 19.0, 12.0, TITLE);
     add_centered(
         buffer,
         "ESC RESUME   F1 HELP   CMD+Q QUIT",
@@ -271,7 +285,7 @@ pub fn render_notice(buffer: &mut RenderBuffer, notice: Option<&str>) {
 
 /// Render a centered status banner across the upper HUD area.
 pub fn render_banner(buffer: &mut RenderBuffer, text: &str) {
-    add_centered(buffer, text, LOGICAL_WIDTH / 2.0, 20.0, 8.0, Color::CYAN);
+    add_centered(buffer, text, LOGICAL_WIDTH / 2.0, 20.0, 8.0, TITLE);
 }
 
 /// Render the tactical manual modal dialog overlay.
@@ -283,18 +297,11 @@ pub fn render_help_modal(buffer: &mut RenderBuffer) {
     let h = 275.0;
 
     // Translucent dark tactical background
-    add_rect(buffer, x, y, w, h, Color::rgba(0.02, 0.05, 0.10, 0.94));
+    add_rect(buffer, x, y, w, h, PANEL);
 
     // High-tech sci-fi double border
-    add_frame(buffer, x, y, w, h, Color::CYAN);
-    add_frame(
-        buffer,
-        x + 3.0,
-        y + 3.0,
-        w - 6.0,
-        h - 6.0,
-        Color::rgba(0.15, 0.55, 0.75, 0.5),
-    );
+    add_frame(buffer, x, y, w, h, FRAME);
+    add_frame(buffer, x + 3.0, y + 3.0, w - 6.0, h - 6.0, FRAME);
 
     // Corner accent brackets
     let bracket = 8.0;
@@ -322,16 +329,9 @@ pub fn render_help_modal(buffer: &mut RenderBuffer) {
     );
 
     // Header banner
-    add_rect(
-        buffer,
-        x + 4.0,
-        y + 4.0,
-        w - 8.0,
-        24.0,
-        Color::rgba(0.06, 0.18, 0.32, 0.95),
-    );
+    add_rect(buffer, x + 4.0, y + 4.0, w - 8.0, 24.0, BUTTON);
     let middle = x + w / 2.0;
-    add_centered(buffer, "FLIGHT MANUAL", middle, y + 16.0, 10.0, Color::CYAN);
+    add_centered(buffer, "FLIGHT MANUAL", middle, y + 16.0, 10.0, TITLE);
     add_centered(
         buffer,
         "F1 OR ESC: BACK TO COCKPIT",
@@ -348,7 +348,7 @@ pub fn render_help_modal(buffer: &mut RenderBuffer) {
         "-- FLIGHT CONTROLS --",
         Point2D::new(c1_x, row_y),
         8.0,
-        Color::CYAN,
+        TITLE,
     );
     row_y += 14.0;
     for (k, d) in [
@@ -395,7 +395,7 @@ pub fn render_help_modal(buffer: &mut RenderBuffer) {
     buffer.add_line(
         Point2D::new(x + 10.0, y + 128.0),
         Point2D::new(x + w - 10.0, y + 128.0),
-        Color::rgba(0.2, 0.5, 0.7, 0.4),
+        FRAME,
         1.0,
     );
 
@@ -454,6 +454,11 @@ pub(crate) mod tests {
 
     /// Every text must stay on screen and clear of every other text.
     pub(crate) fn assert_text_is_clear(buffer: &RenderBuffer, screen: &str) {
+        assert_wide_text_is_clear(buffer, 0.0, screen);
+    }
+
+    /// The same for a view with this many more logical pixels on both sides.
+    pub(crate) fn assert_wide_text_is_clear(buffer: &RenderBuffer, margin: f32, screen: &str) {
         use netwars_client::draw::{DrawCommand, TextStyle};
         let boxes: Vec<_> = buffer
             .commands
@@ -481,7 +486,10 @@ pub(crate) mod tests {
         assert!(!boxes.is_empty(), "{screen}: no text");
         for (i, &(text, x, y, w, h)) in boxes.iter().enumerate() {
             assert!(
-                x >= 0.0 && y >= 0.0 && x + w <= LOGICAL_WIDTH && y + h <= LOGICAL_HEIGHT,
+                x >= -margin
+                    && y >= 0.0
+                    && x + w <= LOGICAL_WIDTH + margin
+                    && y + h <= LOGICAL_HEIGHT,
                 "{screen}: {text:?} leaves the screen"
             );
             for &(other, ox, oy, ow, oh) in &boxes[i + 1..] {

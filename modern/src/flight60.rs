@@ -126,6 +126,13 @@ impl Flight60 {
         output.shot
     }
 
+    /// Take exactly this throttle, once the ship is within one step of it.
+    pub fn settle_throttle(&mut self, throttle: i32) {
+        if self.orientation.settle_throttle(throttle) {
+            self.state.throttle = throttle;
+        }
+    }
+
     pub fn apply_impact(&mut self, state: Flight) {
         self.state = state;
         self.velocity_integrator.reset();

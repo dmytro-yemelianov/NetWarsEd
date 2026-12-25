@@ -1,7 +1,7 @@
 use netwars_client::spatial::ViewRays;
 use netwars_modern::{batch::Vertex, properties, sky::Sky, view::ViewRect};
 use std::sync::Arc;
-use winit::window::Window;
+use winit::{dpi::PhysicalSize, window::Window};
 
 pub struct Gpu {
     instance: wgpu::Instance,
@@ -13,6 +13,10 @@ pub struct Gpu {
     config: wgpu::SurfaceConfiguration,
     pipeline: wgpu::RenderPipeline,
     sky: Sky,
+    sky_view: Option<ViewRays>,
+    view_scale: wgpu::Buffer,
+    bindings: wgpu::BindGroup,
+    wide: bool,
     vertices: wgpu::Buffer,
     capacity: u64,
     samples: u32,
@@ -20,8 +24,11 @@ pub struct Gpu {
 }
 
 impl Gpu {
-    pub async fn new(window: Arc<Window>, smooth: bool) -> Result<Self, String> {
-        let size = window.inner_size();
+    pub async fn new(
+        window: Arc<Window>,
+        size: PhysicalSize<u32>,
+        smooth: bool,
+    ) -> Result<Self, String> {
         let instance = wgpu::Instance::new(&wgpu::InstanceDescriptor::default());
         let surface = instance
             .create_surface(window.clone())
@@ -105,6 +112,20 @@ impl Gpu {
             cache: None,
         });
         let sky = Sky::new(&device, &queue, config.format, samples);
+        let view_scale = device.create_buffer(&wgpu::BufferDescriptor {
+            label: Some("NetWars view scale"),
+            size: 16,
+            usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
+            mapped_at_creation: false,
+        });
+        let bindings = device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: Some("NetWars batch bindings"),
+            layout: &pipeline.get_bind_group_layout(0),
+            entries: &[wgpu::BindGroupEntry {
+                binding: 0,
+                resource: view_scale.as_entire_binding(),
+            }],
+        });
         let capacity = properties::INITIAL_VERTEX_BUFFER_BYTES;
         let vertices = Self::buffer(&device, capacity);
         let multisample =
@@ -119,6 +140,10 @@ impl Gpu {
             config,
             pipeline,
             sky,
+            sky_view: None,
+            view_scale,
+            bindings,
+            wide: false,
             vertices,
             capacity,
             samples,
@@ -162,6 +187,10 @@ impl Gpu {
         })
     }
 
+    pub fn size(&self) -> PhysicalSize<u32> {
+        PhysicalSize::new(self.config.width, self.config.height)
+    }
+
     pub fn resize(&mut self, width: u32, height: u32) {
         if width == 0 || height == 0 {
             return;
@@ -201,20 +230,42 @@ impl Gpu {
         Ok(())
     }
 
+    /// Area of the target that shows the game.
+    fn frame_rect(&self, width: u32, height: u32) -> ViewRect {
+        if self.wide {
+            ViewRect::frame(width as f32, height as f32)
+        } else {
+            ViewRect::fit(width as f32, height as f32)
+        }
+    }
+
     fn encode_frame(
-        &self,
+        &mut self,
         encoder: &mut wgpu::CommandEncoder,
-        view: &wgpu::TextureView,
+        target: &wgpu::TextureView,
         multisample: Option<&wgpu::TextureView>,
-        width: u32,
-        height: u32,
+        (width, height): (u32, u32),
         count: usize,
     ) {
+        let view = ViewRect::fit(width as f32, height as f32);
+        let scale = [view.width / width as f32, view.height / height as f32];
+        self.queue.write_buffer(
+            &self.view_scale,
+            0,
+            bytemuck::cast_slice(&[scale[0], scale[1], 0.0, 0.0]),
+        );
+        // The sky covers the whole target, so its edges are that much further out.
+        let sky = self.sky_view.map(|rays| ViewRays {
+            center: rays.center,
+            right_edge: rays.right_edge.map(|v| v / scale[0]),
+            bottom_edge: rays.bottom_edge.map(|v| v / scale[1]),
+        });
+        self.sky.set_view(&self.queue, sky);
         let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
             label: Some("NetWars ordered primitives"),
             color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                view: multisample.unwrap_or(view),
-                resolve_target: multisample.map(|_| view),
+                view: multisample.unwrap_or(target),
+                resolve_target: multisample.map(|_| target),
                 ops: wgpu::Operations {
                     load: wgpu::LoadOp::Clear(wgpu::Color::BLACK),
                     store: wgpu::StoreOp::Store,
@@ -224,18 +275,19 @@ impl Gpu {
             timestamp_writes: None,
             occlusion_query_set: None,
         });
-        let rect = ViewRect::fit(width as f32, height as f32);
-        pass.set_viewport(rect.x, rect.y, rect.width, rect.height, 0.0, 1.0);
+        let rect = self.frame_rect(width, height);
         // Fractional viewport edges may cover a pixel whose center is just
         // outside the logical content. Keep every such pixel in the bars.
-        let left = rect.x.ceil() as u32;
-        let top = rect.y.ceil() as u32;
-        let right = (rect.x + rect.width).floor() as u32;
-        let bottom = (rect.y + rect.height).floor() as u32;
+        const ROUNDING: f32 = 0.01;
+        let left = (rect.x - ROUNDING).ceil().max(0.0) as u32;
+        let top = (rect.y - ROUNDING).ceil().max(0.0) as u32;
+        let right = ((rect.x + rect.width + ROUNDING).floor() as u32).min(width);
+        let bottom = ((rect.y + rect.height + ROUNDING).floor() as u32).min(height);
         if right > left && bottom > top {
             pass.set_scissor_rect(left, top, right - left, bottom - top);
             self.sky.draw(&mut pass);
             pass.set_pipeline(&self.pipeline);
+            pass.set_bind_group(0, &self.bindings, &[]);
             pass.set_vertex_buffer(0, self.vertices.slice(..));
             pass.draw(0..count as u32, 0..1);
         }
@@ -245,8 +297,10 @@ impl Gpu {
         &mut self,
         vertices: &[Vertex],
         sky: Option<ViewRays>,
+        wide: bool,
     ) -> Result<(), wgpu::SurfaceError> {
-        self.sky.set_view(&self.queue, sky);
+        self.sky_view = sky;
+        self.wide = wide;
         let bytes = bytemuck::cast_slice(vertices);
         if bytes.len() as u64 > self.capacity {
             self.capacity = (bytes.len() as u64).next_power_of_two();
@@ -267,9 +321,8 @@ impl Gpu {
         self.encode_frame(
             &mut encoder,
             &view,
-            self.multisample.as_ref(),
-            self.config.width,
-            self.config.height,
+            self.multisample.clone().as_ref(),
+            (self.config.width, self.config.height),
             vertices.len(),
         );
         self.queue.submit(Some(encoder.finish()));
@@ -277,9 +330,9 @@ impl Gpu {
         Ok(())
     }
 
-    /// Read back a frame using the same viewport and pipeline as the window.
+    /// Read back a frame using the same view and pipeline as the window.
     pub fn capture(
-        &self,
+        &mut self,
         count: usize,
         path: &std::path::Path,
         width: u32,
@@ -325,8 +378,7 @@ impl Gpu {
             &mut encoder,
             &view,
             multisample.as_ref(),
-            width,
-            height,
+            (width, height),
             count,
         );
         encoder.copy_texture_to_buffer(
@@ -361,7 +413,7 @@ impl Gpu {
         };
         let mut ppm = format!("P6\n{width} {height}\n255\n").into_bytes();
         let mut visible = 0usize;
-        let rect = ViewRect::fit(width as f32, height as f32);
+        let rect = self.frame_rect(width, height);
         let mut outside = 0usize;
         for (y, row) in bytes.chunks_exact(row_bytes as usize).enumerate() {
             for (x, pixel) in row[..width as usize * 4].chunks_exact(4).enumerate() {

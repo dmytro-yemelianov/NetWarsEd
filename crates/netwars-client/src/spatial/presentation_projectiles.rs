@@ -10,6 +10,11 @@ impl FlightScene {
         let visual = world.visual;
         let faces = &mut world.faces;
         if self.mode == EncounterMode::Mission {
+            let queue = if self.render.smooth_geometry {
+                queue_projectile_smooth
+            } else {
+                queue_projectile
+            };
             let player_shots =
                 visual.map_or(&self.presentation.player_shot_display, |v| &v.player_shots);
             let hostile_shots = visual.map_or(&self.presentation.hostile_shot_display, |v| {
@@ -17,12 +22,12 @@ impl FlightScene {
             });
             for (i, shot) in player_shots.iter().enumerate() {
                 if let Some(&(pos, ttl)) = shot.as_ref() {
-                    queue_projectile(view_state, pos, ttl, vp, faces, i as u8);
+                    queue(view_state, pos, ttl, vp, faces, i as u8);
                 }
             }
             for (i, shot) in hostile_shots.iter().enumerate() {
                 if let Some(&(pos, ttl)) = shot.as_ref() {
-                    queue_projectile(view_state, pos, ttl, vp, faces, 80 + i as u8);
+                    queue(view_state, pos, ttl, vp, faces, 80 + i as u8);
                 }
             }
         } else {

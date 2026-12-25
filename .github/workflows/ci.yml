@@ -83,6 +83,12 @@ jobs:
       - name: Check NetWars Modern desktop solution
         run: ./modern/tools/check.sh
 
+      - name: Check that the iPad build compiles without warnings
+        if: runner.os == 'macOS'
+        run: |
+          rustup target add aarch64-apple-ios
+          cargo clippy --locked --manifest-path modern/Cargo.toml --target aarch64-apple-ios -- -D warnings
+
       - name: Check NetWars Modern 60 Hz Lean IR verification
         run: ./modern/tools/check-time60.sh
 

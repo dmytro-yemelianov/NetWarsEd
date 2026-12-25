@@ -4,6 +4,8 @@ mod body_motion60;
 pub mod clock60;
 pub mod combat60;
 pub mod control60;
+pub mod control_editor;
+pub mod controls;
 pub mod enemy60;
 mod explosion_age;
 pub mod flight60;
@@ -26,6 +28,7 @@ mod rotation_integrator60;
 pub mod ship_models;
 pub mod sky;
 pub mod spawn60;
+pub mod touch;
 pub mod view;
 
 #[path = "generated/rotation60.rs"]

@@ -104,7 +104,11 @@ impl FlightScene {
     ) {
         let cx = 232i16;
         let cy = 110i16;
-        for (x1, y1, x2, y2) in [
+        let modern = self.render.smooth_geometry && trace.is_none();
+        if modern {
+            draw_modern_map(vp, buffer);
+        }
+        let grid = [
             (-80, 32, 80, 32),
             (-50, -28, 50, -28),
             (-80, 32, -50, -28),
@@ -115,7 +119,8 @@ impl FlightScene {
             (40, 32, 25, -28),
             (-72, 16, 72, 16),
             (-57, -15, 57, -15),
-        ] {
+        ];
+        for (x1, y1, x2, y2) in grid.into_iter().filter(|_| !modern) {
             radar_line(
                 vp,
                 buffer,
@@ -139,6 +144,10 @@ impl FlightScene {
                 view.scale.wrapping_sub(model_exponent),
                 self.radar_level,
             ) {
+                if modern {
+                    draw_map_contact(vp, buffer, blip.x, blip.base_y, blip.y, color);
+                    return;
+                }
                 radar_line(
                     vp,
                     buffer,

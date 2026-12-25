@@ -19,7 +19,10 @@ impl Game {
             ));
         }
         let post = self.postgame.as_mut().expect("initialized postgame");
-        let cursor = view.logical(input.cursor);
+        let mut cursor = view.logical(input.cursor);
+        if self.touch && matches!(post.screen, PostGameScreen::Title | PostGameScreen::Scores) {
+            cursor = crate::touch::menu_cursor(cursor, &self.menu);
+        }
         let event = PostGameInput {
             title_key: input.title_key(),
             edit_key: input.edit_key(),
@@ -88,11 +91,23 @@ impl Game {
         }
         self.scene.render_postgame(post, viewport, &mut self.buffer);
         if matches!(post.screen, PostGameScreen::Title | PostGameScreen::Scores) {
-            self.scene
-                .render_classic_menu(&self.menu, viewport, &mut self.buffer);
+            // On a touch screen a larger menu takes its place.
+            if !self.touch {
+                self.scene
+                    .render_classic_menu(&self.menu, viewport, &mut self.buffer);
+                // Continue its nine-row bar to the edges of a wide view.
+                let red = Color::rgb(170.0 / 255.0, 0.0, 0.0);
+                for x in [-self.spread, crate::properties::LOGICAL_WIDTH] {
+                    crate::hud60::add_rect(&mut self.buffer, x, 0.0, self.spread, 9.0, red);
+                }
+            }
             if self.help {
                 self.buffer.add_text(
-                    "ENTER: SELECT LEVEL   F3: STEERING   F11: FULLSCREEN   LMB: FIRE   RMB: MISSILE",
+                    if self.touch {
+                        "TAP: SELECT LEVEL   LEFT THUMB: STEER   RIGHT THUMB: BUTTONS"
+                    } else {
+                        "ENTER: SELECT LEVEL   F3: STEERING   F11: FULLSCREEN   LMB: FIRE   RMB: MISSILE"
+                    },
                     Point2D::new(10.0, 330.0),
                     10.0,
                     Color::WHITE,
