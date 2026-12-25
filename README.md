@@ -1,5 +1,35 @@
 # NetWarsEd
 
+An unofficial reconstruction of the DOS space combat game NetWars, in Rust and
+Lean 4. It comes as two clients that share the same rules: **modern** (60 Hz,
+smooth graphics) and **classic** (the original timing and look).
+
+| Mission | Flight training |
+| --- | --- |
+| ![Modern client: a mission with the radar and gauges](docs/images/modern-mission.png) | ![Modern client: flight training with a locked target](docs/images/modern-practice.png) |
+
+The screenshots show the modern client without the original game's files, as
+you get it here: simple stand-ins replace its ships, fonts and sounds.
+
+## Download
+
+Packages for macOS (Apple silicon and Intel) and Linux x86-64 are on the
+[releases page](https://github.com/dmytro-yemelianov/NetWarsEd/releases) once a
+version is published. The macOS apps are not notarized: open the app once, then
+choose "Open Anyway" in System Settings > Privacy & Security.
+
+To build from source instead, install Rust and run:
+
+```sh
+cargo run --release --manifest-path modern/Cargo.toml          # modern
+cargo run --release -p netwars-client --features gui           # classic
+```
+
+Pushing a tag such as `v0.1.0` builds the packages and prepares a draft release;
+`tools/release/package.sh 0.1.0` builds one locally.
+
+## The reconstruction
+
 The default client now runs a **3D flight reconstruction** generated from
 executable Lean 4 IR into Rust. It has three 64-bit position/velocity components,
 a full orientation basis, vertical flight, inversion, reverse thrust, 3D shots,
