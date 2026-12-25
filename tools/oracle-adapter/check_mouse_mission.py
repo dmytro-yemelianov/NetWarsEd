@@ -13,6 +13,7 @@ spec.loader.exec_module(mission)
 fp = mission.fp
 FIXTURE = ROOT / 'crates/netwars-client/tests/fixtures/dos-mouse-mission-trace-v206.txt'
 SCENARIOS = {'mouse': 512, 'mouse_spin': 256, 'mouse_reverse': 256}
+LOSS_TICKS = 400
 SAMPLE_TICKS = {1, 2, 3, 50, 74, 75, 76, 100, *range(64, 513, 64)}
 
 
@@ -61,16 +62,50 @@ def run_scenario(scenario, steps):
     return {'ticks': steps, 'field_comparisons': checked, 'events': events}, fixture
 
 
+def run_loss():
+    """Steer with the mouse through the player's death and its whole countdown."""
+    raiders_spec = importlib.util.spec_from_file_location(
+        'raiders', ROOT / 'tools/oracle-adapter/check_mission_raider_traces.py')
+    raiders = importlib.util.module_from_spec(raiders_spec)
+    raiders_spec.loader.exec_module(raiders)
+    trace = raiders.mission
+    keyboard = trace.set_inputs
+    tick = 0
+
+    def make_probe(_scenario, render_queue=False):
+        p = raiders.make_probe('no_linked', render_queue)
+        p.put_i16(0x2ac6, 1)
+        p.put_i16(0x22b6, 320)
+        p.put_i16(0x22b8, 175)
+        return p
+
+    def set_inputs(p, row):
+        nonlocal tick
+        tick += 1
+        p.put_i16(0x3bcd, 320 + tick * 7 % 161 - 80)
+        p.put_i16(0x3bcf, 175 + tick * 11 % 121 - 60)
+        keyboard(p, row)
+
+    trace.make_probe, trace.set_inputs = make_probe, set_inputs
+    trace.SAMPLE_TICKS = set(range(16, LOSS_TICKS + 1, 16))
+    result, fixture = trace.run_scenario('mouse_loss', LOSS_TICKS)
+    if not {'death_tick', 'prompt_tick'} <= result.get('death', {}).keys():
+        raise AssertionError(f'the player survived or the countdown did not finish: {result}')
+    return result, fixture
+
+
 def main():
     results, records = {}, []
     for scenario, steps in SCENARIOS.items():
         results[scenario], fixture = run_scenario(scenario, steps)
         records += fixture
+    results['mouse_loss'], fixture = run_loss()
+    records += fixture
     FIXTURE.write_text('# Original mission-loop state with cursor steering: scenario tick TAB index:value fields\n' +
                        '\n'.join(records) + '\n')
     report = {'source_sha256': hashlib.sha256(fp.default_image().read_bytes()).hexdigest(),
               'scenarios': results, 'mismatches': 0,
-              'scope': 'Consecutive original 1dc6 mission updates with supplied mouse positions and key flags versus Rust mission scene; one scenario injects collision spin at tick 75. Original rendering, mouse driver, startup, BIOS and real input excluded.'}
+              'scope': 'Consecutive original 1dc6 mission updates with supplied mouse positions and key flags versus Rust mission scene; one scenario injects collision spin at tick 75, and one starts without linked objects and runs through the death countdown. Original rendering, mouse driver, startup, BIOS and real input excluded.'}
     out = ROOT / 'out/verification/mouse-pilot/mission-report.json'
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(report, indent=2) + '\n')

@@ -11,11 +11,11 @@ pub fn scene(scenario: &str) -> FlightScene {
     }
     if matches!(
         scenario,
-        "complete" | "complete_auto" | "loss" | "level4" | "no_linked"
+        "complete" | "complete_auto" | "loss" | "level4" | "no_linked" | "mouse_loss"
     ) {
         scene.stage_intro_frame();
     }
-    if scenario == "no_linked" {
+    if matches!(scenario, "no_linked" | "mouse_loss") {
         scene.linked_remaining = 0;
         for object in &mut scene.linked_objects {
             object.active = 0;
@@ -134,7 +134,10 @@ pub fn recorded_control(tick: usize) -> PilotInput {
 }
 
 pub fn step(scene: &mut FlightScene, scenario: &str, tick: usize) -> PilotInput {
-    if matches!(scenario, "mouse" | "mouse_spin" | "mouse_reverse") {
+    if matches!(
+        scenario,
+        "mouse" | "mouse_spin" | "mouse_reverse" | "mouse_loss"
+    ) {
         let y = 175 + (tick * 11 % 121) as i16 - 60;
         scene.set_mouse_aim(Some((
             320 + (tick * 7 % 161) as i16 - 80,
