@@ -1369,7 +1369,7 @@ pub use geometry_hud::{
 use geometry_models::*;
 pub use geometry_models::{
     trace_classic_model_queue, trace_classic_model_queue_mode, trace_explosion_queue,
-    ClassicQueueFace,
+    ClassicQueueFace, MAX_VERTICES as MAX_MODEL_VERTICES,
 };
 use geometry_primitives::*;
 pub use geometry_primitives::{
@@ -1683,13 +1683,21 @@ mod classic_render_tests {
         let queues = scene.trace_stage_intro_queues();
         assert_eq!(queues.len(), 4);
         assert!(queues.iter().all(|queue| !queue.is_empty()));
+        // The rows are 64 lines apart and each shows a different ship.
+        for (row, queue) in queues.iter().enumerate() {
+            let middle = row as i16 * 64 - 96;
+            assert!(queue
+                .iter()
+                .flat_map(|face| &face.points)
+                .all(|point| (point.1 - middle).abs() < 32));
+        }
         for pair in queues.windows(2) {
-            assert_eq!(pair[0].len(), pair[1].len());
-            for (left, right) in pair[0].iter().zip(&pair[1]) {
-                for (&a, &b) in left.points.iter().zip(&right.points) {
-                    assert_eq!((a.0, a.1 + 64), b);
-                }
-            }
+            let colors = |queue: &[ClassicQueueFace]| {
+                let mut colors: Vec<_> = queue.iter().map(|face| face.color).collect();
+                colors.sort_unstable();
+                colors
+            };
+            assert_ne!(colors(&pair[0]), colors(&pair[1]));
         }
         let mut buffer = RenderBuffer::new();
         scene.render_stage_intro(&Viewport::new(640.0, 350.0), &mut buffer);

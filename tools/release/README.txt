@@ -15,5 +15,5 @@ Controls: arrows steer, Shift speeds up, Ctrl brakes, Space or left click fires,
 Enter or right click launches a missile at a locked target, F3 switches to the
 mouse, Esc pauses, F1 shows all keys. In Classic, Q quits at once.
 
-The original ships, fonts and sounds are not included, so simple stand-ins are
+The original ships, fonts and sounds are not included; this project's own are
 used. If you own NetWars v2.06, the project page explains how to load them.

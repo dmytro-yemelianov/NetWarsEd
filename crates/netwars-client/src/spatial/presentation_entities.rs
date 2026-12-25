@@ -15,8 +15,7 @@ impl FlightScene {
             .enumerate()
             .filter(|(_, e)| e.active > 0 && e.phase == -1)
         {
-            if let (EncounterMode::Mission, Some(models)) = (self.mode, &self.render.classic_models)
-            {
+            if self.mode == EncounterMode::Mission {
                 queue_explosion_smooth(
                     view_state,
                     vp,
@@ -25,10 +24,11 @@ impl FlightScene {
                         pos: enemy.pos,
                         age: enemy.visual_scale,
                         smooth_age: explosion_ages.map(|ages| ages.enemies[i]),
+                        size: 192.0,
                         directions: if self.render.wireframe {
-                            &models.explosion_directions()[..12]
+                            &self.render.explosion_directions()[..12]
                         } else {
-                            models.explosion_directions()
+                            self.render.explosion_directions()
                         },
                         priority: 16 + i as u8,
                     },
@@ -78,37 +78,25 @@ impl FlightScene {
                 _ => ModelKind::TypeTwo,
             };
             if self.mode != EncounterMode::Practice {
-                if let Some(models) = &self.render.classic_models {
-                    if self.mode == EncounterMode::Mission {
-                        queue_classic_model_mode(
-                            view_state,
-                            vp,
-                            (buffer, faces, 16 + i as u8),
-                            (model_pos, basis),
-                            models.model(model_kind),
-                            1,
-                            (self.render.wireframe, self.render.smooth_geometry),
-                        );
-                    } else {
-                        draw_classic_model(
-                            &camera,
-                            vp,
-                            buffer,
-                            center,
-                            basis,
-                            models.model(model_kind),
-                            2.0,
-                        );
-                    }
+                if self.mode == EncounterMode::Mission {
+                    queue_classic_model_mode(
+                        view_state,
+                        vp,
+                        (buffer, faces, 16 + i as u8),
+                        (model_pos, basis),
+                        self.render.model(model_kind),
+                        1,
+                        (self.render.wireframe, self.render.smooth_geometry),
+                    );
                 } else {
-                    draw_preview_enemy(
+                    draw_classic_model(
                         &camera,
                         vp,
                         buffer,
                         center,
                         basis,
-                        &self.render.mesh,
-                        (self.presentation.target_locks[i], target.active),
+                        self.render.model(model_kind),
+                        2.0,
                     );
                 }
             } else {
@@ -162,8 +150,7 @@ impl FlightScene {
             .enumerate()
             .filter(|(_, o)| o.active > 0 && o.phase == -1)
         {
-            if let (EncounterMode::Mission, Some(models)) = (self.mode, &self.render.classic_models)
-            {
+            if self.mode == EncounterMode::Mission {
                 queue_explosion_smooth(
                     view_state,
                     vp,
@@ -172,10 +159,11 @@ impl FlightScene {
                         pos: object.pos,
                         age: object.visual_scale,
                         smooth_age: explosion_ages.map(|ages| ages.linked[i]),
+                        size: 192.0,
                         directions: if self.render.wireframe {
-                            &models.explosion_directions()[..12]
+                            &self.render.explosion_directions()[..12]
                         } else {
-                            models.explosion_directions()
+                            self.render.explosion_directions()
                         },
                         priority: 64 + i as u8,
                     },
@@ -198,60 +186,26 @@ impl FlightScene {
             .filter(|(_, o)| o.active > 0 && o.phase != -1)
         {
             let center = relative_point(object.pos, view_state.pos);
-            if let Some(models) = &self.render.classic_models {
-                if self.mode == EncounterMode::Mission {
-                    queue_classic_model_mode(
-                        view_state,
-                        vp,
-                        (buffer, faces, 64 + i as u8),
-                        (object.pos, object.basis),
-                        models.model(ModelKind::Linked),
-                        1,
-                        (self.render.wireframe, self.render.smooth_geometry),
-                    );
-                } else {
-                    draw_classic_model(
-                        &camera,
-                        vp,
-                        buffer,
-                        center,
-                        object.basis,
-                        models.model(ModelKind::Linked),
-                        2.0,
-                    );
-                }
+            if self.mode == EncounterMode::Mission {
+                queue_classic_model_mode(
+                    view_state,
+                    vp,
+                    (buffer, faces, 64 + i as u8),
+                    (object.pos, object.basis),
+                    self.render.model(ModelKind::Linked),
+                    1,
+                    (self.render.wireframe, self.render.smooth_geometry),
+                );
             } else {
-                let vertices = [
-                    Point3D::new(100.0, 0.0, 0.0),
-                    Point3D::new(-100.0, 0.0, 0.0),
-                    Point3D::new(0.0, 100.0, 0.0),
-                    Point3D::new(0.0, -100.0, 0.0),
-                    Point3D::new(0.0, 0.0, 100.0),
-                    Point3D::new(0.0, 0.0, -100.0),
-                ];
-                for &(a, b) in &[
-                    (0, 2),
-                    (0, 3),
-                    (0, 4),
-                    (0, 5),
-                    (1, 2),
-                    (1, 3),
-                    (1, 4),
-                    (1, 5),
-                    (2, 4),
-                    (2, 5),
-                    (3, 4),
-                    (3, 5),
-                ] {
-                    line(
-                        &camera,
-                        vp,
-                        buffer,
-                        translate(center, transform(vertices[a], object.basis)),
-                        translate(center, transform(vertices[b], object.basis)),
-                        Color::WHITE,
-                    );
-                }
+                draw_classic_model(
+                    &camera,
+                    vp,
+                    buffer,
+                    center,
+                    object.basis,
+                    self.render.model(ModelKind::Linked),
+                    2.0,
+                );
             }
         }
     }
@@ -260,38 +214,25 @@ impl FlightScene {
         let vp = world.vp;
         let buffer = &mut *world.buffer;
         let view_state = world.view_state;
-        let camera = world.camera;
         let faces = &mut world.faces;
         let pickup = world.pickup;
         let explosion_ages = world.explosion_ages;
         if self.mode == EncounterMode::Mission && pickup.active != 0 {
-            let center = relative_point(pickup.pos, view_state.pos);
             if pickup.active < 0 {
-                if let Some(models) = &self.render.classic_models {
-                    queue_explosion_smooth(
-                        view_state,
-                        vp,
-                        faces,
-                        ExplosionRender {
-                            pos: pickup.pos,
-                            age: pickup.visual_scale,
-                            smooth_age: explosion_ages.map(|ages| ages.pickup),
-                            directions: &models.explosion_directions()[..12],
-                            priority: 96,
-                        },
-                    );
-                } else {
-                    burst(
-                        &camera,
-                        vp,
-                        buffer,
-                        center,
-                        explosion_ages.map_or(f32::from(pickup.visual_scale), |ages| {
-                            ages.pickup as f32 / 65_536.0
-                        }) * 8.0,
-                    );
-                }
-            } else if let Some(models) = &self.render.classic_models {
+                queue_explosion_smooth(
+                    view_state,
+                    vp,
+                    faces,
+                    ExplosionRender {
+                        pos: pickup.pos,
+                        age: pickup.visual_scale,
+                        smooth_age: explosion_ages.map(|ages| ages.pickup),
+                        size: 96.0,
+                        directions: &self.render.explosion_directions()[..12],
+                        priority: 96,
+                    },
+                );
+            } else {
                 let kind = match pickup.active {
                     1 => ModelKind::Shield,
                     2 => ModelKind::Ammo,
@@ -303,42 +244,10 @@ impl FlightScene {
                     vp,
                     (buffer, faces, 96),
                     (pickup.pos, pickup.basis),
-                    models.model(kind),
+                    self.render.model(kind),
                     0,
                     (self.render.wireframe, self.render.smooth_geometry),
                 );
-            } else {
-                let points = [
-                    Point3D::new(120.0, 0.0, 0.0),
-                    Point3D::new(-120.0, 0.0, 0.0),
-                    Point3D::new(0.0, 120.0, 0.0),
-                    Point3D::new(0.0, -120.0, 0.0),
-                    Point3D::new(0.0, 0.0, 120.0),
-                    Point3D::new(0.0, 0.0, -120.0),
-                ];
-                for &(a, b) in &[
-                    (0, 2),
-                    (0, 3),
-                    (0, 4),
-                    (0, 5),
-                    (1, 2),
-                    (1, 3),
-                    (1, 4),
-                    (1, 5),
-                    (2, 4),
-                    (2, 5),
-                    (3, 4),
-                    (3, 5),
-                ] {
-                    line(
-                        &camera,
-                        vp,
-                        buffer,
-                        translate(center, transform(points[a], pickup.basis)),
-                        translate(center, transform(points[b], pickup.basis)),
-                        Color::YELLOW,
-                    );
-                }
             }
         }
     }
@@ -366,9 +275,7 @@ impl FlightScene {
         {
             let center = relative_point(missile.pos, view_state.pos);
             if missile.phase == -1 {
-                if let (EncounterMode::Mission, Some(models)) =
-                    (self.mode, &self.render.classic_models)
-                {
+                if self.mode == EncounterMode::Mission {
                     queue_explosion_smooth(
                         view_state,
                         vp,
@@ -383,7 +290,8 @@ impl FlightScene {
                                     ages.missiles[i]
                                 }
                             }),
-                            directions: &models.explosion_directions()[..12],
+                            size: 96.0,
+                            directions: &self.render.explosion_directions()[..12],
                             priority: if hostile { 32 + i as u8 } else { 48 + i as u8 },
                         },
                     );
@@ -398,7 +306,7 @@ impl FlightScene {
                     }) * 8.0;
                     burst(&camera, vp, buffer, center, size);
                 }
-            } else if let Some(models) = &self.render.classic_models {
+            } else {
                 let kind = if !hostile {
                     ModelKind::PlayerMissile
                 } else if missile.active == 1 {
@@ -416,7 +324,7 @@ impl FlightScene {
                             if hostile { 32 + i as u8 } else { 48 + i as u8 },
                         ),
                         (missile.pos, missile.basis),
-                        models.model(kind),
+                        self.render.model(kind),
                         0,
                         (self.render.wireframe, self.render.smooth_geometry),
                     );
@@ -427,32 +335,8 @@ impl FlightScene {
                         buffer,
                         center,
                         missile.basis,
-                        models.model(kind),
+                        self.render.model(kind),
                         1.0,
-                    );
-                }
-            } else {
-                let nose = translate(
-                    center,
-                    transform(Point3D::new(70.0, 0.0, 0.0), missile.basis),
-                );
-                for wing in [
-                    Point3D::new(-45.0, 20.0, 0.0),
-                    Point3D::new(-45.0, -20.0, 0.0),
-                    Point3D::new(-45.0, 0.0, 20.0),
-                ] {
-                    let tail = translate(center, transform(wing, missile.basis));
-                    line(
-                        &camera,
-                        vp,
-                        buffer,
-                        nose,
-                        tail,
-                        if hostile {
-                            Color::rgb(1.0, 0.5, 0.0)
-                        } else {
-                            Color::RED
-                        },
                     );
                 }
             }

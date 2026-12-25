@@ -104,7 +104,6 @@ impl FlightScene {
             postgame.screen,
             PostGameScreen::Title | PostGameScreen::SelectLevel
         ) {
-            let fallback = fallback_classic_model();
             let models: Vec<(ModelKind, i16, i16, i16)> =
                 if postgame.screen == PostGameScreen::Title {
                     vec![
@@ -122,11 +121,7 @@ impl FlightScene {
                     vec![(ModelKind::LevelSelector, 0, 0, 1)]
                 };
             for (kind, x, y, scale) in models {
-                let model = self
-                    .render
-                    .classic_models
-                    .as_ref()
-                    .map_or(&fallback, |models| models.model(kind));
+                let model = self.render.model(kind);
                 let z = if postgame.screen == PostGameScreen::Title {
                     3072
                 } else {
@@ -214,7 +209,6 @@ impl FlightScene {
         buffer: &mut RenderBuffer,
         mut trace: Option<&mut Vec<Vec<ClassicQueueFace>>>,
     ) {
-        let fallback = fallback_classic_model();
         let types = [
             ModelKind::TypeOne,
             ModelKind::TypeTwo,
@@ -232,11 +226,7 @@ impl FlightScene {
             z: 3072 * 65536,
         };
         for (i, kind) in types.iter().enumerate() {
-            let model = self
-                .render
-                .classic_models
-                .as_ref()
-                .map_or(&fallback, |models| models.model(*kind));
+            let model = self.render.model(*kind);
             let mut faces = Vec::new();
             queue_classic_model_mode(
                 &self.state,
@@ -294,12 +284,7 @@ impl FlightScene {
         buffer: &mut RenderBuffer,
         mut trace: Option<&mut Vec<Vec<ClassicQueueFace>>>,
     ) {
-        let fallback = fallback_classic_model();
-        let model = self
-            .render
-            .classic_models
-            .as_ref()
-            .map_or(&fallback, |models| models.model(ModelKind::Linked));
+        let model = self.render.model(ModelKind::Linked);
         let observer = Flight::default();
         let pos = Vec3 {
             x: 0,

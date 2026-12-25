@@ -351,6 +351,38 @@ mod visual_interpolation_tests {
     }
 
     #[test]
+    fn a_destroyed_ship_flashes_and_leaves_large_debris() {
+        let faces = |age: u32, size: f32| {
+            let mut faces = Vec::new();
+            queue_explosion_smooth(
+                &Flight::default(),
+                &Viewport::new(640.0, 350.0),
+                &mut faces,
+                ExplosionRender {
+                    pos: Vec3 {
+                        x: 0,
+                        y: 0,
+                        z: 14_000 * 65_536,
+                    },
+                    age: age as i16,
+                    smooth_age: Some(age * 65_536),
+                    size,
+                    directions: crate::stand_in_models::explosion_directions(),
+                    priority: 0,
+                },
+            );
+            faces
+        };
+        let radius = |face: &QueuedFace| face.projectile.as_ref().unwrap().smooth_radius;
+        let early = faces(2, 192.0);
+        assert_eq!(early.len(), 3 + 38);
+        assert!(radius(&early[0]).unwrap() >= 6.0);
+        assert!(radius(&early[40]).unwrap() > 0.8);
+        assert_eq!(faces(20, 192.0).len(), 38);
+        assert_eq!(faces(2, 0.0).len(), 38);
+    }
+
+    #[test]
     fn smooth_projectiles_keep_hollow_centers_and_fractional_positions() {
         let projectile = QueuedProjectile {
             center: Point2D::new(100.25, 120.5),
@@ -361,6 +393,7 @@ mod visual_interpolation_tests {
             x: -220,
             y: -55,
             offset: Point2D::new(0.25, 0.5),
+            smooth_radius: None,
         };
         let mut faces = vec![QueuedFace {
             depth: 1,
@@ -412,6 +445,7 @@ mod visual_interpolation_tests {
                 pos: position,
                 age: 5,
                 smooth_age: Some(5 * 65_536),
+                size: 0.0,
                 directions: &directions,
                 priority: 0,
             },
@@ -424,6 +458,7 @@ mod visual_interpolation_tests {
                 pos: position,
                 age: 5,
                 smooth_age: Some(5 * 65_536 + 32_768),
+                size: 0.0,
                 directions: &directions,
                 priority: 0,
             },

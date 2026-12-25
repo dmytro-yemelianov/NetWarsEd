@@ -177,6 +177,7 @@ pub(super) fn queue_explosion(
             pos,
             age,
             smooth_age: None,
+            size: 0.0,
             directions,
             priority,
         },
@@ -187,6 +188,8 @@ pub(super) struct ExplosionRender<'a> {
     pub(super) pos: Vec3,
     pub(super) age: i16,
     pub(super) smooth_age: Option<u32>,
+    /// Radius of the destroyed object, for the flash and debris of smooth explosions.
+    pub(super) size: f32,
     pub(super) directions: &'a [Axis3],
     pub(super) priority: u8,
 }
@@ -201,11 +204,23 @@ pub(super) fn queue_explosion_smooth(
         pos,
         age,
         smooth_age,
+        size,
         directions,
         priority,
     } = explosion;
     let whole_age = smooth_age.map_or(age, |value| (value >> 16).min(i16::MAX as u32) as i16);
     let fraction = smooth_age.map_or(0.0, |value| (value & 0xffff) as f32 / 65_536.0);
+    let smooth_age = smooth_age
+        .filter(|_| size > 0.0)
+        .map(|value| value as f32 / 65_536.0);
+    if let Some(age) = smooth_age {
+        queue_flash(observer, pos, age, size, vp, faces, priority);
+    }
+    // Debris starts as large chunks and burns down to the original specks.
+    let debris = smooth_age.and_then(|age| {
+        let scale = smooth_scale(observer, pos)?;
+        Some((size * 0.2 * (1.0 - age / 64.0).max(0.0) * scale).clamp(0.9, 14.0))
+    });
     let Some(view) = netwars_spatial::explosion_view(observer, pos, whole_age) else {
         return;
     };
@@ -221,6 +236,9 @@ pub(super) fn queue_explosion_smooth(
             netwars_spatial::explosion_fragment(observer, &view, direction, index as i16)
         {
             queue_disc(fragment, vp, faces, priority);
+            if let Some(projectile) = faces.last_mut().and_then(|face| face.projectile.as_mut()) {
+                projectile.smooth_radius = debris;
+            }
             if let Some(next) = next_view.as_ref().and_then(|next| {
                 netwars_spatial::explosion_fragment(observer, next, direction, index as i16)
             }) {
@@ -234,6 +252,66 @@ pub(super) fn queue_explosion_smooth(
                 }
             }
         }
+    }
+}
+
+/// Logical rows per world unit at this position, if it is ahead of the viewer.
+fn smooth_scale(observer: &Flight, pos: Vec3) -> Option<f32> {
+    let depth = view_axis(observer, pos, observer.basis.forward);
+    (depth > 512.0).then_some(384.0 / depth)
+}
+
+fn view_axis(observer: &Flight, pos: Vec3, axis: Axis3) -> f32 {
+    let along = |a: i64, b: i64, axis: i16| (a - b) as f64 / 65_536.0 * f64::from(axis) / 16_384.0;
+    (along(pos.x, observer.pos.x, axis.x)
+        + along(pos.y, observer.pos.y, axis.y)
+        + along(pos.z, observer.pos.z, axis.z)) as f32
+}
+
+/// A short fireball, so a kill reads as one even when its debris is tiny.
+fn queue_flash(
+    observer: &Flight,
+    pos: Vec3,
+    age: f32,
+    size: f32,
+    vp: &Viewport,
+    faces: &mut Vec<QueuedFace>,
+    priority: u8,
+) {
+    const LENGTH: f32 = 12.0;
+    let Some(scale) = smooth_scale(observer, pos).filter(|_| age < LENGTH) else {
+        return;
+    };
+    let pixel = Point2D::new(vp.width / 640.0, vp.height / 350.0);
+    let center = Point2D::new(
+        vp.width * 0.5
+            + view_axis(observer, pos, observer.basis.right) * scale * 4.0 / 3.0 * pixel.x,
+        vp.height * 0.5 + view_axis(observer, pos, observer.basis.up) * scale * pixel.y,
+    );
+    let t = age / LENGTH;
+    let radius = (size * scale).clamp(6.0, 90.0);
+    for (reach, color) in [
+        (1.0 + 1.2 * t, Color::rgba(1.0, 0.35, 0.1, 0.55 * (1.0 - t))),
+        (0.8 + 0.6 * t, Color::rgba(1.0, 0.8, 0.3, 0.8 * (1.0 - t))),
+        (0.6 * (1.0 - t), Color::rgba(1.0, 1.0, 0.9, 1.0 - t)),
+    ] {
+        faces.push(QueuedFace {
+            depth: i32::MIN,
+            order: (u64::from(priority) << 32) | faces.len() as u64,
+            points: SmallPoints::empty(),
+            color,
+            projectile: Some(QueuedProjectile {
+                center,
+                pixel,
+                kind: 0,
+                radius: 0,
+                inner_radius: 0,
+                x: 0,
+                y: 0,
+                offset: Point2D::new(0.0, 0.0),
+                smooth_radius: Some(radius * reach),
+            }),
+        });
     }
 }
 
@@ -267,6 +345,7 @@ pub(super) fn queue_disc(
             x: p.x,
             y: p.y,
             offset: Point2D::new(0.0, 0.0),
+            smooth_radius: None,
         }),
     });
 }

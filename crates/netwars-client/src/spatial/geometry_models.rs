@@ -1,35 +1,6 @@
 //! Classic model projection, face queues, sorting, and tracing.
 use super::*;
 
-pub(super) fn fallback_classic_model() -> ClassicModel {
-    ClassicModel {
-        vertices: vec![
-            [0, 0, 160],
-            [0, 0, -160],
-            [160, 0, 0],
-            [-160, 0, 0],
-            [0, 160, 0],
-            [0, -160, 0],
-        ],
-        faces: [
-            (2, 4, 0),
-            (4, 3, 0),
-            (3, 5, 0),
-            (5, 2, 0),
-            (4, 2, 1),
-            (3, 4, 1),
-            (5, 3, 1),
-            (2, 5, 1),
-        ]
-        .into_iter()
-        .map(|(a, b, c)| crate::classic_models::Face {
-            color: 14,
-            vertices: vec![a, b, c],
-        })
-        .collect(),
-    }
-}
-
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) struct SmallPoints {
     data: [Point2D; 6],
@@ -110,6 +81,9 @@ impl From<Vec<Point2D>> for SmallPoints {
     }
 }
 
+/// DOS records hold at most 48 vertices; the stand-in models use more.
+pub const MAX_VERTICES: usize = 144;
+
 pub(super) struct QueuedFace {
     pub(super) depth: i32,
     pub(super) order: u64,
@@ -127,6 +101,8 @@ pub(super) struct QueuedProjectile {
     pub(super) x: i16,
     pub(super) y: i16,
     pub(super) offset: Point2D,
+    /// Exact radius in logical rows for smooth geometry.
+    pub(super) smooth_radius: Option<f32>,
 }
 
 /// Project local vertices and order visible faces using generated DOS rules.
@@ -173,9 +149,9 @@ pub(super) fn queue_classic_model_mode(
         draw_distant_marker(view.center_screen.0, view.center_screen.1, vp, buffer);
         return;
     }
-    let mut projected = [None; 48];
+    let mut projected = [None; MAX_VERTICES];
     for (i, &v) in model.vertices.iter().enumerate() {
-        if i < 48 {
+        if i < MAX_VERTICES {
             projected[i] = netwars_spatial::model_vertex(
                 &view,
                 Axis3 {
@@ -187,10 +163,10 @@ pub(super) fn queue_classic_model_mode(
             );
         }
     }
-    let mut smooth_points = [None; 48];
+    let mut smooth_points = [None; MAX_VERTICES];
     if smooth {
         for (i, &vertex) in model.vertices.iter().enumerate() {
-            if i < 48 {
+            if i < MAX_VERTICES {
                 smooth_points[i] = smooth_model_vertex(observer, pos, basis, vertex, exponent, vp);
             }
         }
@@ -355,7 +331,9 @@ pub(super) fn draw_queued_faces_mode(
     for face in faces {
         if let Some(projectile) = &face.projectile {
             if smooth_geometry {
-                let radius = (f32::from(projectile.radius) + 0.5).max(0.5);
+                let radius = projectile
+                    .smooth_radius
+                    .unwrap_or_else(|| (f32::from(projectile.radius) + 0.5).max(0.5));
                 let inner = if projectile.kind == 0 {
                     0.0
                 } else {

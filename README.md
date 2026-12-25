@@ -4,12 +4,12 @@ An unofficial reconstruction of the DOS space combat game NetWars, in Rust and
 Lean 4. It comes as two clients that share the same rules: **modern** (60 Hz,
 smooth graphics) and **classic** (the original timing and look).
 
-| Mission | Flight training |
-| --- | --- |
-| ![Modern client: a mission with the radar and gauges](docs/images/modern-mission.png) | ![Modern client: flight training with a locked target](docs/images/modern-practice.png) |
+| Title | Mission | Flight training |
+| --- | --- | --- |
+| ![Modern client: the title screen with the ships and pickups](docs/images/modern-title.png) | ![Modern client: a mission with the radar and gauges](docs/images/modern-mission.png) | ![Modern client: flight training with a locked target](docs/images/modern-practice.png) |
 
 The screenshots show the modern client without the original game's files, as
-you get it here: simple stand-ins replace its ships, fonts and sounds.
+you get it here: this project's own ships (a crab, a shark, a giant rubber duck), font and sounds replace them.
 
 ## Download
 
@@ -50,8 +50,8 @@ its original enemy, linked-object, missile and pickup geometry with filled
 faces. The repository does not ship these assets. Place the raw module at
 `out/unpacked-v206.bin` (the provided `tools/oracle-adapter/dump_unpacked.sh`
 can create it from the pinned local original), or point `NETWARS_CLASSIC_ASSETS`
-to that module or the verified derived analysis MZ. Without it, preview meshes
-are used. See the [model extraction and rendering limits](spec/spatial-mission.md#locally-loaded-dos-models).
+to that module or the verified derived analysis MZ. Without it, this project's
+own models are used. See the [model extraction and rendering limits](spec/spatial-mission.md#locally-loaded-dos-models).
 
 At the title or high-score screen, press Enter or click LMB, select a starting
 level with Up/Down, then press Enter or click LMB. At the sector introduction,
