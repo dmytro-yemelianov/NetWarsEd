@@ -34,10 +34,10 @@ pub mod rotation60;
 pub mod time60;
 
 #[cfg(test)]
-#[path = "../reference/crates/netwars-client/tests/support/mission_trace.rs"]
+#[path = "../../crates/netwars-client/tests/support/mission_trace.rs"]
 #[allow(dead_code)]
 mod mission_trace;
 #[cfg(test)]
-#[path = "../reference/crates/netwars-spatial/tests/support/missile_wire.rs"]
+#[path = "../../crates/netwars-spatial/tests/support/missile_wire.rs"]
 #[allow(dead_code)]
 mod wire;

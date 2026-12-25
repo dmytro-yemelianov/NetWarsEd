@@ -1,4 +1,5 @@
 //! Small synthesized PCM effects; no asset downloads or simulation dependencies.
+#[cfg(feature = "legacy-planar")]
 use crate::effects::CueKind;
 
 pub const SAMPLE_RATE: u32 = 44_100;
@@ -362,6 +363,7 @@ impl MissionSounds {
     }
 }
 
+#[cfg(feature = "legacy-planar")]
 pub fn synthesize(kind: CueKind) -> Vec<u8> {
     let duration = match kind {
         CueKind::Shot => 0.12,

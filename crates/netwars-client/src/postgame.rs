@@ -114,6 +114,15 @@ impl PostGame {
         }
     }
 
+    pub fn selector_bases(&self) -> (Basis, Basis) {
+        (self.selector_model_basis, self.selector_observer.basis)
+    }
+
+    pub fn set_selector_bases(&mut self, model: Basis, observer: Basis) {
+        self.selector_model_basis = model;
+        self.selector_observer.basis = observer;
+    }
+
     /// `key` uses DOS ASCII or its extended-key word encoding.
     pub fn key(&mut self, key: i16) -> PostGameAction {
         match self.screen {

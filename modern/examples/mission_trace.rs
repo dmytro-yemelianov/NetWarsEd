@@ -1,8 +1,8 @@
 //! Drive the legacy-timing session through controlled victory and defeat scenarios.
-#[path = "../reference/crates/netwars-client/tests/support/mission_trace.rs"]
+#[path = "../../crates/netwars-client/tests/support/mission_trace.rs"]
 #[allow(dead_code)]
 mod mission_trace;
-#[path = "../reference/crates/netwars-spatial/tests/support/missile_wire.rs"]
+#[path = "../../crates/netwars-spatial/tests/support/missile_wire.rs"]
 #[allow(dead_code)]
 mod wire;
 

@@ -1,8 +1,8 @@
 //! Diagnostic 60 Hz mission playback; no claim of full DOS equivalence.
-#[path = "../reference/crates/netwars-client/tests/support/mission_trace.rs"]
+#[path = "../../crates/netwars-client/tests/support/mission_trace.rs"]
 #[allow(dead_code)]
 mod mission_trace;
-#[path = "../reference/crates/netwars-spatial/tests/support/missile_wire.rs"]
+#[path = "../../crates/netwars-spatial/tests/support/missile_wire.rs"]
 #[allow(dead_code)]
 mod wire;
 

@@ -18,6 +18,16 @@ pub struct FlowResult {
 
 /// Process restart, victory, death acknowledgement and the stage introduction.
 pub fn advance(scene: &mut FlightScene, intro: &mut bool, input: FlowInput) -> FlowResult {
+    advance_with_animation(scene, intro, input, true)
+}
+
+/// Allows a host with an independent animation clock to advance the models itself.
+pub fn advance_with_animation(
+    scene: &mut FlightScene,
+    intro: &mut bool,
+    input: FlowInput,
+    animate: bool,
+) -> FlowResult {
     let mut result = FlowResult {
         skip: input.skip,
         ..FlowResult::default()
@@ -46,7 +56,9 @@ pub fn advance(scene: &mut FlightScene, intro: &mut bool, input: FlowInput) -> F
     }
     result.intro_frame = *intro && !input.paused && !result.skip;
     if result.intro_frame {
-        scene.stage_intro_frame();
+        if animate {
+            scene.stage_intro_frame();
+        }
         if input.accept {
             *intro = false;
             result.intro_accepted = true;
