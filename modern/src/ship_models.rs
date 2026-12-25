@@ -444,16 +444,16 @@ pub fn render_hull_kind(
 pub fn render_target_scanner(
     buffer: &mut RenderBuffer,
     target_name: &str,
-    distance_units: i32,
+    distance: f64,
     locked: bool,
     clock_sec: f32,
     kind: ShipKind,
     seed: u32,
 ) {
     let x = LOGICAL_WIDTH - 135.0;
-    let y = 35.0;
+    let y = 78.0;
     let w = 125.0;
-    let h = 85.0;
+    let h = 80.0;
 
     // Translucent dark scanner backing
     crate::hud60::add_rect(buffer, x, y, w, h, Color::rgba(0.02, 0.06, 0.12, 0.85));
@@ -466,8 +466,8 @@ pub fn render_target_scanner(
 
     // Scanner header
     buffer.add_text(
-        "[TARGET SCANNER]",
-        Point2D::new(x + 12.0, y + 4.0),
+        "TARGET SCANNER",
+        Point2D::new(x + 6.0, y + 12.0),
         7.0,
         Color::CYAN,
     );
@@ -481,25 +481,25 @@ pub fn render_target_scanner(
     let lock_color = if locked {
         Color::YELLOW
     } else {
-        Color::DIM_GRAY
+        Color::rgba(0.6, 0.6, 0.6, 1.0)
     };
-    buffer.add_text(lock_text, Point2D::new(x + 6.0, y + 14.0), 6.5, lock_color);
+    buffer.add_text(lock_text, Point2D::new(x + 6.0, y + 22.0), 6.5, lock_color);
     buffer.add_text(
         target_name.to_string(),
-        Point2D::new(x + 6.0, y + 23.0),
+        Point2D::new(x + 6.0, y + 31.0),
         6.5,
         Color::WHITE,
     );
     buffer.add_text(
-        format!("DIST: {distance_units}m"),
-        Point2D::new(x + 6.0, y + 32.0),
+        format!("DIST: {distance:.0}"),
+        Point2D::new(x + 6.0, y + 40.0),
         6.5,
         Color::CYAN,
     );
 
     // Render 3D rotating preview inside scanner box
     let hull = generate_hull(kind, seed);
-    let center = Point2D::new(x + w / 2.0, y + 58.0);
+    let center = Point2D::new(x + w / 2.0, y + 61.0);
     let yaw = clock_sec * 1.6;
     let pitch = 0.25;
     render_hull(buffer, &hull, center, pitch, yaw, 0.0, 0.42, 0.0);
@@ -533,15 +533,13 @@ pub fn render_ship_showcase(buffer: &mut RenderBuffer, kind: ShipKind, seed: u32
         24.0,
         Color::rgba(0.08, 0.2, 0.35, 0.95),
     );
-    buffer.add_text(
-        "TACTICAL HULL GENERATOR & DATABASE",
-        Point2D::new(x + 115.0, y + 10.0),
-        10.0,
-        Color::CYAN,
-    );
-    buffer.add_text(
-        "PROCEDURAL WIREFRAME HULL SPECIFICATION",
-        Point2D::new(x + 140.0, y + 22.0),
+    let middle = x + w / 2.0;
+    crate::hud60::add_centered(buffer, "SHIP VIEWER", middle, y + 16.0, 10.0, Color::CYAN);
+    crate::hud60::add_centered(
+        buffer,
+        "GENERATED WIREFRAME HULLS",
+        middle,
+        y + 26.0,
         7.0,
         Color::WHITE,
     );
@@ -600,9 +598,11 @@ pub fn render_ship_showcase(buffer: &mut RenderBuffer, kind: ShipKind, seed: u32
         18.0,
         Color::rgba(0.04, 0.14, 0.24, 0.9),
     );
-    buffer.add_text(
-        "[< / >] CLASS   [^ / v] REGENERATE SEED   [R] RANDOM SEED   [F4 / ESC] EXIT",
-        Point2D::new(x + 20.0, y + h - 17.0),
+    crate::hud60::add_centered(
+        buffer,
+        "LEFT/RIGHT CLASS   UP/DOWN SEED   R RANDOM   F4/ESC EXIT",
+        middle,
+        y + h - 9.0,
         7.0,
         Color::YELLOW,
     );
@@ -653,12 +653,28 @@ mod tests {
     }
 
     #[test]
+    fn showcase_text_fits_its_frame() {
+        for kind in [
+            ShipKind::Fighter,
+            ShipKind::Interceptor,
+            ShipKind::Carrier,
+            ShipKind::Raider,
+            ShipKind::Asteroid,
+        ] {
+            let mut buffer = RenderBuffer::new();
+            render_ship_showcase(&mut buffer, kind, u32::MAX, 0.0);
+            crate::hud60::tests::assert_text_is_clear(&buffer, "ship viewer");
+            crate::hud60::tests::assert_text_is_inside(&buffer, (70.0, 35.0, 500.0, 275.0));
+        }
+    }
+
+    #[test]
     fn target_scanner_and_showcase_render() {
         let mut buffer = RenderBuffer::new();
         render_target_scanner(
             &mut buffer,
             "FIGHTER",
-            1200,
+            1200.0,
             true,
             1.5,
             ShipKind::Fighter,

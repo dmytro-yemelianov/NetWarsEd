@@ -53,6 +53,20 @@ pub struct Game {
     animation: Animation,
 }
 
+/// The practice scene without its full-size status text; `hud60` draws that here.
+fn practice_scene() -> FlightScene {
+    let mut scene = FlightScene::practice();
+    scene.set_compact_text(true);
+    scene
+}
+
+/// Distance in world units, the scale of the radar range.
+fn target_distance(from: netwars_spatial::Vec3, to: netwars_spatial::Vec3) -> f64 {
+    let axis = |a: i64, b: i64| netwars_client::spatial::units(a.wrapping_sub(b));
+    let flat = axis(to.x, from.x).hypot(axis(to.y, from.y));
+    flat.hypot(axis(to.z, from.z))
+}
+
 impl Game {
     pub fn new(persist_scores: bool) -> Self {
         let mut game = Self::new_legacy18(persist_scores);
@@ -123,7 +137,7 @@ impl Game {
     /// Interactive 60 Hz practice flight range.
     pub fn new_practice60() -> Self {
         let mut game = Self::new_legacy18(false);
-        game.scene = FlightScene::practice();
+        game.scene = practice_scene();
         let world = Practice60::from_targets(game.scene.targets);
         game.session = Session::Practice(Box::new(PracticeSession {
             world,
@@ -334,6 +348,52 @@ mod tests {
         assert_eq!(game.scene.ticks, 61);
         assert_ne!(game.scene.state.pos, netwars_spatial::Vec3::default());
         assert!(game.postgame.is_none());
+    }
+
+    #[test]
+    fn text_is_clear_on_flight_screens() {
+        let check = |game: &Game, screen: &str| {
+            // Practice target labels follow their targets, even off screen.
+            let mut hud = game.buffer.clone();
+            hud.commands.retain(|command| {
+                !matches!(command, netwars_client::draw::DrawCommand::Text { text, .. }
+                    if text.starts_with('T') && text.contains(" / "))
+            });
+            crate::hud60::tests::assert_text_is_clear(&hud, screen);
+        };
+        let mut input = Input::default();
+        input.cursor = (320.0, 175.0);
+        let mut mission = Game::new_mission60(false);
+        start_mission60(&mut mission, &mut input);
+        for _ in 0..600 {
+            mission.frame(1.0 / 60.0, &input, (640.0, 350.0));
+            check(&mission, "mission");
+        }
+        let mut practice = Game::new_practice60();
+        for (game, name) in [(&mut mission, "mission"), (&mut practice, "practice")] {
+            key(&mut input, KeyCode::BracketLeft, true);
+            draw(game, &mut input);
+            key(&mut input, KeyCode::BracketLeft, false);
+            check(game, name);
+            key(&mut input, KeyCode::Escape, true);
+            draw(game, &mut input);
+            key(&mut input, KeyCode::Escape, false);
+            check(game, "pause");
+            assert!(game.buffer.commands.iter().any(|command| matches!(
+                command,
+                netwars_client::draw::DrawCommand::Text { text, .. } if text == "PAUSED"
+            )));
+        }
+    }
+
+    #[test]
+    fn target_distance_is_in_world_units() {
+        let at = |x: i64, y: i64, z: i64| netwars_spatial::Vec3 {
+            x: x * 65_536,
+            y: y * 65_536,
+            z: z * 65_536,
+        };
+        assert_eq!(target_distance(at(1, 0, 0), at(301, 400, 1200)), 1300.0);
     }
 
     #[test]

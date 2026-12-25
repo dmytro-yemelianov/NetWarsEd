@@ -483,6 +483,19 @@ impl FlightScene {
         self.render.smooth_geometry = enabled;
     }
 
+    /// Leave the practice status lines to the host and draw small labels.
+    pub fn set_compact_text(&mut self, enabled: bool) {
+        self.render.compact_text = enabled;
+    }
+
+    pub(super) fn label_size(&self) -> f32 {
+        if self.render.compact_text {
+            7.0
+        } else {
+            14.0
+        }
+    }
+
     pub fn wireframe(&self) -> bool {
         self.render.wireframe
     }
@@ -557,6 +570,7 @@ impl FlightScene {
         let mouse_aim = self.presentation.mouse_aim;
         let wireframe = self.render.wireframe;
         let smooth_geometry = self.render.smooth_geometry;
+        let compact_text = self.render.compact_text;
         *self = Self::new(self.mode);
         self.radar_range = zoom;
         self.radar_level = radar_level;
@@ -565,6 +579,7 @@ impl FlightScene {
         self.presentation.mouse_aim = mouse_aim;
         self.render.wireframe = wireframe;
         self.render.smooth_geometry = smooth_geometry;
+        self.render.compact_text = compact_text;
         if self.mode == EncounterMode::Mission {
             self.collision.rng = rng;
         }

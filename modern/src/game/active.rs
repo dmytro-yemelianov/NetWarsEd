@@ -342,10 +342,15 @@ impl Game {
                             &m.combat.player.flight.state,
                             target.pos,
                         );
-                        let dx = (target.pos.x - m.combat.player.flight.state.pos.x) as f32;
-                        let dy = (target.pos.y - m.combat.player.flight.state.pos.y) as f32;
-                        let dz = (target.pos.z - m.combat.player.flight.state.pos.z) as f32;
-                        let distance = ((dx * dx + dy * dy + dz * dz).sqrt() / 16.0) as i32;
+                        let distance =
+                            target_distance(m.combat.player.flight.state.pos, target.pos);
+                        // The original names, in enemy type order.
+                        let name = match target.active {
+                            1 => "PIRATE",
+                            2 => "FIGHTER",
+                            3 => "GUARDIAN",
+                            _ => "COMMANDER",
+                        };
                         let kind = match target.active {
                             1 => crate::ship_models::ShipKind::Fighter,
                             2 => crate::ship_models::ShipKind::Interceptor,
@@ -355,7 +360,7 @@ impl Game {
                         };
                         crate::ship_models::render_target_scanner(
                             &mut self.buffer,
-                            kind.name(),
+                            name,
                             distance,
                             contact.lock,
                             self.elapsed_time as f32,
@@ -377,6 +382,8 @@ impl Game {
             );
         } else if self.help && !self.intro && self.scene.battle_status() != BattleStatus::Victory {
             crate::hud60::render_help_modal(&mut self.buffer);
+        } else if self.paused {
+            crate::hud60::render_pause(&mut self.buffer);
         }
 
         if let Some((text, _)) = &self.banner {

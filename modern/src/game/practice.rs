@@ -79,7 +79,7 @@ impl Game {
                 .reset();
         }
         if input.is_pressed(KeyCode::KeyR) && !self.showcase {
-            self.scene = FlightScene::practice();
+            self.scene = practice_scene();
             let session = self.session.practice_mut().expect("practice session");
             session.world = Practice60::from_targets(self.scene.targets);
             session.clock.reset();
@@ -154,6 +154,14 @@ impl Game {
         });
         crate::hud60::render_reticle(&mut self.buffer, locked);
 
+        let live = session.world.targets.iter();
+        crate::hud60::render_practice_status(
+            &mut self.buffer,
+            live.filter(|t| t.active > 0 && t.phase != -1).count(),
+            session.world.missile_ammo,
+            session.world.flight.state.throttle,
+        );
+
         // Dedicated Weapons & Systems status HUD
         crate::hud60::render_weapons_hud(
             &mut self.buffer,
@@ -172,10 +180,7 @@ impl Game {
             .find(|(_, t)| t.active > 0 && t.phase != -1)
         {
             let contact = netwars_spatial::target_contact(&session.world.flight.state, target.pos);
-            let dx = (target.pos.x - session.world.flight.state.pos.x) as f32;
-            let dy = (target.pos.y - session.world.flight.state.pos.y) as f32;
-            let dz = (target.pos.z - session.world.flight.state.pos.z) as f32;
-            let distance = ((dx * dx + dy * dy + dz * dz).sqrt() / 16.0) as i32;
+            let distance = target_distance(session.world.flight.state.pos, target.pos);
             let kind = match idx % 5 {
                 0 => crate::ship_models::ShipKind::Fighter,
                 1 => crate::ship_models::ShipKind::Interceptor,
@@ -185,7 +190,7 @@ impl Game {
             };
             crate::ship_models::render_target_scanner(
                 &mut self.buffer,
-                format!("DRONE #{idx}").as_str(),
+                format!("DRONE T{}", idx + 1).as_str(),
                 distance,
                 contact.lock,
                 self.elapsed_time as f32,
@@ -215,6 +220,8 @@ impl Game {
             );
         } else if self.help {
             crate::hud60::render_help_modal(&mut self.buffer);
+        } else if self.paused {
+            crate::hud60::render_pause(&mut self.buffer);
         }
 
         self.update_banner(dt);

@@ -276,7 +276,7 @@ impl FlightScene {
         buffer.add_text(
             format!("3D RADAR / {:.0}", self.radar_range),
             Point2D::new(center.x - 82.0, center.y + 99.0),
-            14.0,
+            self.label_size(),
             Color::GREEN,
         );
     }

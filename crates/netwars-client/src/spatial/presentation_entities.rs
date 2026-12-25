@@ -142,7 +142,7 @@ impl FlightScene {
                         target.hp
                     ),
                     Point2D::new(screen.x + 10.0, screen.y - 12.0),
-                    14.0,
+                    self.label_size(),
                     Color::RED,
                 );
             }
