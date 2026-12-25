@@ -81,7 +81,7 @@ impl Axis {
 struct Builder(ClassicModel);
 
 impl Builder {
-    /// Add one convex part; faces are turned outwards from its middle.
+    /// Add one convex part; faces are wound as the renderer expects.
     fn part(&mut self, points: &[[i16; 3]], faces: Vec<Vec<usize>>, shades: Shades) {
         let point = |i: usize| points[i].map(f64::from);
         let middle: [f64; 3] = std::array::from_fn(|axis| {
@@ -107,8 +107,11 @@ impl Builder {
             }
             let first = point(vertices[0]);
             let outward: f64 = (0..3).map(|i| normal[i] * (first[i] - middle[i])).sum();
-            if outward < 0.0 {
+            // The renderer draws a face when this normal points away from the
+            // viewer, as in the DOS records, so vertices must run inwards.
+            if outward > 0.0 {
                 vertices.reverse();
+            } else {
                 normal = normal.map(|v| -v);
             }
             let length = normal.iter().map(|v| v * v).sum::<f64>().sqrt();
@@ -136,6 +139,13 @@ impl Builder {
         let mut faces = vec![(0..n).collect(), (n..2 * n).collect()];
         faces.extend((0..n).map(|i| vec![i, (i + 1) % n, n + (i + 1) % n, n + i]));
         self.part(&points, faces, s);
+    }
+
+    /// A single painted face just above a surface, hidden from behind.
+    fn decal(&mut self, axis: Axis, outline: &[(i16, i16)], along: i16, color: u8) {
+        let mut points: Vec<_> = outline.iter().map(|&p| axis.point(p, along)).collect();
+        points.push(axis.point((0, 0), 0));
+        self.part(&points, vec![(0..outline.len()).collect()], [color; 3]);
     }
 
     /// The same plate on both sides of the ship.
@@ -218,7 +228,13 @@ fn build(kind: ModelKind) -> ClassicModel {
                 (-6, 4),
                 CYAN,
             );
-            m.body(Forward, 4, (0, 2), &[(-90, 15), (10, 17), (96, 0)], WHITE);
+            m.body(
+                Forward,
+                4,
+                (0, 2),
+                &[(-90, 15), (-40, 16), (10, 17), (96, 0)],
+                WHITE,
+            );
             m.plate(Right, &[(12, -30), (46, -92), (12, -84)], (-3, 3), CYAN);
         }
         // Guardian: a six-sided armoured disc with a turret and a cannon.
@@ -231,7 +247,7 @@ fn build(kind: ModelKind) -> ClassicModel {
         ModelKind::TypeFour => {
             m.plate(
                 Up,
-                &[(-46, -50), (46, -50), (46, 10), (-46, 10)],
+                &[(-36, -50), (36, -50), (36, 10), (-36, 10)],
                 (-7, 7),
                 GREY,
             );
@@ -249,7 +265,7 @@ fn build(kind: ModelKind) -> ClassicModel {
         ModelKind::TypeFourAttack => {
             m.plate(
                 Up,
-                &[(-46, -50), (46, -50), (46, 10), (-46, 10)],
+                &[(-35, -50), (35, -50), (35, 10), (-35, 10)],
                 (-7, 7),
                 GREY,
             );
@@ -280,9 +296,10 @@ fn build(kind: ModelKind) -> ClassicModel {
         // Extra shields: a heraldic shield.
         ModelKind::Shield => {
             let outline = [(-66, 66), (66, 66), (66, -10), (0, -92), (-66, -10)];
-            m.plate(Forward, &outline, (-14, 14), CYAN);
+            m.plate(Forward, &outline, (-14, 14), [3, 11, 11]);
             let badge = outline.map(|(x, y)| (x * 5 / 9, y * 5 / 9 + 2));
-            m.plate(Forward, &badge, (-24, 24), WHITE);
+            m.decal(Forward, &badge, 15, 15);
+            m.decal(Forward, &badge, -15, 15);
         }
         // Extra missiles: a pair of rockets on a rack.
         ModelKind::Ammo => {
@@ -298,8 +315,18 @@ fn build(kind: ModelKind) -> ClassicModel {
         }
         // Extra thrust: a double arrow.
         ModelKind::Boost => {
-            m.plate(Forward, &[(-80, 14), (80, 14), (0, 96)], (-16, 16), YELLOW);
-            m.plate(Forward, &[(-80, -76), (80, -76), (0, 6)], (-16, 16), YELLOW);
+            m.plate(
+                Forward,
+                &[(-80, 14), (80, 14), (0, 96)],
+                (-16, 16),
+                [6, 14, 14],
+            );
+            m.plate(
+                Forward,
+                &[(-80, -76), (80, -76), (0, 6)],
+                (-16, 16),
+                [6, 14, 14],
+            );
         }
         // Extra fire power: a twin cannon.
         ModelKind::Gun => {
@@ -339,7 +366,7 @@ fn rocket(m: &mut Builder, sides: usize, body: Shades, fins: Shades) {
         Axis::Forward,
         sides,
         (0, 0),
-        &[(-92, 24), (40, 24), (96, 0)],
+        &[(-92, 24), (-26, 24), (40, 24), (96, 0)],
         body,
     );
 }
@@ -347,7 +374,8 @@ fn rocket(m: &mut Builder, sides: usize, body: Shades, fins: Shades) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::collections::HashMap;
+    use crate::spatial::trace_classic_model_queue;
+    use netwars_spatial::{Basis, Flight, Vec3};
 
     #[test]
     fn models_fit_the_renderer_and_the_original_size() {
@@ -367,21 +395,117 @@ mod tests {
         }
     }
 
-    #[test]
-    fn neighbouring_faces_agree_on_which_side_is_outside() {
-        for kind in KINDS {
-            let mut edges = HashMap::new();
-            for face in &model(kind).faces {
-                for (i, &a) in face.vertices.iter().enumerate() {
-                    let b = face.vertices[(i + 1) % face.vertices.len()];
-                    *edges.entry((a, b)).or_insert(0) += 1;
-                }
-            }
-            // In a closed model every edge is walked equally in both directions.
-            for (&(a, b), count) in &edges {
-                assert_eq!(edges.get(&(b, a)), Some(count), "{kind:?} edge {a}-{b}");
+    fn inside(polygon: &[(f64, f64)], (x, y): (f64, f64)) -> bool {
+        let mut inside = false;
+        for (i, a) in polygon.iter().enumerate() {
+            let b = polygon[(i + 1) % polygon.len()];
+            if (a.1 > y) != (b.1 > y) && x < (b.0 - a.0) * (y - a.1) / (b.1 - a.1) + a.0 {
+                inside = !inside;
             }
         }
+        inside
+    }
+
+    /// Share of pixels where the renderer shows another colour than the surface
+    /// nearest to the viewer, over several rotations.
+    fn wrong_pixels(model: &ClassicModel) -> f64 {
+        let (mut wrong, mut total) = (0, 0);
+        for turn in 0..24 {
+            let (yaw, pitch) = (f64::from(turn) * 0.37, f64::from(turn) * 0.61);
+            let ((sy, cy), (sp, cp)) = (yaw.sin_cos(), pitch.sin_cos());
+            let axes = [
+                [cy, sy * sp, -sy * cp],
+                [0.0, cp, sp],
+                [sy, -cy * sp, cy * cp],
+            ];
+            let [right, up, forward] = axes.map(|axis| {
+                let [x, y, z] = axis.map(|v| (v * 16384.0).round() as i16);
+                Axis3 { x, y, z }
+            });
+            let position = Vec3 {
+                x: 0,
+                y: 0,
+                z: 500 * 65536,
+            };
+            let basis = Basis { right, up, forward };
+            let drawn: Vec<_> =
+                trace_classic_model_queue(&Flight::default(), &[(position, basis, model, 0)])
+                    .into_iter()
+                    .map(|face| {
+                        let point = |&(x, y): &(i16, i16)| (f64::from(x), f64::from(y));
+                        let points: Vec<_> = face.points.iter().map(point).collect();
+                        (points, face.color)
+                    })
+                    .collect();
+            // Both sides of every face with its plane, for exact depth.
+            let surfaces: Vec<_> = model
+                .faces
+                .iter()
+                .map(|face| {
+                    let points: Vec<[f64; 3]> = face
+                        .vertices
+                        .iter()
+                        .map(|&i| {
+                            let v = model.vertices[i].map(f64::from);
+                            std::array::from_fn(|k| {
+                                (0..3).map(|a| axes[a][k] * v[a]).sum::<f64>()
+                                    + if k == 2 { 500.0 } else { 0.0 }
+                            })
+                        })
+                        .collect();
+                    let edge = |i: usize| -> [f64; 3] {
+                        std::array::from_fn(|k| points[i][k] - points[0][k])
+                    };
+                    let (u, v) = (edge(1), edge(2));
+                    let normal: [f64; 3] = std::array::from_fn(|k| {
+                        let (a, b) = ((k + 1) % 3, (k + 2) % 3);
+                        u[a] * v[b] - u[b] * v[a]
+                    });
+                    let offset: f64 = (0..3).map(|k| normal[k] * points[0][k]).sum();
+                    let screen: Vec<_> = points
+                        .iter()
+                        .map(|p| (512.0 * p[0] / p[2], 384.0 * p[1] / p[2]))
+                        .collect();
+                    (screen, normal, offset, face.color)
+                })
+                .collect();
+            for y in (-80..80).step_by(4) {
+                for x in (-116..116).step_by(4) {
+                    let at = (f64::from(x) + 0.3, f64::from(y) + 0.3);
+                    let nearest = surfaces
+                        .iter()
+                        .filter(|surface| inside(&surface.0, at))
+                        .map(|(_, n, offset, color)| {
+                            let slope = n[0] * at.0 / 512.0 + n[1] * at.1 / 384.0 + n[2];
+                            (offset / slope, *color)
+                        })
+                        .min_by(|a, b| a.0.total_cmp(&b.0))
+                        .map(|(_, color)| color);
+                    let shown = drawn.iter().rev().find(|face| inside(&face.0, at));
+                    let shown = shown.map(|&(_, color)| color);
+                    if nearest.is_some() || shown.is_some() {
+                        total += 1;
+                        wrong += usize::from(nearest != shown);
+                    }
+                }
+            }
+        }
+        100.0 * wrong as f64 / total as f64
+    }
+
+    #[test]
+    fn rotating_models_show_their_near_side() {
+        for kind in KINDS {
+            // Rounded corners and depth sorting by face cost the DOS models 3-5%.
+            let wrong = wrong_pixels(model(kind));
+            println!("{kind:?}: {wrong:.1}%");
+            assert!(wrong < 10.0, "{kind:?}: {wrong:.1}% of pixels are wrong");
+        }
+        let mut inside_out = model(ModelKind::Linked).clone();
+        for face in &mut inside_out.faces {
+            face.vertices.reverse();
+        }
+        assert!(wrong_pixels(&inside_out) > 30.0);
     }
 
     #[test]
