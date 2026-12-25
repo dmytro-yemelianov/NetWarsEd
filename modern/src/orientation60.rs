@@ -85,6 +85,12 @@ impl Orientation60 {
         (pitch, yaw)
     }
 
+    /// The basis to draw with. It also has the fraction of an angle unit that the
+    /// simulated basis does not show yet.
+    pub fn view_basis(&self) -> Basis {
+        self.rotation.view(self.basis)
+    }
+
     /// See `ControlRates60::settle_throttle`.
     pub fn settle_throttle(&mut self, throttle: i32) -> bool {
         self.controls.settle_throttle(throttle)
