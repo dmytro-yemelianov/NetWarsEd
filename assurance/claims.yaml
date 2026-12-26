@@ -25,5 +25,5 @@ claims:
     blocking_construct: Aeneas partial_fixpoint monadic loops with in-place Array.index_mut_usize lenses (6 loops across step phases) versus functional List recursions
     decision: spec/decisions/0003-extraction-result.md
   - id: NW-O-001
-    statement: In the recorded DOS v2.06 mission scenarios (idle, maneuver, duel, complete, loss, level4, no_linked, mouse, mouse_spin, mouse_reverse, mouse_loss), the Rust mission state equals the original at every retained tick.
+    statement: In the recorded DOS v2.06 mission scenarios (idle, maneuver, duel, complete, loss, level4, no_linked, mouse, mouse_spin, mouse_reverse, mouse_loss, level1-level3, level5-level7, crowd12-crowd14, crowd16), the Rust mission state equals the original at every retained tick.
     status: pass

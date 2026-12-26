@@ -65,6 +65,43 @@ fn adaptive_pilot_completes_the_first_sixty_hz_stage() {
     assert!(mission.combat.actor_state(0).is_some());
 }
 
+/// The pilot gets full shields and missiles, as in the DOS comparison of these stages.
+#[test]
+fn adaptive_pilot_completes_late_sixty_hz_stages() {
+    for stage in [7, 13] {
+        let mut mission = Mission60::new(stage);
+        let mut kills = 0;
+        while mission.status() == StageStatus60::Playing {
+            assert!(mission.ticks < 20_000, "stage {stage} does not end");
+            mission.combat.shields = 32;
+            mission.combat.player.missile_ammo = 16;
+            let (input, missile) = autopilot60::controls(&mission);
+            kills += u32::from(mission.step(input, missile, None).player.destroyed);
+        }
+        assert_eq!((mission.status(), kills), (StageStatus60::Cleared, 32));
+        assert!(mission.continue_stage());
+        assert_eq!(mission.stage, stage + 1);
+    }
+}
+
+#[test]
+fn enemies_fill_the_slots_of_late_sixty_hz_stages() {
+    for (stage, slots) in [(12, 4), (13, 5), (14, 6), (16, 8)] {
+        let mut mission = Mission60::new(stage);
+        let mut most = 0;
+        for _ in 0..4000 {
+            mission.combat.shields = 32;
+            mission.step(Input::default(), false, None);
+            most = most.max(
+                (0..8)
+                    .filter(|&slot| mission.combat.actor_state(slot).is_some())
+                    .count(),
+            );
+        }
+        assert_eq!(most, slots, "stage {stage}");
+    }
+}
+
 #[test]
 fn fourth_stage_transition_restores_linked_objects() {
     let mut mission = Mission60::new(3);
@@ -452,14 +489,18 @@ fn fighter_moves_at_sixty_hz_and_keeps_original_shot_cadence() {
 }
 
 #[test]
-fn hostile_shot_hits_at_sixty_hz_and_applies_original_shield_damage_once() {
+fn hostile_shot_hits_after_one_original_step_and_applies_its_damage_once() {
     let shot = Shot::default();
     let mut hostile = HostileShot60::new(shot);
     let mut shields = 32;
     let player = Vec3 {
-        z: 300 * 65_536,
+        z: 1024 * 65_536,
         ..Vec3::default()
     };
+    // One original step is a little more than three 60 Hz steps.
+    for _ in 0..3 {
+        assert!(!hostile.step(player, &mut shields));
+    }
     assert!(hostile.step(player, &mut shields));
     assert_eq!(shields, 31);
     assert!(hostile.expired());

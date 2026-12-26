@@ -1,6 +1,6 @@
 {
   "id": "oracle-0002",
-  "recorded": "2026-12-25",
+  "recorded": "2026-12-26",
   "scope": "Original DOS v2.06 mission-loop instructions run in Unicorn from controlled initial state and recorded inputs, compared with the Rust scene after every update. Process startup, BIOS, timer interrupts, sound and physical video are not covered.",
   "environment": {
     "python": "3.13.13",
@@ -10,8 +10,15 @@
   "dos_image_sha256": "eca3ef16f425e901534b8b0ace0e2a07631b267d859bb48ddbf436b08e7faea4",
   "mismatches": 0,
   "state": {
-    "updates": 8979,
-    "field_comparisons": 2546182,
+    "updates": 61047,
+    "field_comparisons": 18484759,
+    "not_replayed_by_tests": [
+      "campaign0",
+      "campaign4",
+      "campaign8",
+      "campaign12",
+      "campaign16"
+    ],
     "scenarios": {
       "idle": {
         "ticks": 1024,
@@ -56,6 +63,66 @@
       "mouse_loss": {
         "ticks": 400,
         "field_comparisons": 69388
+      },
+      "level1": {
+        "ticks": 1024,
+        "field_comparisons": 318601
+      },
+      "level2": {
+        "ticks": 1024,
+        "field_comparisons": 335730
+      },
+      "level3": {
+        "ticks": 1024,
+        "field_comparisons": 335730
+      },
+      "level5": {
+        "ticks": 1024,
+        "field_comparisons": 328624
+      },
+      "level6": {
+        "ticks": 1024,
+        "field_comparisons": 328624
+      },
+      "level7": {
+        "ticks": 1024,
+        "field_comparisons": 328624
+      },
+      "crowd12": {
+        "ticks": 1536,
+        "field_comparisons": 466754
+      },
+      "crowd13": {
+        "ticks": 1536,
+        "field_comparisons": 482868
+      },
+      "crowd14": {
+        "ticks": 1536,
+        "field_comparisons": 495793
+      },
+      "crowd16": {
+        "ticks": 1536,
+        "field_comparisons": 530880
+      },
+      "campaign0": {
+        "ticks": 3896,
+        "field_comparisons": 1211023
+      },
+      "campaign4": {
+        "ticks": 8296,
+        "field_comparisons": 2606344
+      },
+      "campaign8": {
+        "ticks": 9196,
+        "field_comparisons": 2915768
+      },
+      "campaign12": {
+        "ticks": 9196,
+        "field_comparisons": 2626607
+      },
+      "campaign16": {
+        "ticks": 9196,
+        "field_comparisons": 2626607
       },
       "new_game_entry": {
         "ticks": 712,
@@ -137,14 +204,16 @@
     "observations": {
       "crates/netwars-client/tests/fixtures/dos-mission-trace-v206.txt": "288f8decfa3dd56f804fcfc056b0f08748db4a37b2294ac6e8a4460ff1fb6ecf",
       "crates/netwars-client/tests/fixtures/dos-raider-mission-trace-v206.txt": "dfc281d46d571c73c8ecaa468412fbb77937669c50b762d373414d5bea133c52",
-      "crates/netwars-client/tests/fixtures/dos-mouse-mission-trace-v206.txt": "b1dcacae10702522bc2cad1f474efcd0b979d48a6f1cd144b4b6a0d67ac9874d"
+      "crates/netwars-client/tests/fixtures/dos-mouse-mission-trace-v206.txt": "b1dcacae10702522bc2cad1f474efcd0b979d48a6f1cd144b4b6a0d67ac9874d",
+      "crates/netwars-client/tests/fixtures/dos-later-stages-trace-v206.txt": "fc442e3acc852664a4b6689a64d36c4ac1ad707a55a36a0669d0fb7e9e98f20f"
     },
     "inputs": {
       "crates/netwars-client/tests/fixtures/dos-first-mission-controls.txt": "36a6b48237f69acb7f20cb752b881d6a16550bdd2b97494fe141074309d1cfb2",
-      "crates/netwars-client/tests/support/mission_trace.rs": "55e20d838ad5e198dee22d206d238045020a6e5a0c9f4df83ef3a535d524fc19"
+      "crates/netwars-client/tests/support/mission_trace.rs": "91633f5818fda11292e4aa71ee5ce566d217c69950b8a1737ef8fcb8f6161165"
     },
     "harness": {
       "tools/oracle-adapter/check_hostile_missiles.py": "28770b0a91b7f08bdb2648ed58de8bff3df9d5d7b6c1852033796d072c5dab3c",
+      "tools/oracle-adapter/check_later_stages.py": "8f1aae0df9c840f00a880f06b604b61a95582d1deb9f3e820398f98f92364205",
       "tools/oracle-adapter/check_mission_entry_trace.py": "6ebe818bbf2746365cc138eac5dab67aa327b92226bfc86aab74668dda07bda2",
       "tools/oracle-adapter/check_mission_raider_traces.py": "5a672c0747f5544f52794b7909ca60dce0b50047a1e29172697388236ae02b2e",
       "tools/oracle-adapter/check_mission_trace.py": "7460b593aedeee0b848c81fd584ed85374326f5c2502b37610894eac06707b8b",
@@ -152,7 +221,7 @@
       "tools/oracle-adapter/check_mouse_mission.py": "f433290d2ac0952bc6be1ebd5e74e77f61981b9d8930de4a32b43e2845b635be",
       "tools/oracle-adapter/check_spatial_enemies.py": "c840ae129151f297e370dd8fe97b04273542997f1021fd1787417397b3bc8ce3",
       "tools/oracle-adapter/flight_probe.py": "26c4dab9678b80ae7e1315463cace2f674b37ccc90d9095e8c6f505a23a3cf54",
-      "tools/oracle-adapter/record_mission_evidence.py": "3f4c313ba22b79210d315edb0b65931b1a2352a4f4f62724b9dc073091bb19dc"
+      "tools/oracle-adapter/record_mission_evidence.py": "1eabb3825b6f5fc7a6d19876317e1c0f3378451c68be9d1186f2450bc4b81518"
     }
   }
 }

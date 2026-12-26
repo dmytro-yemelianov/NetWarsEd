@@ -11,6 +11,7 @@ fn main() {
         .and_then(|s| s.parse::<usize>().ok())
         .unwrap_or(256);
     let scenario = std::env::args().nth(2).unwrap_or_else(|| "idle".to_owned());
+    let campaign = mission_trace::campaign_start(&scenario).is_some();
     assert!(
         matches!(
             scenario.as_str(),
@@ -23,10 +24,10 @@ fn main() {
                 | "complete"
                 | "complete_auto"
                 | "loss"
-                | "level4"
                 | "no_linked"
                 | "mouse_loss"
-        ),
+        ) || mission_trace::selected_level(&scenario).is_some()
+            || campaign,
         "unknown scenario"
     );
     let mut scene = mission_trace::scene(&scenario);
@@ -36,7 +37,7 @@ fn main() {
     }
     let mut after_transition = None;
     for tick in 1..=steps {
-        let transition = matches!(scenario.as_str(), "complete" | "complete_auto")
+        let transition = (campaign || matches!(scenario.as_str(), "complete" | "complete_auto"))
             && scene.battle_status() == netwars_client::spatial::BattleStatus::Victory;
         let input = mission_trace::step(&mut scene, &scenario, tick);
         let mut snapshot = mission_trace::snapshot(&scene);
@@ -58,7 +59,7 @@ fn main() {
         if scenario == "loss" && scene.game_over {
             break;
         }
-        if transition {
+        if transition && !campaign {
             after_transition = Some(0usize);
         } else if let Some(ref mut count) = after_transition {
             *count += 1;
