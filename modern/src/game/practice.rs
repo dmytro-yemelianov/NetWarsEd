@@ -134,7 +134,7 @@ impl Game {
             }
         }
         self.scene.present_practice_snapshot(
-            session.world.flight.state,
+            session.world.flight.view_state(),
             session.world.targets,
             session.world.display_shots(),
             session.world.display_missiles(),

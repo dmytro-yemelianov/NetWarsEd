@@ -161,7 +161,7 @@ impl Mission60 {
         self.stage = next_stage;
         self.spawn = Spawn60::new(next_stage, next.linked_remaining);
         self.combat = next;
-        self.display_state = self.combat.player.flight.state;
+        self.display_state = self.combat.player.flight.view_state();
         self.ticks = 0;
         self.pickup = Pickup60::default();
         self.stage_bonus = 0;
@@ -282,7 +282,7 @@ impl Mission60 {
         self.combat.player.missile_ammo = resources.ammo;
         self.combat.boost = resources.boost;
         self.combat.player.gun_power = resources.gun_power;
-        self.display_state = self.combat.player.flight.state;
+        self.display_state = self.combat.player.flight.view_state();
         if !self.stage_awarded && self.combat.shields > 0 && self.spawn.mission.remaining == 0 {
             let completed = finish_stage(
                 self.stage,

@@ -126,6 +126,14 @@ impl Flight60 {
         output.shot
     }
 
+    /// The ship as the camera shows it: same state, evenly turning view.
+    pub fn view_state(&self) -> Flight {
+        Flight {
+            basis: self.orientation.view_basis(),
+            ..self.state
+        }
+    }
+
     /// Take exactly this throttle, once the ship is within one step of it.
     pub fn settle_throttle(&mut self, throttle: i32) {
         if self.orientation.settle_throttle(throttle) {
