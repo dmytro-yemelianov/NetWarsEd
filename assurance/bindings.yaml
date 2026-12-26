@@ -71,7 +71,7 @@ bindings:
       assurance_level: "diff_tested"
 
   - id: NW-O-001
-    statement: "In the recorded DOS v2.06 mission scenarios (idle, maneuver, duel, complete, loss, level4, no_linked, mouse, mouse_spin, mouse_reverse, mouse_loss), the Rust mission state equals the original at every retained tick."
+    statement: "In the recorded DOS v2.06 mission scenarios (idle, maneuver, duel, complete, loss, level4, no_linked, mouse, mouse_spin, mouse_reverse, mouse_loss, level1-level3, level5-level7, crowd12-crowd14, crowd16), the Rust mission state equals the original at every retained tick."
     formal_proof: null
     implementation:
       evidence_manifest: "evidence/manifests/oracle-0002.json"
@@ -80,3 +80,4 @@ bindings:
         - "crates/netwars-client/tests/dos_mission_trace.rs::mission_traces_match_retained_dos_observations"
         - "crates/netwars-client/tests/dos_mission_trace.rs::type_four_and_lost_linked_objects_match_retained_dos_traces"
         - "crates/netwars-client/tests/dos_mission_trace.rs::mouse_missions_match_retained_dos_traces"
+        - "crates/netwars-client/tests/dos_mission_trace.rs::later_stages_match_retained_dos_traces"

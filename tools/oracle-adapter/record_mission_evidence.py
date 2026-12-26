@@ -29,7 +29,8 @@ MANIFEST = ROOT / 'evidence/manifests/oracle-0002.json'
 FIXTURES = ROOT / 'crates/netwars-client/tests/fixtures'
 MISSION_FIXTURE = FIXTURES / 'dos-mission-trace-v206.txt'
 OBSERVATIONS = [MISSION_FIXTURE, FIXTURES / 'dos-raider-mission-trace-v206.txt',
-                FIXTURES / 'dos-mouse-mission-trace-v206.txt']
+                FIXTURES / 'dos-mouse-mission-trace-v206.txt',
+                FIXTURES / 'dos-later-stages-trace-v206.txt']
 INPUTS = [FIXTURES / 'dos-first-mission-controls.txt',
           ROOT / 'crates/netwars-client/tests/support/mission_trace.rs']
 
@@ -93,10 +94,11 @@ def main() -> None:
         states = {name: pool.submit(state_scenario, name) for name in reversed(mission.SCENARIOS)}
         raiders = pool.submit(script, 'check_mission_raider_traces.py')
         mouse = pool.submit(script, 'check_mouse_mission.py')
+        later = pool.submit(script, 'check_later_stages.py')
         entry = pool.submit(script, 'check_mission_entry_trace.py')
         pixels = {name: pool.submit(frame_scenario, name) for name in frames.SAMPLES}
         states = {name: states[name].result() for name in mission.SCENARIOS}
-        raiders, mouse, entry = raiders.result(), mouse.result(), entry.result()
+        raiders, mouse, entry, later = raiders.result(), mouse.result(), entry.result(), later.result()
         pixels = {name: job.result() for name, job in pixels.items()}
 
     image = sha256(mission.fp.default_image())
@@ -106,6 +108,7 @@ def main() -> None:
     scenarios = {name: summary(detail) for name, (detail, _) in states.items()}
     scenarios |= {name: summary(result['trace']) for name, result in raiders['scenarios'].items()}
     scenarios |= {name: summary(result) for name, result in mouse['scenarios'].items()}
+    scenarios |= {name: summary(result) for name, result in later['scenarios'].items()}
     scenarios['new_game_entry'] = summary(entry['result'])
 
     def pin(paths):
@@ -123,6 +126,7 @@ def main() -> None:
         'mismatches': 0,
         'state': {'updates': sum(s['ticks'] for s in scenarios.values()),
                   'field_comparisons': sum(s['field_comparisons'] for s in scenarios.values()),
+                  'not_replayed_by_tests': [name for name in scenarios if name.startswith('campaign')],
                   'scenarios': scenarios},
         'frames': {'replayed_by_tests': False,
                    'note': 'Compared on the recording machine only; the claim does not rely on them.',

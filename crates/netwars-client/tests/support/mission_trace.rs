@@ -1,18 +1,27 @@
 //! Shared controlled scenario and numeric state used by the DOS trace fixture.
 use crate::wire;
 use netwars_client::spatial::{BattleStatus, FlightScene, PilotInput};
-use netwars_spatial::{fighter_at, fighter_contact_model, Axis3, Basis, Input, Target, Vec3};
+use netwars_spatial::{
+    fighter_at, fighter_contact_model, setup_mission, Axis3, Basis, Input, Target, Vec3,
+};
 
 pub fn scene(scenario: &str) -> FlightScene {
     let mut scene = FlightScene::mission();
     scene.set_wireframe(std::env::var_os("NETWARS_WIREFRAME").is_some());
-    if scenario == "level4" {
-        scene.restart_at_level(4);
+    if let Some(level) = selected_level(scenario) {
+        scene.restart_at_level(level);
+    }
+    if let Some(stage) = campaign_start(scenario) {
+        // The menu ends at the eighth level; a long game goes on.
+        scene.stage = stage;
+        scene.mission = Some(setup_mission(stage, scene.linked_remaining));
     }
     if matches!(
         scenario,
-        "complete" | "complete_auto" | "loss" | "level4" | "no_linked" | "mouse_loss"
-    ) {
+        "complete" | "complete_auto" | "loss" | "no_linked" | "mouse_loss"
+    ) || selected_level(scenario).is_some()
+        || campaign_start(scenario).is_some()
+    {
         scene.stage_intro_frame();
     }
     if matches!(scenario, "no_linked" | "mouse_loss") {
@@ -54,6 +63,20 @@ pub fn scene(scenario: &str) -> FlightScene {
         scene.mission.as_mut().unwrap().spawn.quotas[0] = 7;
     }
     scene
+}
+
+/// `level4` starts there, without any input.
+pub fn selected_level(scenario: &str) -> Option<i16> {
+    scenario.strip_prefix("level")?.parse().ok()
+}
+
+/// `campaign8` fights on from the ninth stage with the autopilot. In `crowd8` the
+/// player only watches, so that the enemies fill every slot.
+pub fn campaign_start(scenario: &str) -> Option<i16> {
+    let stage = scenario
+        .strip_prefix("campaign")
+        .or_else(|| scenario.strip_prefix("crowd"))?;
+    stage.parse().ok()
 }
 
 fn direction_dot(axis: Axis3, v: [f64; 3]) -> f64 {
@@ -152,7 +175,7 @@ pub fn step(scene: &mut FlightScene, scenario: &str, tick: usize) -> PilotInput 
             scene.collision.yaw = 11;
         }
     }
-    if matches!(scenario, "complete" | "complete_auto")
+    if (matches!(scenario, "complete" | "complete_auto") || campaign_start(scenario).is_some())
         && scene.battle_status() == BattleStatus::Victory
     {
         assert!(scene.continue_mission());
@@ -191,6 +214,15 @@ pub fn step(scene: &mut FlightScene, scenario: &str, tick: usize) -> PilotInput 
         }
     } else if scenario == "complete" {
         recorded_control(tick)
+    } else if campaign_start(scenario).is_some() {
+        // The DOS side gets the same refill, so that the autopilot sees every stage.
+        scene.shields = 32;
+        scene.missile_ammo = 16;
+        if scenario.starts_with("crowd") {
+            PilotInput::default()
+        } else {
+            autopilot(scene)
+        }
     } else if scenario == "complete_auto" {
         autopilot(scene)
     } else {

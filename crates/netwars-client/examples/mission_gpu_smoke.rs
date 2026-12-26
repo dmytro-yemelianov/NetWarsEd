@@ -71,7 +71,11 @@ async fn capture(scene: &FlightScene, name: &str, kind: &str, output: &Path) -> 
         _ => scene.render(&vp, &mut buffer),
     }
     clear_background(BLACK);
-    let models = local_models().expect("verified DOS image required for GPU verification");
+    // A panic inside the macOS drawing callback would show a crash report.
+    let Some(models) = local_models() else {
+        eprintln!("verified DOS image required for GPU verification");
+        std::process::exit(1);
+    };
     draw_scene_buffer(&buffer, Some(&models));
     let image = get_screen_data();
     assert_eq!(
@@ -135,7 +139,11 @@ async fn capture_postgame(scene: &FlightScene, post: &PostGame, name: &str, outp
         );
     }
     clear_background(BLACK);
-    let models = local_models().expect("verified DOS image required");
+    // A panic inside the macOS drawing callback would show a crash report.
+    let Some(models) = local_models() else {
+        eprintln!("verified DOS image required");
+        std::process::exit(1);
+    };
     draw_scene_buffer(&buffer, Some(&models));
     let image = get_screen_data();
     assert_eq!((image.width(), image.height()), (640, 350));

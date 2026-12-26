@@ -54,7 +54,11 @@ async fn main() {
         }
         _ => panic!("unknown screen"),
     };
-    let models = local_models().expect("verified original image required");
+    // A panic inside the macOS drawing callback would show a crash report.
+    let Some(models) = local_models() else {
+        eprintln!("verified original image required");
+        std::process::exit(1);
+    };
     for number in 1..=*samples.iter().max().expect("sample frames required") {
         if mode == "selector-levels" && number > 1 {
             post.key(0x5000);

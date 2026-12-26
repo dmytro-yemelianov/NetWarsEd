@@ -27,6 +27,11 @@ fn mouse_missions_match_retained_dos_traces() {
 }
 
 #[test]
+fn later_stages_match_retained_dos_traces() {
+    verify_fixture(include_str!("fixtures/dos-later-stages-trace-v206.txt"), 48);
+}
+
+#[test]
 fn mission_raiders_destroy_and_carry_away_claimed_objects() {
     let mut scene = mission_trace::scene("level4");
     for tick in 1..=730 {
