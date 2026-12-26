@@ -34,7 +34,11 @@ async fn main() {
     std::fs::create_dir_all(output).unwrap();
     let samples: Vec<usize> = args.map(|value| value.parse().unwrap()).collect();
     let mut scene = mission_trace::scene(&scenario);
-    let models = local_models().expect("verified original image required");
+    // A panic inside the macOS drawing callback would show a crash report.
+    let Some(models) = local_models() else {
+        eprintln!("verified original image required");
+        std::process::exit(1);
+    };
     for tick in 1..=*samples.iter().max().expect("sample ticks required") {
         if scene.battle_status() != BattleStatus::Playing {
             break;

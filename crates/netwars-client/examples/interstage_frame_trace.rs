@@ -40,7 +40,11 @@ async fn main() {
         };
         scene.tick(Input::default());
     }
-    let models = local_models().expect("verified original image required");
+    // A panic inside the macOS drawing callback would show a crash report.
+    let Some(models) = local_models() else {
+        eprintln!("verified original image required");
+        std::process::exit(1);
+    };
     for frame in 1..=*samples.iter().max().unwrap() {
         if intro {
             scene.stage_intro_frame();
